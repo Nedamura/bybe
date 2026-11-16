@@ -1,0 +1,316 @@
+# Bybe — Development Roadmap
+
+**Project:** Bybe  
+**Primary reference:** Bybe Research Paper, Draft v0.7  
+**Development approach:** Incremental, test-driven where practical  
+**Current phase:** Development environment setup
+
+## 1. Purpose
+
+This roadmap defines the implementation order for Bybe.
+
+It serves as the shared development plan for the project owner, Codex, and Claude Code.
+
+The research paper and approved specifications determine requirements. `DECISIONS.md` records architectural decisions and proposed revisions.
+
+A milestone must not be marked completed until its functionality has been verified.
+
+### Milestone Statuses
+
+- **Not Started** — Development has not begun.
+- **In Progress** — Implementation has started.
+- **Blocked** — A dependency or decision prevents progress.
+- **Completed** — Implementation and acceptance checks have passed.
+
+---
+
+## PHASE 0 — Development Environment
+
+**Goal:** Establish a stable local development environment.
+
+### Tasks
+
+- [ ] Initialize the Git repository.
+- [ ] Configure the Python virtual environment.
+- [ ] Install and verify Flask.
+- [ ] Create a working Flask application.
+- [ ] Configure `.gitignore` and `requirements.txt`.
+- [ ] Connect the repository to GitHub.
+- [ ] Create `PROJECT_CONTEXT.md`.
+- [ ] Create `DECISIONS.md`.
+- [ ] Create `ROADMAP.md`.
+- [ ] Configure Codex through `AGENTS.md`.
+- [ ] Configure Claude Code through `CLAUDE.md`.
+
+### Completion Criteria
+
+- Flask starts successfully.
+- The `/health` endpoint returns a successful response.
+- Git tracks the project without including secrets or `.venv/`.
+- Project documentation is available to both coding agents.
+
+**Status:** In Progress — verify completed items against the repository.
+
+---
+
+## PHASE 1 — Backend and Database Foundation
+
+**Goal:** Establish persistent storage and a maintainable Flask architecture.
+
+### Tasks
+
+- [ ] Organize Flask into appropriate application modules.
+- [ ] Configure environment variables.
+- [ ] Connect Flask to MySQL using Flask-SQLAlchemy.
+- [ ] Configure database migrations.
+- [ ] Implement the initial `StudyModule` model.
+- [ ] Implement basic module creation and retrieval.
+- [ ] Add relevant automated tests.
+
+### Completion Criteria
+
+- Flask connects to MySQL successfully.
+- A test study module can be created and retrieved.
+- Tests pass without requiring external AI services.
+
+**Status:** Not Started
+
+---
+
+## PHASE 2 — Study Material Import
+
+**Goal:** Allow the application to accept and validate study materials.
+
+### Tasks
+
+- [ ] Integrate PDF extraction code after reviewing its actual interface.
+- [ ] Validate PDF signatures and file sizes.
+- [ ] Enforce the 100-page limit.
+- [ ] Extract text locally using pymupdf.
+- [ ] Validate extracted word count.
+- [ ] Support the research-paper limit of 100–10,000 words unless formally revised.
+- [ ] Parsed PDF (JSON) is run through an AI (Gemini) to determine relevancy to CS or IT
+- [ ] If Gemini is not available, parsed PDF is instead run through a local heuristic evaluator, where it compares segments of the parsed pdf to check for words or jargon from a large dictionary of CS or IT related words.
+- [ ] Handle corrupted, encrypted, and unreadable files.
+- [ ] Support pasted text as defined by the approved requirements.
+- [ ] Add tests for valid and invalid material.
+
+### Completion Criteria
+
+- Valid text-based PDFs can be processed.
+- Invalid documents are rejected with appropriate errors.
+- No external AI call is needed for PDF text extraction.
+
+**Status:** Not Started
+
+---
+
+## PHASE 3 — Domain Validation and Module Persistence
+
+**Goal:** Ensure imported material belongs to CS/IT before saving it.
+
+### Tasks
+
+- [ ] Integrate CS/IT domain classifier.
+- [ ] Connect extracted text to the domain classification workflow.
+- [ ] Implement the local keyword-based fallback.
+- [ ] Connect the validator and database through `ModuleImporter`.
+- [ ] Persist accepted study modules.
+- [ ] Reject off-topic material.
+- [ ] Test API failures and invalid classification responses.
+
+### Completion Criteria
+
+- Accepted study material is saved as a private `StudyModule`.
+- Rejected material does not create a module.
+- The fallback works when Gemini is unavailable.
+
+**Status:** Not Started
+
+---
+
+## PHASE 4 — First Learning Experience: Feynman Essay
+
+**Goal:** Build the first working learning-by-teaching session.
+
+### Tasks
+
+- [ ] Implement the Feynman Essay lesson session.
+- [ ] Integrate Tier-1 submission validation.
+- [ ] Enforce the 25-word minimum.
+- [ ] Implement profanity and anti-copy checks.
+- [ ] Follow the documented Tier-2 validation workflow unless an approved revision supersedes it.
+- [ ] Build the Gemini evaluation service.
+- [ ] Validate structured AI responses.
+- [ ] Implement heuristic evaluation fallback.
+- [ ] Return accuracy feedback and Lino dialogue.
+- [ ] Add tests using mocked Gemini responses.
+
+### Completion Criteria
+
+A student can submit an explanation about an imported study module and receive structured feedback from Lino.
+
+Invalid submissions are rejected appropriately.
+
+Gemini failures do not prevent supported offline practice.
+
+**Status:** Not Started
+
+---
+
+## PHASE 5 — User Progression and Gamification
+
+**Goal:** Connect learning sessions to meaningful student progress.
+
+### Tasks
+
+- [ ] Implement user accounts and authentication.
+- [ ] Implement XP and reward rules.
+- [ ] Implement the daily soft-capped XP bonus.
+- [ ] Implement streak tracking.
+- [ ] Implement Lino's evolution stages.
+- [ ] Implement in-game currency and wallet handling.
+- [ ] Implement the first-teach requirement.
+- [ ] Implement the Active Pool spaced-repetition system.
+- [ ] Test progression boundaries and database transactions.
+
+### Completion Criteria
+
+Completed learning sessions update the appropriate user, XP, streak, and pet records.
+
+Progression rules follow the approved specifications.
+
+Students can continue studying after the daily bonus cap.
+
+**Status:** Not Started
+
+---
+
+## PHASE 6 — Remaining Learning Modes
+
+**Goal:** Complete Bybe's five-mode learning system.
+
+### Tasks
+
+- [ ] Implement Socratic Back-and-Forth.
+- [ ] Implement Lino's Mind Trace.
+- [ ] Integrate Mermaid.js visualizations.
+- [ ] Implement Analogy Craft.
+- [ ] Implement Jargon Flashcards.
+- [ ] Add mode-specific validation and tests.
+
+### Completion Criteria
+
+All five modes are accessible and use the shared evaluation and progression systems while preserving their distinct teaching interactions.
+
+**Status:** Not Started
+
+---
+
+## PHASE 7 — Frontend and Lino Integration
+
+**Goal:** Provide a usable browser interface for Bybe's backend.
+
+### Tasks
+
+- [ ] Build responsive HTML/CSS/JavaScript interfaces.
+- [ ] Implement study-module management screens.
+- [ ] Implement teaching-session screens.
+- [ ] Display feedback, progression, and review information.
+- [ ] Integrate Jacob's approved Lino illustrations and SVG animations.
+- [ ] Connect mascot animation states to application events.
+- [ ] Test core interactions and accessibility.
+
+**Note:** Minimal frontend screens may be built during earlier phases to test functionality. This phase focuses on the integrated interface.
+
+### Completion Criteria
+
+A student can complete the core learning workflow through the browser.
+
+**Status:** Not Started
+
+---
+
+## PHASE 8 — Marketplace and Supporting Features
+
+**Goal:** Implement remaining research-scope functionality.
+
+### Tasks
+
+- [ ] Implement the in-app Marketplace.
+- [ ] Support eligible community-curated study modules.
+- [ ] Implement the required publishing and moderation workflows.
+- [ ] Connect marketplace modules to learning sessions.
+- [ ] Implement approved cosmetic and inventory features.
+
+### Completion Criteria
+
+Supporting features work with established authentication, database, learning, and progression components.
+
+**Status:** Not Started
+
+---
+
+## PHASE 9 — Integration, Testing, and Evaluation
+
+**Goal:** Verify the complete application against the research objectives.
+
+### Tasks
+
+- [ ] Test complete student workflows.
+- [ ] Verify backend and frontend integration.
+- [ ] Test validation and error handling.
+- [ ] Test Gemini failure scenarios.
+- [ ] Review security and secret handling.
+- [ ] Test database consistency.
+- [ ] Run performance and functional tests.
+- [ ] Conduct planned usability evaluation.
+- [ ] Resolve critical defects.
+- [ ] Prepare deployment and project-defense documentation.
+
+### Completion Criteria
+
+Bybe satisfies the approved requirements and passes the agreed functional, integration, and usability checks.
+
+**Status:** Not Started
+
+---
+
+## 2. Architectural Dependencies
+
+The implementation order should respect these dependencies:
+
+- Study-module persistence depends on a working database.
+- Module import depends on local extraction and validation.
+- Learning sessions depend on accepted study material.
+- AI evaluation depends on valid session submissions.
+- XP progression depends on completed learning sessions.
+- The Active Pool depends on valid learning history and first-teach status.
+- The full frontend depends on stable backend contracts.
+
+Avoid implementing dependent features before their underlying components are sufficiently stable.
+
+## 3. Development Workflow
+
+For each milestone:
+
+1. Read the relevant requirements and accepted decisions.
+2. Inspect the existing code.
+3. Propose a small implementation plan.
+4. Obtain authorization to implement.
+5. Write the code and relevant tests.
+6. Run tests and manually verify the feature.
+7. Review changes before committing.
+8. Commit the completed work to Git.
+9. Update this roadmap based on verified progress.
+10. Record any newly approved architectural decisions.
+
+Coding agents must not mark tasks completed based solely on intended behavior.
+
+## 4. Immediate Next Milestone
+
+**Current priority:** Finish Phase 0 and verify the development environment.
+
+After Phase 0 is verified, begin Phase 1 with the Flask application structure and MySQL connection.
+
+Do not begin complex AI functionality before the backend foundation has been tested.

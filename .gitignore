@@ -1,0 +1,57 @@
+
+# BYBE - GITIGNORE FILE
+
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python cache and compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# Build and distribution files
+build/
+dist/
+*.egg-info/
+
+# IDE and editor settings
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Local application data
+instance/
+uploads/
+temp/
+*.log
+
+# Database files and backups
+*.sqlite
+*.sqlite3
+*.db
+*.sql
+*.dump
+
+# OS-generated files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local AI agent settings
+.claude/settings.local.json
+CLAUDE.local.md
+.codex/
