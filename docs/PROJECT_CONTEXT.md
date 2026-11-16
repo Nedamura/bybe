@@ -112,7 +112,7 @@ The research paper specifies:
 - An Active Pool for spaced repetition.
 - A first-teach requirement before placing a module in the Active Pool.
 
-The Active pool is capped by concept, around 15 concepts is the max. (e.g The user selects a module to add to the pool, that module contains 7 concepts, the pool then becomes 7/20)
+The Active pool is capped by concept, around 15 concepts is the max. (e.g The user selects a module to add to the pool, that module contains 7 concepts, the pool then becomes 7/15)
 
 ## 9. Additional Research Scope
 

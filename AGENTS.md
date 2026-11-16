@@ -33,7 +33,7 @@ A proposed feature is not automatically approved.
 - Database: MySQL with Flask-SQLAlchemy
 - AI: Google Gemini
 - Frontend: HTML, CSS, JavaScript
-- PDF processing: pypdf
+- PDF processing: pymupdf
 - Flowcharts: Mermaid.js
 - Mascot: Lino the Duck
 - Initial animation approach: SVG
@@ -102,7 +102,7 @@ When explicitly instructed:
 1. Read `docs/DECISIONS.md`.
 2. Identify the relevant proposal or assign a new unique ID.
 3. Record its context, rationale, alternatives, trade-offs, and consequences.
-4. Set its status to `Proposed`.
+4. Set its decision status to `Proposed` and record its classification separately.
 5. Identify unresolved questions and required approvals.
 
 Do not modify application code.
@@ -118,7 +118,7 @@ Only explicit authorization from the project owner may initiate approval recordi
 1. Identify the exact decision being approved.
 2. Confirm its approved scope.
 3. Review conflicts with research requirements and specifications.
-4. Record the decision, rationale, and approval source.
+4. Record the decision, rationale, and approval source, and set its decision status to `Accepted`.
 5. Identify required documentation changes.
 
 If the decision conflicts with a governing research requirement, record the developer's decision but keep implementation blocked until the appropriate formal approval or specification revision is confirmed.
@@ -163,19 +163,35 @@ Do not modify files unless separately authorized.
 
 **Mode: Development session handoff**
 
-Prepare the repository for another coding agent or a new development session.
+When switching between Codex and Claude Code or ending a development session:
 
-1. Summarize completed work.
-2. Identify modified files.
-3. Record tests performed and their results.
-4. List known bugs, blockers, and incomplete tasks.
-5. Update `docs/ROADMAP.md` with verified progress.
-6. Update `docs/DECISIONS.md` only for decisions explicitly approved or recorded during the session.
-7. Provide a concise handoff summary.
+1. Inspect Git status, the current branch, and modified files.
+2. Summarize completed and unfinished work.
+3. Report tests performed and their actual results. State when tests were not run.
+4. Identify known bugs, blockers, and next steps.
+5. Update `docs/ROADMAP.md` only when verified development progress changes.
+6. Update `docs/DECISIONS.md` only for explicitly authorized decisions.
+7. If important unfinished work needs to be preserved between agents, create or update `docs/HANDOFF.md` using the fields below.
+8. For completed work, a concise summary and a Git commit made with explicit permission are normally sufficient.
+
+Do not create `docs/HANDOFF.md` unnecessarily. It is optional, not a required artifact for every session.
 
 Do not introduce new functionality.
 
 Do not commit or push unless explicitly instructed.
+
+### Optional `docs/HANDOFF.md`
+
+When needed, keep this file concise and include:
+
+- Current task
+- Current Git branch
+- Completed work
+- Modified files
+- Tests and results
+- Unfinished work
+- Known issues
+- Next recommended action
 
 ## CONTINUE:
 
@@ -184,28 +200,41 @@ Do not commit or push unless explicitly instructed.
 When beginning a new session:
 
 1. Read `AGENTS.md` and the relevant project documentation.
-2. Inspect the current repository and Git status.
-3. Review recent Git commits.
-4. Identify the current development milestone.
-5. Summarize completed and pending work.
-6. Recommend the next action.
+2. Inspect the current code, Git status, current branch, and recent commits.
+3. Read `docs/HANDOFF.md` if it exists.
+4. Verify previous progress and the current development milestone against the actual implementation.
+5. Summarize the current state, including completed and pending work, and recommend the next action.
 
-Do not modify files until an implementation or documentation update is explicitly authorized.
+Remain read-only until implementation is explicitly authorized.
 
 ---
 
 # 6. Decision Management
 
-Maintain separate decision and implementation statuses.
+Maintain separate classification, decision status, and implementation status fields.
+
+### Classifications
+
+- Research requirement — A requirement attributed to the research paper.
+- Working decision — A direction selected for current development.
+- Working design direction — A selected design approach subject to later refinement.
+
+Classification describes the kind or source of an entry. Record approval separately in its decision status.
 
 ### Decision statuses
+
 - Proposed
 - Accepted
 - Rejected
 - Deferred
 - Superseded
 
+For existing entries without an explicit approval record, use `Not recorded` as a placeholder. It identifies missing approval history, not a new lifecycle state. Preserve the existing requirement or working direction and verify its governing source before implementation.
+
+Only record `Accepted` when supported by explicit approval or a verified approved governing specification. Record the approval source; converting a classification field does not itself establish approval.
+
 ### Implementation statuses
+
 - Not Started
 - In Progress
 - Implemented
