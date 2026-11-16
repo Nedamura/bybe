@@ -3,7 +3,7 @@
 **Project:** Bybe  
 **Primary reference:** Bybe Research Paper, Draft v0.7  
 **Development approach:** Incremental, test-driven where practical  
-**Current phase:** Development environment setup
+**Current phase:** Phase 1 — Backend and Database Foundation (next)
 
 ## 1. Purpose
 
@@ -30,17 +30,17 @@ A milestone must not be marked completed until its functionality has been verifi
 
 ### Tasks
 
-- [ ] Initialize the Git repository.
-- [ ] Configure the Python virtual environment.
-- [ ] Install and verify Flask.
-- [ ] Create a working Flask application.
-- [ ] Configure `.gitignore` and `requirements.txt`.
-- [ ] Connect the repository to GitHub.
-- [ ] Create `PROJECT_CONTEXT.md`.
-- [ ] Create `DECISIONS.md`.
-- [ ] Create `ROADMAP.md`.
-- [ ] Configure Codex through `AGENTS.md`.
-- [ ] Configure Claude Code through `CLAUDE.md`.
+- [x] Initialize the Git repository.
+- [x] Configure the Python virtual environment.
+- [x] Install and verify Flask.
+- [x] Create a working Flask application.
+- [x] Configure `.gitignore` and `requirements.txt`.
+- [x] Connect the repository to GitHub.
+- [x] Create `PROJECT_CONTEXT.md`.
+- [x] Create `DECISIONS.md`.
+- [x] Create `ROADMAP.md`.
+- [x] Configure Codex through `AGENTS.md`.
+- [x] Configure Claude Code through `CLAUDE.md`.
 
 ### Completion Criteria
 
@@ -49,7 +49,14 @@ A milestone must not be marked completed until its functionality has been verifi
 - Git tracks the project without including secrets or `.venv/`.
 - Project documentation is available to both coding agents.
 
-**Status:** In Progress — verify completed items against the repository.
+**Status:** Completed — verified 2026-11-16.
+
+**Verification:**
+
+- Flask 3.1.3 runs on Python 3.14 in `.venv`; `GET /health` returns `200` with `{"status": "ok"}` in the browser.
+- Automated test `tests/test_app.py` passes (`pytest`, 1 passed).
+- `.venv/` and `.env` are ignored by Git; no secrets are tracked.
+- `requirements.txt` pins `Flask==3.1.3` and `pytest==9.2.0`.
 
 ---
 
@@ -309,8 +316,8 @@ Coding agents must not mark tasks completed based solely on intended behavior.
 
 ## 4. Immediate Next Milestone
 
-**Current priority:** Finish Phase 0 and verify the development environment.
+**Current priority:** Begin Phase 1 with the Flask application structure and MySQL connection.
 
-After Phase 0 is verified, begin Phase 1 with the Flask application structure and MySQL connection.
+Phase 0 is complete.
 
 Do not begin complex AI functionality before the backend foundation has been tested.
