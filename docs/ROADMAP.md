@@ -3,7 +3,7 @@
 **Project:** Bybe  
 **Primary reference:** Bybe Research Paper, Draft v0.7  
 **Development approach:** Incremental, test-driven where practical  
-**Current phase:** Phase 1 — Backend and Database Foundation (next)
+**Current phase:** Phase 1 — Backend and Database Foundation (in progress)
 
 ## 1. Purpose
 
@@ -66,7 +66,7 @@ A milestone must not be marked completed until its functionality has been verifi
 
 ### Tasks
 
-- [ ] Organize Flask into appropriate application modules.
+- [x] Organize Flask into appropriate application modules.
 - [ ] Configure environment variables.
 - [ ] Connect Flask to MySQL using Flask-SQLAlchemy.
 - [ ] Configure database migrations.
@@ -80,7 +80,11 @@ A milestone must not be marked completed until its functionality has been verifi
 - A test study module can be created and retrieved.
 - Tests pass without requiring external AI services.
 
-**Status:** Not Started
+**Status:** In Progress
+
+**Progress:**
+
+- 2026-11-16 — Application structure implemented per DEC-012: `bybe/` package with `create_app()` factory, `/health` moved to a blueprint in `bybe/routes/health.py`, shared test fixtures in `tests/conftest.py`. Verified: `pytest` passes (1 test); `flask --app bybe routes` lists `/health`; `GET /health` returns 200. Settings and database modules are covered by the following tasks.
 
 ---
 
@@ -316,8 +320,8 @@ Coding agents must not mark tasks completed based solely on intended behavior.
 
 ## 4. Immediate Next Milestone
 
-**Current priority:** Begin Phase 1 with the Flask application structure and MySQL connection.
+**Current priority:** Continue Phase 1 — configure environment variables, then connect Flask to MySQL.
 
-Phase 0 is complete.
+Phase 0 is complete. The Phase 1 application structure is in place (DEC-012). Settings, MySQL driver, migrations, test-database, and `StudyModule` decisions still require approval before implementation.
 
 Do not begin complex AI functionality before the backend foundation has been tested.

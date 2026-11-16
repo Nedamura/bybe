@@ -172,6 +172,32 @@ Use SVG for Lino's initial animations.
 
 Rive remains under consideration and is not an approved replacement.
 
+### DEC-012 — Application Structure
+**Classification:** Working decision
+
+**Decision status:** Accepted
+
+**Approval source:** Project owner, explicit `APPROVE: DEC-012`, 2026-11-16.
+
+**Implementation status:** Implemented — verified 2026-11-16 (`pytest` passes; `flask --app bybe routes` lists `/health`; `GET /health` returns 200).
+
+**Context:** The single-file `app.py` from Phase 0 does not scale to Bybe's planned routes, models, and services.
+
+**Decision:**
+
+- Application code lives in the `bybe/` package.
+- `bybe/__init__.py` defines the application factory `create_app()`.
+- Related routes are grouped into Flask blueprints under `bybe/routes/` and registered in `create_app()`.
+- JSON API routes use the `/api/` prefix.
+- Service modules (e.g., `ModuleImporter`) are added when first needed, not in advance.
+- Tests obtain the app through `create_app()` via shared fixtures in `tests/conftest.py`.
+
+**Rationale:** Flask's officially recommended pattern; lets tests build isolated app instances with test settings; keeps code organized by topic.
+
+**Alternatives considered:** Keep a single `app.py` (does not scale); full layered architecture up front (speculative, adds empty structure).
+
+**Consequences:** The server starts with `flask --app bybe run`. Names of future services and models should be checked against the research paper's documented architecture when available.
+
 ---
 
 ## 4. Proposed Architectural Changes
