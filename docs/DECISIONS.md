@@ -280,7 +280,7 @@ Rive remains under consideration and is not an approved replacement.
 
 **Approval source:** Project owner, explicit `APPROVE: DEC-014 and DEC-016`, 2026-11-18.
 
-**Implementation status:** In Progress — 2026-11-18: `TestingConfig` uses in-memory SQLite and `tests/test_database.py` verifies the test database is reachable (`pytest` 5 passed without MySQL). The `bybe_test` MySQL database exists, but `mysql`-marked tests and `TEST_DATABASE_URL` handling are not yet implemented (planned for step 1.5).
+**Implementation status:** Implemented — verified 2026-11-18 (step 1.5, not yet committed at verification). `TestingConfig` uses in-memory SQLite; the `app` fixture creates and drops tables per test. The `mysql` marker is registered in `pytest.ini`; the `mysql_app` fixture reads `TEST_DATABASE_URL` (environment first, then `.env`), skips when it is unset, and refuses any database whose name does not end in `_test`. Verified: `pytest` 9 passed (`-m "not mysql"`: 8 passed; `-m mysql`: 1 passed against `bybe_test`); `bybe_test` contains no tables after the run; a `bybe_dev` URL is rejected by the guard before connecting. The skip path was verified at the URL-lookup level (returns `None` when unset), not by running the full suite without the variable.
 
 **Context:** Once Flask-SQLAlchemy is configured, every app instance, including test apps, requires a database. Tests must never touch development data and should run on any machine, including coding-agent environments without MySQL.
 
@@ -296,6 +296,43 @@ Rive remains under consideration and is not an approved replacement.
 **Alternatives considered:** SQLite only (simplest, but misses MySQL-specific bugs); MySQL only (accurate, but slower and requires MySQL configuration for every test run and agent).
 
 **Consequences:** Code should avoid database-specific features unless covered by `mysql`-marked tests. Developers who want full coverage create a separate MySQL test database and set `TEST_DATABASE_URL`.
+
+### DEC-017 — Initial StudyModule Model
+**Classification:** Working decision
+
+**Decision status:** Accepted
+
+**Approval source:** Project owner, explicit `APPROVE: DEC-017`, 2026-11-18. Concept table name `Concept` chosen by the project owner in the same message.
+
+**Implementation status:** In Progress — 2026-11-18: model implemented (step 1.5). `StudyModule` in `bybe/models.py` with the six Phase 1 fields; first migration `538e37856dec` ("Create study_module table") reviewed and applied to `bybe_dev` (`flask db current`: `538e37856dec (head)`; MySQL columns `title varchar(200) NOT NULL`, `description text NULL`, `content mediumtext NOT NULL`, `created_at`/`updated_at datetime NOT NULL`). Tests verify save/load, required title, and 100,000-character content on MySQL. The Phase 1 endpoints are not yet implemented (planned for step 1.6).
+
+**Context:** Phase 1 requires an initial `StudyModule` model with creation and retrieval. DEC-004 defines a final module as a title, overview/description, concept count, and concepts; DEC-007 caps the Active Pool by concepts; modules are private (PROJECT_CONTEXT). Concept segmentation (Phase 3), import (Phase 2), and user accounts (Phase 5) do not exist yet.
+
+**Decision:**
+
+- Phase 1 `StudyModule` fields:
+  - `id` — integer primary key.
+  - `title` — string, maximum 200 characters, required.
+  - `description` — long text, optional (the DEC-004 "overview").
+  - `content` — long text, required; stored as `MEDIUMTEXT` on MySQL.
+  - `created_at`, `updated_at` — UTC timestamps, set automatically.
+- Phase 1 endpoints (JSON, per DEC-012):
+  - `POST /api/modules` — create; `201 Created` with the module, or `400` when `title` or `content` is missing.
+  - `GET /api/modules/<id>` — retrieve; `200`, or `404` when not found.
+  - `GET /api/modules` — list; `200`.
+- Target design for concepts: a separate `Concept` table with a one-to-many relationship from `StudyModule`, added by migration in Phase 3. Concept count is derived by counting concepts, never stored.
+- Deferred: owner/`user_id` (Phase 5), source type (Phase 2), first-teach status (Phase 5), word-count validation (Phase 2).
+
+**Rationale:** Implements only what Phase 1 requires while keeping the Phase 3 concept design compatible; migrations (DEC-015) make later additions routine. `MEDIUMTEXT` is required because MySQL `TEXT` (~64 KB) can truncate or reject long modules.
+
+**Alternatives considered:** Concepts stored as a JSON list in `StudyModule` (poor fit for per-concept progress and the concept-capped Active Pool); a `Concept` table in Phase 1 (speculative before segmentation exists).
+
+**Consequences:**
+
+- Phase 1 endpoints have no authentication or ownership checks; they are for local development only and must not be deployed before Phase 5 adds ownership.
+- Content length is verified on MySQL by a `mysql`-marked test (DEC-016).
+- Open item: the research paper's naming for the concept entity (`Concept` vs. `StudyTopic`; DEC-004 uses both "topics" and "concepts") has not been verified. Confirm before Phase 3 and record any conflict.
+- Open item: the extracted-text word limit (8,000 vs. 10,000 words) remains unresolved and must be settled before Phase 2 validation.
 
 ---
 

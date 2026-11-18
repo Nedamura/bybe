@@ -3,6 +3,7 @@ from flask import Flask
 from bybe.config import DevelopmentConfig
 from bybe.extensions import db, migrate
 from bybe.routes.health import bp as health_bp
+from bybe import models # registers the database models with SQLAlchemy
 
 def create_app(config_class=DevelopmentConfig):
     app = Flask(__name__)

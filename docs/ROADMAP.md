@@ -70,7 +70,7 @@ A milestone must not be marked completed until its functionality has been verifi
 - [x] Configure environment variables.
 - [x] Connect Flask to MySQL using Flask-SQLAlchemy.
 - [x] Configure database migrations.
-- [ ] Implement the initial `StudyModule` model.
+- [x] Implement the initial `StudyModule` model.
 - [ ] Implement basic module creation and retrieval.
 - [ ] Add relevant automated tests.
 
@@ -88,6 +88,7 @@ A milestone must not be marked completed until its functionality has been verifi
 - 2026-11-18 — Environment-based configuration implemented per DEC-013 (commit `af3a8d4`): `python-dotenv` loads `.flaskenv` (shared, committed) and `.env` (private, git-ignored); `.env.example` documents required settings; `bybe/config.py` defines `Config`, `DevelopmentConfig`, and `TestingConfig`; `create_app()` accepts a config class and refuses to start without `SECRET_KEY`. Verified: `pytest` passes (3 tests); plain `flask run` starts in debug mode on the configured port and `GET /health` returns 200; `.env` has never been committed.
 - 2026-11-18 — MySQL connection implemented per DEC-014; SQLite test database per DEC-016 (partial). MySQL: `bybe_dev` and `bybe_test` databases (`utf8mb4`) and least-privilege account `bybe_user@localhost`. Flask: `bybe/extensions.py` holds the shared `db` object; `DATABASE_URL` from `.env` feeds `SQLALCHEMY_DATABASE_URI`; `TestingConfig` uses in-memory SQLite; `create_app()` refuses to start without a database URL. Verified: `pytest` passes (5 tests, no MySQL required); `flask shell` query returns `('bybe_dev', 'bybe_user@localhost', 'utf8mb4')` via `mysql+pymysql`. `GET /health` covered by the automated test (dev server not running at verification time). Remaining DEC-016 work (`mysql`-marked tests) is planned for step 1.5.
 - 2026-11-18 — Database migrations configured per DEC-015: Flask-Migrate (Alembic) installed and pinned; `migrate` extension registered in `create_app()`; `migrations/` initialized and tracked (empty `versions/` kept via `.gitkeep`). Verified: `pytest` passes (6 tests, including extension registration); `flask db current` connects to MySQL with no revisions yet; no credentials stored in `migrations/`. The first migration will be generated with the `StudyModule` model.
+- 2026-11-18 — `StudyModule` model implemented per DEC-017; DEC-016 test strategy completed. `bybe/models.py` defines the model (`content` is `MEDIUMTEXT` on MySQL); first migration `538e37856dec` reviewed and applied to `bybe_dev`. Test fixtures create/drop tables per test; `mysql`-marked tests run against `bybe_test` and are protected by a `_test` database-name guard. Verified: `pytest` passes (9 tests, including save/load, required title, and 100,000-character content on MySQL); `flask db check` reports no pending changes; `bybe_test` is left empty after tests.
 
 ---
 
@@ -323,8 +324,8 @@ Coding agents must not mark tasks completed based solely on intended behavior.
 
 ## 4. Immediate Next Milestone
 
-**Current priority:** Continue Phase 1 — implement the initial `StudyModule` model and its first migration.
+**Current priority:** Finish Phase 1 — implement basic study-module creation and retrieval (`POST /api/modules`, `GET /api/modules/<id>`, `GET /api/modules`) per DEC-017.
 
-Phase 0 is complete. The Phase 1 application structure (DEC-012), environment-based configuration (DEC-013), MySQL connection (DEC-014), and migrations (DEC-015) are in place; the test-database strategy (DEC-016) is partially implemented. The `StudyModule` decision still requires approval before implementation.
+Phase 0 is complete. In Phase 1, the application structure (DEC-012), environment-based configuration (DEC-013), MySQL connection (DEC-014), migrations (DEC-015), test-database strategy (DEC-016), and the `StudyModule` model (DEC-017, endpoints pending) are in place.
 
 Do not begin complex AI functionality before the backend foundation has been tested.
