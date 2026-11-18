@@ -249,6 +249,30 @@ Rive remains under consideration and is not an approved replacement.
 
 **Consequences:** Adds `PyMySQL` and `cryptography` dependencies (no DEC-001 technology replaced). Each developer creates the database and account locally. Special characters in the database password must be URL-encoded in `DATABASE_URL`.
 
+### DEC-015 — Database Migrations
+**Classification:** Working decision
+
+**Decision status:** Accepted
+
+**Approval source:** Project owner, explicit `APPROVE: DEC-015`, 2026-11-18.
+
+**Implementation status:** Implemented — verified 2026-11-18 (step 1.4, not yet committed at verification). `Flask-Migrate==4.1.0` and `alembic==1.20.1` pinned; `migrate.init_app(app, db)` registered in `create_app()`; `migrations/` initialized with `flask db init` (`versions/` kept in Git via `.gitkeep`); `flask db current` connects to MySQL (`MySQLImpl`) and reports no revisions; `flask db` commands available; `pytest` 6 passed; migration files contain no credentials (the URL is read from the app at runtime). No migration scripts exist yet — the first is planned with the `StudyModule` model.
+
+**Context:** Bybe's database schema will change throughout development (e.g., `StudyModule` in Phase 1, concepts in Phase 3, ownership and progression in Phase 5). Every developer database must reach the same schema without losing existing data.
+
+**Decision:**
+
+- Use Flask-Migrate (built on Alembic, SQLAlchemy's migration tool) to manage schema changes.
+- Migration scripts live in `migrations/` and are committed to Git.
+- Schema changes to MySQL databases are made only through migrations (`flask db migrate`, review the generated script, `flask db upgrade`), not by editing tables manually.
+- Generated migration scripts are reviewed before being applied, because automatic change detection can miss or misinterpret some changes (e.g., renames).
+
+**Rationale:** Versioned, repeatable schema changes that preserve data and keep every copy of the database consistent across developers and coding agents.
+
+**Alternatives considered:** `db.create_all()` (cannot alter existing tables; recreating tables destroys data); manual SQL changes in MySQL Workbench (not repeatable or tracked).
+
+**Consequences:** Adds `Flask-Migrate` and `Alembic` dependencies; extends DEC-001 (adds a tool; replaces no technology). Developers run `flask db upgrade` after pulling changes that include new migrations. Automated tests may create tables directly from the models on the throwaway SQLite test database (DEC-016); migrations govern the MySQL databases.
+
 ### DEC-016 — Test Database Strategy
 **Classification:** Working decision
 

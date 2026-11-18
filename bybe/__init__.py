@@ -1,7 +1,7 @@
 from flask import Flask
 
 from bybe.config import DevelopmentConfig
-from bybe.extensions import db
+from bybe.extensions import db, migrate
 from bybe.routes.health import bp as health_bp
 
 def create_app(config_class=DevelopmentConfig):
@@ -19,6 +19,7 @@ def create_app(config_class=DevelopmentConfig):
         )
 
     db.init_app(app)
+    migrate.init_app(app, db)
 
     app.register_blueprint(health_bp)
 
