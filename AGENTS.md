@@ -159,6 +159,26 @@ If approval or specifications are insufficient for a substantial architectural c
 
 Do not modify files unless separately authorized.
 
+## UPDATE:
+
+**Mode: Documentation sync (verified progress only)**
+
+Bring project documentation in line with verified progress, without changing code.
+
+If the developer names a scope (e.g., `UPDATE: step 1.2`), limit updates to that scope.
+
+1. Inspect Git status, the current branch, and the relevant changes.
+2. Verify the work by running tests and other appropriate checks. Report the actual results.
+3. Update `docs/ROADMAP.md` with verified progress only: tick completed tasks, update phase statuses, and add dated progress notes.
+4. Update implementation statuses in `docs/DECISIONS.md` only for decisions already marked `Accepted`, and only after verifying the behavior.
+5. Report each documentation change and the evidence supporting it.
+
+**Restrictions:**
+- Do not modify application code, tests, or configuration.
+- Do not create decisions, approve them, or change their decision status. Use `RECORD PROPOSAL:` or `APPROVE:` instead.
+- Do not mark work as completed or implemented if verification fails or cannot be performed. Report the problem instead.
+- Do not commit or push unless explicitly instructed.
+
 ## HANDOFF:
 
 **Mode: Development session handoff**
