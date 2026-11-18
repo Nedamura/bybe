@@ -1,6 +1,7 @@
 from flask import Flask
 
 from bybe.config import DevelopmentConfig
+from bybe.extensions import db
 from bybe.routes.health import bp as health_bp
 
 def create_app(config_class=DevelopmentConfig):
@@ -11,6 +12,13 @@ def create_app(config_class=DevelopmentConfig):
         raise RuntimeError(
             "SECRET_KEY is not set. Copy .env.example to .env and fill it in."
         )
+
+    if not app.config["SQLALCHEMY_DATABASE_URI"]:
+        raise RuntimeError(
+            "DATABASE_URL is not set. Copy .env.example to .env and fill it in."
+        )
+
+    db.init_app(app)
 
     app.register_blueprint(health_bp)
 

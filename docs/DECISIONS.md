@@ -205,7 +205,7 @@ Rive remains under consideration and is not an approved replacement.
 
 **Approval source:** Project owner, explicit `APPROVE: DEC-013`, 2026-11-16.
 
-**Implementation status:** Not Started
+**Implementation status:** Implemented — verified 2026-11-18 (commit `af3a8d4`; `pytest` 3 passed; `flask run` with no CLI options loads `.flaskenv` and `.env`, starts in debug mode on port 5001, and `GET /health` returns 200; `.env` is ignored and has never been committed).
 
 **Context:** Bybe needs private values (Flask `SECRET_KEY` now; MySQL credentials and the Gemini API key later). Project rules forbid hardcoding or committing credentials.
 
@@ -223,6 +223,55 @@ Rive remains under consideration and is not an approved replacement.
 **Alternatives considered:** Hardcoded values in code (forbidden); manually set operating-system environment variables (tedious and inconsistent across machines).
 
 **Consequences:** Each developer creates their own `.env` from `.env.example`. Changes to `.env` or `.flaskenv` require restarting the Flask server.
+
+### DEC-014 — MySQL Driver and Database Account
+**Classification:** Working decision
+
+**Decision status:** Accepted
+
+**Approval source:** Project owner, explicit `APPROVE: DEC-014 and DEC-016`, 2026-11-18.
+
+**Implementation status:** Implemented — verified 2026-11-18 (step 1.3, not yet committed at verification). `bybe_dev` and `bybe_test` created with `utf8mb4`; `bybe_user@localhost` has privileges on those two databases only; Flask connects through `mysql+pymysql` and `flask shell` returns `('bybe_dev', 'bybe_user@localhost', 'utf8mb4')`; `PyMySQL`, `cryptography`, `Flask-SQLAlchemy`, and `SQLAlchemy` are pinned; no real credentials are tracked by Git.
+
+**Context:** Flask-SQLAlchemy (DEC-001) requires a database driver to connect to MySQL. The development machine runs MySQL Server 8.0 on Windows with Python 3.14.
+
+**Decision:**
+
+- Use PyMySQL as the MySQL driver (connection URL scheme `mysql+pymysql://`).
+- Install `cryptography` alongside PyMySQL to support MySQL 8's default `caching_sha2_password` authentication.
+- Use the `utf8mb4` character set for databases and connections.
+- The application connects through a dedicated MySQL account (e.g., `bybe_user`) with privileges limited to Bybe's databases, never as `root`.
+- The connection URL, including credentials, is stored in `.env` as `DATABASE_URL` (DEC-013).
+
+**Rationale:** PyMySQL is pure Python and installs reliably on Windows and new Python versions; `utf8mb4` stores the full Unicode range; a least-privilege account limits damage if credentials leak.
+
+**Alternatives considered:** `mysqlclient` (fastest, but C-based and harder to install on Windows/new Python versions); `mysql-connector-python` (official Oracle driver, historically less smooth with SQLAlchemy); connecting as `root` (excessive privileges).
+
+**Consequences:** Adds `PyMySQL` and `cryptography` dependencies (no DEC-001 technology replaced). Each developer creates the database and account locally. Special characters in the database password must be URL-encoded in `DATABASE_URL`.
+
+### DEC-016 — Test Database Strategy
+**Classification:** Working decision
+
+**Decision status:** Accepted
+
+**Approval source:** Project owner, explicit `APPROVE: DEC-014 and DEC-016`, 2026-11-18.
+
+**Implementation status:** In Progress — 2026-11-18: `TestingConfig` uses in-memory SQLite and `tests/test_database.py` verifies the test database is reachable (`pytest` 5 passed without MySQL). The `bybe_test` MySQL database exists, but `mysql`-marked tests and `TEST_DATABASE_URL` handling are not yet implemented (planned for step 1.5).
+
+**Context:** Once Flask-SQLAlchemy is configured, every app instance, including test apps, requires a database. Tests must never touch development data and should run on any machine, including coding-agent environments without MySQL.
+
+**Decision:**
+
+- `TestingConfig` uses an in-memory SQLite database by default; each test app starts with an empty database.
+- Tests that depend on MySQL-specific behavior are marked `mysql` and run against a dedicated MySQL test database configured through `TEST_DATABASE_URL`.
+- Tests marked `mysql` are skipped automatically when `TEST_DATABASE_URL` is not set.
+- SQLite is used for tests only. The application database remains MySQL (DEC-001).
+
+**Rationale:** Fast, isolated tests with no setup for most of the suite, while still verifying MySQL-specific behavior (e.g., column types and text-length limits) where it matters.
+
+**Alternatives considered:** SQLite only (simplest, but misses MySQL-specific bugs); MySQL only (accurate, but slower and requires MySQL configuration for every test run and agent).
+
+**Consequences:** Code should avoid database-specific features unless covered by `mysql`-marked tests. Developers who want full coverage create a separate MySQL test database and set `TEST_DATABASE_URL`.
 
 ---
 
