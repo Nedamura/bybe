@@ -1,12 +1,12 @@
 import pytest
 
 from bybe import create_app
+from bybe.config import TestingConfig
 
 
 @pytest.fixture
 def app():
-    app = create_app()
-    app.config.update(TESTING=True)
+    app = create_app(TestingConfig)
     return app
 
 

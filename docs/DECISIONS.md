@@ -198,6 +198,32 @@ Rive remains under consideration and is not an approved replacement.
 
 **Consequences:** The server starts with `flask --app bybe run`. Names of future services and models should be checked against the research paper's documented architecture when available.
 
+### DEC-013 — Configuration and Secrets
+**Classification:** Working decision
+
+**Decision status:** Accepted
+
+**Approval source:** Project owner, explicit `APPROVE: DEC-013`, 2026-11-16.
+
+**Implementation status:** Not Started
+
+**Context:** Bybe needs private values (Flask `SECRET_KEY` now; MySQL credentials and the Gemini API key later). Project rules forbid hardcoding or committing credentials.
+
+**Decision:**
+
+- Load settings from environment variables using `python-dotenv` (adds a dependency; replaces no DEC-001 technology).
+- `.env` holds real, private, machine-specific values and is ignored by Git.
+- `.env.example` is committed and lists every required setting with placeholder values.
+- `.flaskenv` is committed and holds only non-secret, shared Flask CLI settings (e.g., `FLASK_APP`).
+- `bybe/config.py` defines a shared `Config` base class plus `DevelopmentConfig` and `TestingConfig`; `create_app()` accepts the config class to use.
+- Tests use `TestingConfig` and must not depend on a developer's `.env`.
+
+**Rationale:** Keeps secrets out of source control; documents required settings for teammates and coding agents; lets tests run with isolated settings through the application factory (DEC-012).
+
+**Alternatives considered:** Hardcoded values in code (forbidden); manually set operating-system environment variables (tedious and inconsistent across machines).
+
+**Consequences:** Each developer creates their own `.env` from `.env.example`. Changes to `.env` or `.flaskenv` require restarting the Flask server.
+
 ---
 
 ## 4. Proposed Architectural Changes

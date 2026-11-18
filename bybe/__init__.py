@@ -1,10 +1,16 @@
 from flask import Flask
 
+from bybe.config import DevelopmentConfig
 from bybe.routes.health import bp as health_bp
 
-
-def create_app():
+def create_app(config_class=DevelopmentConfig):
     app = Flask(__name__)
+    app.config.from_object(config_class)
+
+    if not app.config["SECRET_KEY"]:
+        raise RuntimeError(
+            "SECRET_KEY is not set. Copy .env.example to .env and fill it in."
+        )
 
     app.register_blueprint(health_bp)
 

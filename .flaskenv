@@ -1,0 +1,2 @@
+FLASK_APP=bybe
+FLASK_DEBUG=1

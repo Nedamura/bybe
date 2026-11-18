@@ -1,6 +1,8 @@
-
 # Web framework
 Flask==3.1.3
 
 # Testing
 pytest==9.2.0
+
+# Load settings from .env files
+python-dotenv==1.2.4
