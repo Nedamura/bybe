@@ -3,7 +3,7 @@
 **Project:** Bybe  
 **Primary reference:** Bybe Research Paper, Draft v0.7  
 **Development approach:** Incremental, test-driven where practical  
-**Current phase:** Phase 1 — Backend and Database Foundation (in progress)
+**Current phase:** Phase 2 — Study Material Import (not started; Phase 1 completed 2026-11-18)
 
 ## 1. Purpose
 
@@ -71,8 +71,8 @@ A milestone must not be marked completed until its functionality has been verifi
 - [x] Connect Flask to MySQL using Flask-SQLAlchemy.
 - [x] Configure database migrations.
 - [x] Implement the initial `StudyModule` model.
-- [ ] Implement basic module creation and retrieval.
-- [ ] Add relevant automated tests.
+- [x] Implement basic module creation and retrieval.
+- [x] Add relevant automated tests.
 
 ### Completion Criteria
 
@@ -80,7 +80,7 @@ A milestone must not be marked completed until its functionality has been verifi
 - A test study module can be created and retrieved.
 - Tests pass without requiring external AI services.
 
-**Status:** In Progress
+**Status:** Completed — verified 2026-11-18.
 
 **Progress:**
 
@@ -89,6 +89,7 @@ A milestone must not be marked completed until its functionality has been verifi
 - 2026-11-18 — MySQL connection implemented per DEC-014; SQLite test database per DEC-016 (partial). MySQL: `bybe_dev` and `bybe_test` databases (`utf8mb4`) and least-privilege account `bybe_user@localhost`. Flask: `bybe/extensions.py` holds the shared `db` object; `DATABASE_URL` from `.env` feeds `SQLALCHEMY_DATABASE_URI`; `TestingConfig` uses in-memory SQLite; `create_app()` refuses to start without a database URL. Verified: `pytest` passes (5 tests, no MySQL required); `flask shell` query returns `('bybe_dev', 'bybe_user@localhost', 'utf8mb4')` via `mysql+pymysql`. `GET /health` covered by the automated test (dev server not running at verification time). Remaining DEC-016 work (`mysql`-marked tests) is planned for step 1.5.
 - 2026-11-18 — Database migrations configured per DEC-015: Flask-Migrate (Alembic) installed and pinned; `migrate` extension registered in `create_app()`; `migrations/` initialized and tracked (empty `versions/` kept via `.gitkeep`). Verified: `pytest` passes (6 tests, including extension registration); `flask db current` connects to MySQL with no revisions yet; no credentials stored in `migrations/`. The first migration will be generated with the `StudyModule` model.
 - 2026-11-18 — `StudyModule` model implemented per DEC-017; DEC-016 test strategy completed. `bybe/models.py` defines the model (`content` is `MEDIUMTEXT` on MySQL); first migration `538e37856dec` reviewed and applied to `bybe_dev`. Test fixtures create/drop tables per test; `mysql`-marked tests run against `bybe_test` and are protected by a `_test` database-name guard. Verified: `pytest` passes (9 tests, including save/load, required title, and 100,000-character content on MySQL); `flask db check` reports no pending changes; `bybe_test` is left empty after tests.
+- 2026-11-18 — Study-module API implemented per DEC-017; Phase 1 completed. `StudyModule.to_dict()` serializes modules (UTC timestamps with `Z`); `bybe/routes/modules.py` blueprint (`/api/modules`) provides `POST /api/modules` (201, or 400 with per-field errors for missing/blank `title` or `content`, or a title over 200 characters), `GET /api/modules/<id>` (200, or JSON 404), and `GET /api/modules` (200, ordered by id); registered in `create_app()`. Verified: `pytest` passes (17 tests, including 8 route tests in `tests/test_modules.py`); `flask routes` lists the three routes; `flask db check` reports no pending changes (`538e37856dec (head)`); manual check on the dev server: a module was created in `bybe_dev` via POST and retrieved via GET, a POST without a title returned 400 and saved nothing, and `GET /api/modules/999` returned JSON 404. Phase 1 completion criteria met: Flask connects to MySQL, a study module can be created and retrieved, and tests need no external AI services. Endpoints have no authentication and are for local development only until Phase 5.
 
 ---
 
@@ -324,8 +325,8 @@ Coding agents must not mark tasks completed based solely on intended behavior.
 
 ## 4. Immediate Next Milestone
 
-**Current priority:** Finish Phase 1 — implement basic study-module creation and retrieval (`POST /api/modules`, `GET /api/modules/<id>`, `GET /api/modules`) per DEC-017.
+**Current priority:** Prepare Phase 2 — Study Material Import. Before Phase 2 validation is implemented, settle the extracted-text word limit (8,000 vs. 10,000 words; open item in DEC-017) and plan the import design through `PROPOSE:`.
 
-Phase 0 is complete. In Phase 1, the application structure (DEC-012), environment-based configuration (DEC-013), MySQL connection (DEC-014), migrations (DEC-015), test-database strategy (DEC-016), and the `StudyModule` model (DEC-017, endpoints pending) are in place.
+Phases 0 and 1 are complete. Phase 1 delivered the application structure (DEC-012), environment-based configuration (DEC-013), MySQL connection (DEC-014), migrations (DEC-015), test-database strategy (DEC-016), and the `StudyModule` model with its create/retrieve/list API (DEC-017).
 
 Do not begin complex AI functionality before the backend foundation has been tested.
