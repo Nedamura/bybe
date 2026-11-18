@@ -14,16 +14,18 @@ Before performing substantial development work, read:
 2. `docs/DECISIONS.md` — Established decisions, proposals, and unresolved questions.
 3. `docs/ROADMAP.md` — Development priorities and current progress.
 
-Consult the Bybe research paper and relevant approved specifications when available.
+The Bybe research paper (Draft v0.7) is **reference material, not a binding specification** (DEC-019). It was written before development began and may contain designs that do not work well in practice. Use it as a source of ideas: when it suggests a good design, raise it for discussion; when a decision differs from it, that is not a blocker. The paper will be revised after the application is built to match the decisions actually made.
 
 ### Source-of-truth hierarchy
 
-1. Approved research requirements and formal specifications.
-2. Approved architectural decisions consistent with those specifications.
-3. Project documentation and roadmap.
+1. The project owner's explicit decisions, recorded as `Accepted` in `docs/DECISIONS.md`.
+2. Project documentation and roadmap.
+3. The research paper, as reference material.
 4. Existing source code as evidence of implementation.
 
-If sources conflict, report the conflict rather than silently choosing one.
+If sources conflict, report the conflict rather than silently choosing one. When a decision differs from the research paper, record the difference under "Paper Revisions Needed" in `docs/DECISIONS.md`; do not block implementation because of it.
+
+Every substantial development decision should be discussed on its merits: present the options and trade-offs, recommend one, and let the project owner choose.
 
 A proposed feature is not automatically approved.
 
@@ -117,11 +119,11 @@ Only explicit authorization from the project owner may initiate approval recordi
 
 1. Identify the exact decision being approved.
 2. Confirm its approved scope.
-3. Review conflicts with research requirements and specifications.
+3. Review conflicts with other accepted decisions, and note any differences from the research paper.
 4. Record the decision, rationale, and approval source, and set its decision status to `Accepted`.
 5. Identify required documentation changes.
 
-If the decision conflicts with a governing research requirement, record the developer's decision but keep implementation blocked until the appropriate formal approval or specification revision is confirmed.
+If the decision differs from the research paper, record it and add an entry under "Paper Revisions Needed" in `docs/DECISIONS.md`. A difference from the paper does not block implementation.
 
 Do not implement application code during this step.
 
@@ -235,7 +237,7 @@ Maintain separate classification, decision status, and implementation status fie
 
 ### Classifications
 
-- Research requirement — A requirement attributed to the research paper.
+- From research paper — An idea or requirement taken from the research paper. Not binding until the project owner accepts it.
 - Working decision — A direction selected for current development.
 - Working design direction — A selected design approach subject to later refinement.
 
@@ -249,9 +251,9 @@ Classification describes the kind or source of an entry. Record approval separat
 - Deferred
 - Superseded
 
-For existing entries without an explicit approval record, use `Not recorded` as a placeholder. It identifies missing approval history, not a new lifecycle state. Preserve the existing requirement or working direction and verify its governing source before implementation.
+For existing entries without an explicit approval record, use `Not recorded` as a placeholder. It identifies missing approval history, not a new lifecycle state. Preserve the existing requirement or working direction and confirm it with the project owner before implementation.
 
-Only record `Accepted` when supported by explicit approval or a verified approved governing specification. Record the approval source; converting a classification field does not itself establish approval.
+Only record `Accepted` when supported by explicit approval from the project owner. The research paper alone does not establish approval. Record the approval source; converting a classification field does not itself establish approval.
 
 ### Implementation statuses
 

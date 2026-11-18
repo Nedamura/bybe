@@ -1,7 +1,7 @@
 # Bybe — Architecture and Decision Register
 
 **Project:** Bybe  
-**Primary reference:** Bybe Research Paper, Draft v0.7  
+**Reference material:** Bybe Research Paper, Draft v0.7 (not binding; see DEC-019)  
 **Status:** Living development document
 
 ## 1. Purpose
@@ -12,7 +12,7 @@ AI coding agents must not treat proposed features as approved requirements.
 
 ### Classifications
 
-- **Research requirement:** A requirement attributed to the research paper.
+- **From research paper:** An idea or requirement taken from the research paper. Not binding until the project owner accepts it (DEC-019).
 - **Working decision:** A direction selected for current development.
 - **Working design direction:** A selected design approach subject to later refinement.
 
@@ -21,12 +21,12 @@ Classification describes the kind or source of an entry. Record approval separat
 ### Decision statuses
 
 - **Proposed:** Discussed but not formally approved.
-- **Accepted:** Approved by the project owner or established by a verified approved governing specification; record the approval source.
+- **Accepted:** Explicitly approved by the project owner; record the approval source.
 - **Rejected:** Considered and declined.
 - **Deferred:** Postponed for later consideration.
 - **Superseded:** Replaced by another recorded decision.
 
-For existing entries without an explicit approval record, use `Not recorded` as a placeholder. It identifies missing approval history, not a new lifecycle state. Preserve the existing requirement or working direction and verify its governing source before implementation.
+For existing entries without an explicit approval record, use `Not recorded` as a placeholder. It identifies missing approval history, not a new lifecycle state. Preserve the existing requirement or working direction and confirm it with the project owner before implementation.
 
 The existing entries below retain their previous classifications. Their approval history has not been explicitly recorded; this metadata migration does not itself establish approval.
 
@@ -41,10 +41,12 @@ Track implementation separately from classification and decision status. Record 
 
 ---
 
-## 2. Established Requirements
+## 2. Requirements Drawn from the Research Paper
+
+These entries were taken from the research paper or recorded early in the project. Under DEC-019 they are not binding: each must be confirmed by the project owner before implementation, and may be changed on its merits.
 
 ### DEC-001 — Technology Stack
-**Classification:** Research requirement
+**Classification:** From research paper
 
 **Decision status:** Not recorded
 
@@ -59,7 +61,7 @@ Track implementation separately from classification and decision status. Record 
 Do not replace these technologies without explicit approval.
 
 ### DEC-002 — Learning Modes
-**Classification:** Research requirement
+**Classification:** From research paper
 
 **Decision status:** Not recorded
 
@@ -72,20 +74,29 @@ Bybe supports five learning modes:
 5. Jargon Flashcards
 
 ### DEC-003 — PDF Import Restrictions
-**Classification:** Research requirement
+**Classification:** From research paper
 
 **Decision status:** Not recorded
 
-The original paper specifies:
+Research paper Draft v0.7 (Scope section, Operation 4, and Table 3.1) specifies:
 
 - Maximum file size: 5 MB
-- Maximum pages: 100
-- Extracted text: 100–10,000 words
-- English-language PDFs
+- Maximum pages: 20
+- Extracted text: 100–8,000 words
+- Text-based, English-language PDFs
+
+Current project direction:
+
+- Maximum file size: 5 MB
+- Maximum pages: 100 — documented in earlier project docs without a recorded approval; to be confirmed in the Phase 2 design.
+- Extracted text: 100–10,000 words — the 10,000-word maximum is accepted in DEC-018; the 100-word minimum is not yet confirmed.
+- Text-based, English-language PDFs
+
+Differences from the paper are listed under "Paper Revisions Needed".
 
 ### DEC-004 - PDF Parsing
 
-**Classification:** Research requirement
+**Classification:** Working design direction — a project-group addition; research paper Draft v0.7 does not describe the JSON conversion or AI concept segmentation.
 
 **Decision status:** Not recorded
 
@@ -96,7 +107,7 @@ Approved modules are then run through the AI again to be segmented into topics w
 The final converted User-uploaded PDF to Bybe Module is then shown to the user for confirmation, and is able to be edited (editable content, title, etc.), the final Bybe Module includes the title of the module, overview / description of the module, concept count, and the actual concepts found within the module.
 
 ### DEC-005 — Submission Validation
-**Classification:** Research requirement
+**Classification:** From research paper
 
 **Decision status:** Not recorded
 
@@ -111,7 +122,7 @@ For Feynman Essay, the minimum is 25 words.
 Tier 2 uses an AI (Gemini) to check whether the explanation or answer of the user correctly answers the current question.
 
 ### DEC-006 — AI Evaluation and Fallback
-**Classification:** Research requirement
+**Classification:** From research paper
 
 **Decision status:** Not recorded
 
@@ -120,7 +131,7 @@ Google Gemini performs semantic evaluation and generates feedback.
 When the AI service is unavailable, Bybe uses a local heuristic evaluator.
 
 ### DEC-007 — Active Pool
-**Classification:** Research requirement
+**Classification:** From research paper
 
 **Decision status:** Not recorded
 
@@ -129,7 +140,7 @@ The Active Pool consists of a concept cap of 15.
 A module must be successfully taught at least once before entering the Active Pool.
 
 ### DEC-008 — Non-Punitive Progression
-**Classification:** Research requirement
+**Classification:** From research paper
 
 **Decision status:** Not recorded
 
@@ -196,7 +207,7 @@ Rive remains under consideration and is not an approved replacement.
 
 **Alternatives considered:** Keep a single `app.py` (does not scale); full layered architecture up front (speculative, adds empty structure).
 
-**Consequences:** The server starts with `flask --app bybe run`. Names of future services and models should be checked against the research paper's documented architecture when available.
+**Consequences:** The server starts with `flask --app bybe run`. The research paper's class names (for example, `ModuleImporter` and `DomainClassifier`) may be reused where they fit, but are not required (DEC-019).
 
 ### DEC-013 — Configuration and Secrets
 **Classification:** Working decision
@@ -331,8 +342,58 @@ Rive remains under consideration and is not an approved replacement.
 
 - Phase 1 endpoints have no authentication or ownership checks; they are for local development only and must not be deployed before Phase 5 adds ownership.
 - Content length is verified on MySQL by a `mysql`-marked test (DEC-016).
-- Open item: the research paper's naming for the concept entity (`Concept` vs. `StudyTopic`; DEC-004 uses both "topics" and "concepts") has not been verified. Confirm before Phase 3 and record any conflict.
-- Open item: the extracted-text word limit (8,000 vs. 10,000 words) remains unresolved and must be settled before Phase 2 validation.
+- Resolved 2026-11-18: concept entity naming. Research paper Draft v0.7 uses neither `Concept` nor `StudyTopic` as an entity name; the project owner's choice, `Concept`, stands.
+- Resolved 2026-11-18: the extracted-text word limit is 10,000 words (DEC-018).
+
+### DEC-018 — Extracted-Text Word Limit
+**Classification:** Working decision
+
+**Decision status:** Accepted
+
+**Approval source:** Project owner, explicit `APPROVE: word limit 10,000 — paper Draft v0.7 says so`, 2026-11-18. Correction, same day: the copy of research paper Draft v0.7 in the project owner's files states 100 to 8,000 words, not 10,000. Under DEC-019 (also approved 2026-11-18) the paper is reference material, so the project owner's 10,000-word decision stands as a deliberate change from the paper.
+
+**Implementation status:** Not Started — word-count validation is planned for Phase 2.
+
+**Context:** An earlier version of this document contained PROP-001, which stated the paper's limit as 8,000 words and proposed raising it to 10,000 pending approval and a paper revision. PROP-001 was later removed and DEC-003, `PROJECT_CONTEXT.md`, and `ROADMAP.md` were changed to 10,000 without a recorded approval. DEC-017 listed the conflict as an open item.
+
+**Decision:** The maximum length of extracted study-material text is **10,000 words**.
+
+**Scope:** This entry covers the maximum only. The 100-word minimum and the other DEC-003 restrictions (5 MB, page limit, English-language PDFs) are not changed by this entry.
+
+**Rationale:** The project owner's chosen limit, consistent with the existing project documentation. It allows longer study materials than the paper's 8,000 words.
+
+**Consequences:**
+
+- Phase 2 implements the 10,000-word maximum.
+- The research paper's 8,000-word limit is listed under "Paper Revisions Needed".
+- How words are counted (for example, splitting on whitespace) is not yet defined and should be settled in the Phase 2 design.
+
+### DEC-019 — Role of the Research Paper
+**Classification:** Working decision
+
+**Decision status:** Accepted
+
+**Approval source:** Project owner, explicit `APPROVE: research paper is a reference, not authority — update AGENTS.md and docs`, 2026-11-18.
+
+**Implementation status:** Implemented — 2026-11-18: `AGENTS.md`, `docs/DECISIONS.md`, `docs/ROADMAP.md`, and `docs/PROJECT_CONTEXT.md` updated to the new source-of-truth hierarchy.
+
+**Context:** The research paper (Draft v0.7) was written for a course submission before development began, with AI assistance and without prior app-building experience. The project documentation previously ranked it as the highest source of truth, which made reasonable development choices (such as the word and page limits) appear blocked.
+
+**Decision:**
+
+- The research paper is reference material, not a binding specification.
+- Source-of-truth order: (1) the project owner's accepted decisions in this document; (2) project documentation and roadmap; (3) the research paper; (4) existing source code as evidence of implementation.
+- Development decisions are discussed on their merits: options and trade-offs are presented, a recommendation is made, and the project owner chooses. Good designs from the paper may be adopted through that process.
+- A difference from the paper never blocks implementation. It is recorded under "Paper Revisions Needed".
+- The paper will be revised after the application is built to match the decisions actually made.
+- The classification "Research requirement" is renamed "From research paper" and describes where an idea came from, not whether it is binding.
+
+**Alternatives considered:** Keeping the paper as the top authority and revising it before every change (slows development and locks in untested designs).
+
+**Consequences:**
+
+- Entries DEC-001 to DEC-008 remain `Not recorded` and must be confirmed by the project owner before implementation.
+- Both coding agents (Codex and Claude Code) follow the updated hierarchy in `AGENTS.md`.
 
 ---
 
@@ -340,9 +401,20 @@ Rive remains under consideration and is not an approved replacement.
 
 ## 5. Unresolved Decisions
 
+## 6. Paper Revisions Needed
+
+Differences between the built application's design and research paper Draft v0.7, to be applied when the paper is revised (DEC-019).
+
+| Topic | Research paper Draft v0.7 | Project direction | Source |
+|---|---|---|---|
+| Extracted-text maximum | 8,000 words | 10,000 words | DEC-018 (Accepted) |
+| PDF page limit | 20 pages | 100 pages | DEC-003 (to be confirmed in the Phase 2 design) |
+| PDF library | pypdf (given as an example in Operation 4; listed in the tools table) | pymupdf | DEC-001 (Not recorded) |
+| PDF processing pipeline | Extract text, validate, Tier-2 domain check, create module | Adds PDF → structured JSON conversion and AI concept segmentation with a user confirmation step | DEC-004 (Not recorded) |
+
 ---
 
-## 6. Instructions for Coding Agents
+## 7. Instructions for Coding Agents
 
 Before implementing a feature:
 
@@ -351,5 +423,6 @@ Before implementing a feature:
 3. Report contradictions between documents.
 4. Request a decision before making substantial architectural changes.
 5. Update this register only after a decision has been explicitly confirmed.
+6. Treat the research paper as reference material (DEC-019). Note differences from it under "Paper Revisions Needed"; do not treat them as blockers.
 
 A proposal appearing in this file does not constitute approval.

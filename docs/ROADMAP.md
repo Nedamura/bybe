@@ -1,7 +1,7 @@
 # Bybe — Development Roadmap
 
 **Project:** Bybe  
-**Primary reference:** Bybe Research Paper, Draft v0.7  
+**Reference material:** Bybe Research Paper, Draft v0.7 (not binding; see DEC-019)  
 **Development approach:** Incremental, test-driven where practical  
 **Current phase:** Phase 2 — Study Material Import (not started; Phase 1 completed 2026-11-18)
 
@@ -11,7 +11,7 @@ This roadmap defines the implementation order for Bybe.
 
 It serves as the shared development plan for the project owner, Codex, and Claude Code.
 
-The research paper and approved specifications determine requirements. `DECISIONS.md` records architectural decisions and proposed revisions.
+The project owner's accepted decisions in `DECISIONS.md` determine requirements. The research paper is reference material (DEC-019); differences from it are recorded in `DECISIONS.md` for a later paper revision and do not block development.
 
 A milestone must not be marked completed until its functionality has been verified.
 
@@ -104,7 +104,7 @@ A milestone must not be marked completed until its functionality has been verifi
 - [ ] Enforce the 100-page limit.
 - [ ] Extract text locally using pymupdf.
 - [ ] Validate extracted word count.
-- [ ] Support the research-paper limit of 100–10,000 words unless formally revised.
+- [ ] Enforce the 100–10,000-word limit (maximum per DEC-018).
 - [ ] Parsed PDF (JSON) is run through an AI (Gemini) to determine relevancy to CS or IT
 - [ ] If Gemini is not available, parsed PDF is instead run through a local heuristic evaluator, where it compares segments of the parsed pdf to check for words or jargon from a large dictionary of CS or IT related words.
 - [ ] Handle corrupted, encrypted, and unreadable files.
@@ -325,7 +325,7 @@ Coding agents must not mark tasks completed based solely on intended behavior.
 
 ## 4. Immediate Next Milestone
 
-**Current priority:** Prepare Phase 2 — Study Material Import. Before Phase 2 validation is implemented, settle the extracted-text word limit (8,000 vs. 10,000 words; open item in DEC-017) and plan the import design through `PROPOSE:`.
+**Current priority:** Prepare Phase 2 — Study Material Import. Plan the import design through `PROPOSE:`. The extracted-text word limit is settled at 10,000 words (DEC-018).
 
 Phases 0 and 1 are complete. Phase 1 delivered the application structure (DEC-012), environment-based configuration (DEC-013), MySQL connection (DEC-014), migrations (DEC-015), test-database strategy (DEC-016), and the `StudyModule` model with its create/retrieve/list API (DEC-017).
 

@@ -2,7 +2,7 @@
 
 **Project:** Bybe: A Gamified Web-Based Teachable Agent Application and Conceptual Retention in Computer Science and Information Technology Education
 
-**Primary reference:** Bybe Research Paper, Draft v0.7, October 2026
+**Reference material:** Bybe Research Paper, Draft v0.7, October 2026 (not binding; see DEC-019)
 
 **Project stage:** Initial development
 
@@ -71,7 +71,7 @@ The SVG animation direction is a project design decision; it is not a detailed i
 
 Students can create private study modules by pasting text or uploading supported PDFs.
 
-PDF processing requirements from the research paper:
+Current PDF processing direction (see DEC-003 and DEC-018 in `DECISIONS.md` for where it differs from the research paper):
 
 - Text-based, English-language PDFs only.
 - Maximum file size: 5 MB.
@@ -147,8 +147,6 @@ It does not execute student-submitted code, compile programs, or provide live pe
 
 ## 12. Source and Approval Notes
 
-This document summarizes the research-paper architecture together with explicitly identified project technology decisions.
+This document describes Bybe as the project owner currently intends it. It began as a summary of the research paper together with explicitly identified project technology decisions.
 
-It does not replace the research paper.
-
-The original paper, subsequent approved specifications, and later architectural revisions may differ. Such differences must be documented and resolved in `DECISIONS.md` before implementation.
+The research paper (Draft v0.7) was written before development began and is reference material, not a binding specification (DEC-019). Development decisions are made on their merits by the project owner, and where they differ from the paper, the difference is recorded under "Paper Revisions Needed" in `DECISIONS.md`. Such differences do not block implementation. The paper will be revised after the application is built to match the decisions actually made.
