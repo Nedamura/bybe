@@ -128,23 +128,28 @@ Design: DEC-020 (AI-free; extract-only preview; nothing is saved in this phase).
 
 ## PHASE 3 — Domain Validation and Module Persistence
 
-**Goal:** Ensure imported material belongs to CS/IT before saving it.
+**Goal:** Ensure imported material belongs to CS/IT, split it into grounded concepts, and save it after the student confirms.
+
+Design: DEC-021 (domain check, grounded concepts, analyse-then-save) and DEC-022 (extractor improvements).
 
 ### Tasks
 
-- [ ] Integrate CS/IT domain classifier: Gemini checks whether the extracted text (structured JSON, per DEC-004) is relevant to CS or IT. Moved from Phase 2 by DEC-020.
-- [ ] Connect extracted text to the domain classification workflow.
-- [ ] Implement the local keyword-based fallback: when Gemini is unavailable, compare segments of the extracted text against a large dictionary of CS/IT words and jargon. Moved from Phase 2 by DEC-020.
-- [ ] Connect the validator and database through `ModuleImporter`.
-- [ ] Persist accepted study modules.
-- [ ] Reject off-topic material.
-- [ ] Test API failures and invalid classification responses.
+- [ ] 3.0 Improve the extractor: strip repeated headers/footers and preserve code indentation (DEC-022).
+- [ ] 3.1 Implement the local keyword-based domain classifier with a CS/IT term dictionary (fallback; moved from Phase 2 by DEC-020).
+- [ ] 3.2 Set up Gemini: `google-genai`, `GEMINI_API_KEY`/`GEMINI_MODEL` configuration, a client wrapper raising `AIServiceUnavailable`.
+- [ ] 3.3 Implement the Gemini domain classifier and `FallbackDomainClassifier`; reject off-topic material (moved from Phase 2 by DEC-020).
+- [ ] 3.4 Add the `Concept` model and migration; include concepts in module retrieval.
+- [ ] 3.5 Implement grounded concept segmentation (labelled sections, normalised in-order matching) with the offline-draft fallback.
+- [ ] 3.6 Provide `POST /api/modules/analyze` through `ModuleImporter` (preview only; nothing saved).
+- [ ] 3.7 Save modules with concepts in one transaction, with the server-side grounding guard.
+- [ ] Test API failures, invalid AI responses, and fallbacks using fake Gemini clients.
 
 ### Completion Criteria
 
-- Accepted study material is saved as a private `StudyModule`.
-- Rejected material does not create a module.
-- The fallback works when Gemini is unavailable.
+- Accepted study material can be analysed into concepts whose content is exact source text, then saved as a private `StudyModule` with its concepts.
+- Off-topic material is rejected and does not create a module.
+- The domain check and segmentation fallbacks work when Gemini is unavailable.
+- Tests pass without calling the real Gemini API.
 
 **Status:** Not Started
 
@@ -192,7 +197,7 @@ Gemini failures do not prevent supported offline practice.
 - [ ] Implement Lino's evolution stages.
 - [ ] Implement in-game currency and wallet handling.
 - [ ] Implement the first-teach requirement.
-- [ ] Implement the Active Pool spaced-repetition system.
+- [ ] Implement the Active Pool spaced-repetition system (direction per DEC-021: up to 15 individually chosen concepts; first-teach per concept).
 - [ ] Test progression boundaries and database transactions.
 
 ### Completion Criteria
@@ -330,7 +335,7 @@ Coding agents must not mark tasks completed based solely on intended behavior.
 
 ## 4. Immediate Next Milestone
 
-**Current priority:** Prepare Phase 3 — Domain Validation and Module Persistence. Plan it through `PROPOSE:`. Open design questions (DEC-020): the `Concept` table and concept-segmentation tasks, which are not yet in this roadmap; the contents of a `Concept`; segmentation behaviour when Gemini is unavailable; and Gemini API setup.
+**Current priority:** Phase 3 — Domain Validation and Module Persistence, per DEC-021 and DEC-022, starting with step 3.0 (extractor improvements). A Gemini API key is needed by step 3.2.
 
 Phases 0, 1, and 2 are complete. Phase 2 delivered local PDF and pasted-text extraction with validation and a preview endpoint (DEC-018, DEC-020). Phase 1 delivered the application structure (DEC-012), environment-based configuration (DEC-013), MySQL connection (DEC-014), migrations (DEC-015), test-database strategy (DEC-016), and the `StudyModule` model with its create/retrieve/list API (DEC-017).
 

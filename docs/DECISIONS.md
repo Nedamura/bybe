@@ -106,6 +106,8 @@ Approved modules are then run through the AI again to be segmented into topics w
 
 The final converted User-uploaded PDF to Bybe Module is then shown to the user for confirmation, and is able to be edited (editable content, title, etc.), the final Bybe Module includes the title of the module, overview / description of the module, concept count, and the actual concepts found within the module.
 
+**Implemented design (DEC-021, Accepted 2026-11-22):** DEC-021 accepts and specifies the domain check, concept segmentation, and confirmation step described here. Differences from the text above: concept content is the exact source text (no AI-written content); the module description is optional and written by the student, not generated; students may rename and delete but not rewrite concept text.
+
 ### DEC-005 — Submission Validation
 **Classification:** From research paper
 
@@ -138,6 +140,8 @@ When the AI service is unavailable, Bybe uses a local heuristic evaluator.
 The Active Pool consists of a concept cap of 15.
 
 A module must be successfully taught at least once before entering the Active Pool.
+
+**Direction update (DEC-021, Accepted 2026-11-22):** the Active Pool is the spaced-repetition review list and holds up to 15 **individually chosen concepts** rather than whole modules. A student may take a first lesson on any concept at any time; a concept must be taught once before it can enter the pool; students swap concepts in and out. Details are finalized in Phase 5.
 
 ### DEC-008 — Non-Punitive Progression
 **Classification:** From research paper
@@ -434,7 +438,96 @@ Rive remains under consideration and is not an approved replacement.
 - pymupdf is licensed under the AGPL. If Bybe is deployed publicly, its source code must be made available; a public repository satisfies this.
 - Phase 3 composes extract → domain check → concept segmentation → save, likely in a `ModuleImporter`.
 - The roadmap's Phase 2 Gemini tasks move to Phase 3.
-- Open for Phase 3 design: the `Concept` table and segmentation tasks are not yet in the roadmap; the contents of a `Concept`; and segmentation behaviour when Gemini is unavailable.
+- Open for Phase 3 design: the `Concept` table and segmentation tasks are not yet in the roadmap; the contents of a `Concept`; and segmentation behaviour when Gemini is unavailable. (Resolved by DEC-021.)
+
+### DEC-021 — Phase 3 Domain Validation and Concept Segmentation
+**Classification:** Working decision
+
+**Decision status:** Accepted
+
+**Approval source:** Project owner, explicit `APPROVE: DEC-021 and DEC-022`, 2026-11-22, following `PROPOSE: Phase 3` and a decision-by-decision discussion the same day. The project owner chose grounded concepts with labelled sections, no fixed concepts-per-module cap with a concept-level Active Pool, the offline draft, and the analyse-then-save flow, and accepted the recommendations on Gemini setup, the domain check, testing, the edit rules, rejecting off-topic material, and the save-bypass limitation.
+
+**Implementation status:** Not Started
+
+**Context:** Phase 3 turns extracted text (DEC-020) into a CS/IT-approved module split into concepts. The project owner requires that concepts stay strictly faithful to the student's material: Bybe uses the Feynman technique, so the student, not the AI, does the simplifying. A local experiment on 2026-11-22 (a 19-page, 776-word lecture deck, with Claude standing in for Gemini) confirmed the grounded design: naive quote matching found 0 of 20 section starts, normalised in-order matching found 19 of 20 with the one planted fake rejected, revisited topics were grouped, and the recap and references were skipped.
+
+**Decision:**
+
+1. **Gemini setup**
+   - The `google-genai` SDK; `GEMINI_API_KEY` (in `.env`) and `GEMINI_MODEL` (a Flash model) in configuration. The model name is chosen when the key is created, not hardcoded.
+   - The application starts without a key; Gemini is then treated as unavailable and fallbacks run.
+   - Structured JSON output is requested and always validated. A 429 response, a timeout, invalid or schema-violating JSON, or a missing key raises a single `AIServiceUnavailable` error.
+   - Code lives in a new `bybe/ai/` package.
+2. **Domain check** (adopted from the research paper)
+   - `DomainClassifier` with `GeminiDomainClassifier` and `KeywordDomainClassifier`, wrapped by `FallbackDomainClassifier`, which uses the keyword version when Gemini is unavailable.
+   - Gemini receives a delimited sample of the page text and is instructed to treat it strictly as data (prompt-injection safeguard); it returns `is_cs_it` and a short `reason`.
+   - The keyword fallback uses a CS/IT term dictionary (including multi-word terms) with lenient thresholds in configuration.
+   - Off-topic material is rejected with error code `OFF_TOPIC`; no override.
+3. **Concept content: grounded, with labelled sections**
+   - Gemini walks the text in order and returns sections, each with a verbatim `starts_with` quote (6+ words) and either a concept title or `skip` (for covers, recaps, references, and similar filler). Each section ends where the next begins.
+   - Code normalises both sides (whitespace, hyphenated line breaks, curly quotes, dashes, ligatures, case), searches in order, cuts the original text, and groups sections by concept, so a revisited topic collects all of its sections. Quotes not found in order are rejected.
+   - A concept's `content` is the exact source text. There is no AI-written summary. The concept `title` is the only AI-written field and is a short label.
+   - `key_terms` must be copied exactly from the concept's text; code drops any that do not appear in it.
+4. **Concepts per module**
+   - No fixed cap. Gemini follows the material's natural topics with size guidance (each concept explainable in one sitting). A safety limit of 30 concepts (configuration) guards against over-splitting.
+   - Phase 5 direction (updates DEC-007): the Active Pool is the spaced-repetition review list of up to 15 individually chosen concepts. First lessons are open on any concept; a concept must be taught once before entering the pool; students swap concepts in and out.
+5. **When Gemini is unavailable during segmentation: offline draft**
+   - Split at the PDF's bookmarks when they are meaningful (generic names such as "Slide 1" are ignored); otherwise group pages into chunks of a few hundred words, titled from each chunk's first real line; for pasted text, group paragraphs.
+   - Content remains exact text; key terms come from the CS/IT dictionary and must appear in the chunk. The response is marked `offline_mode: true`.
+   - The interface offers to organize again (which calls `/analyze` again). User-facing wording is plain, friendly UI text with no technical or AI jargon (preferred draft: "We couldn't organize this into topics right now, so we've grouped it by pages. You can edit it below, or try again." with an "Organize again" button), finalised in Phase 7.
+6. **Flow: analyse, then save**
+   - `POST /api/modules/analyze` accepts a PDF upload or pasted text and runs extract → domain check (stops if off-topic) → segmentation through `ModuleImporter`. It returns a preview (`source`, `filename`, `word_count`, `text`, `suggested_title`, `domain`, `offline_mode`, `concepts` with `position`, `title`, `content`, `key_terms`, `pages`, and `skipped`) and saves nothing. `suggested_title` is a short label; the description is optional and written by the student.
+   - Allowed preview edits: rename the module or concepts, write a description, delete concepts, remove key terms, organize again. Merging and reordering are deferred to Phase 7. Concept text is never rewritten.
+   - `POST /api/modules` accepts an optional `concepts` list and saves the module and its concepts in one transaction. A server-side **grounding guard** rejects any concept whose content is not found in the module content, or any key term not found in its concept's content (normalised matching). Concept titles are required, at most 200 characters; at most 30 concepts.
+   - `GET /api/modules/<id>` returns the module with its ordered concepts; `GET /api/modules` includes a derived `concept_count`.
+7. **Testing:** Gemini clients are injected; tests use fake clients and never call the real API. An optional `gemini`-marked live test runs only when a key is set.
+
+**Data model:** a new `Concept` table: `id`, `study_module_id` (foreign key to `study_module`), `position`, `title` (string, max 200), `content` (long text), `key_terms` (list), created by migration. The concept count is derived (DEC-017).
+
+**Rationale:** Keeps every word of teaching material faithful to the student's source, which suits the Feynman approach and gives Phase 4 exact reference text for evaluation and anti-copy checks; verification by code turns grounding into an enforced rule. The fallbacks keep imports working when the Gemini free tier is rate-limited. Analyse-then-save preserves DEC-004's confirmation step.
+
+**Alternatives considered:**
+
+- AI-written summaries or key-term-only concepts (rejected: AI can introduce information not in the source).
+- `starts_with` only, without labelled sections (rejected after discussion: end-of-document recaps and revisited topics would be misfiled).
+- A cap of 10 or 15 concepts per module (rejected: forces merging and coarse concepts for large uploads).
+- Blocking imports when Gemini is unavailable; saving now and segmenting later with background jobs.
+- One-shot import without preview; re-checking the domain on save; a server-side import-draft table.
+- Allowing "save anyway" for off-topic material.
+
+**Consequences:**
+
+- Known limitation: saving directly through `POST /api/modules` skips the CS/IT check. This affects only the user's own private module; revisit in Phase 5 (accounts) or Phase 8 (publishing).
+- The roadmap's Phase 3 tasks are replaced with steps 3.0–3.7, including the `Concept` table and segmentation.
+- A Gemini API key is needed from step 3.2. Solo development is expected to fit the free tier; many concurrent users (Phase 9 usability testing) may need billing or credits.
+- Research-paper differences are listed under "Paper Revisions Needed".
+
+### DEC-022 — PDF Extractor Improvements: Headers, Footers, and Code Indentation
+**Classification:** Working decision
+
+**Decision status:** Accepted
+
+**Approval source:** Project owner, explicit `APPROVE: DEC-021 and DEC-022`, 2026-11-22.
+
+**Implementation status:** Not Started
+
+**Context:** The 2026-11-22 segmentation experiment showed two problems with plain page-text extraction (DEC-020): every section ended with the next page's running header and page number (for example, "Inheritance and Polymorphism 05"), which would also make offline-draft titles useless; and Python code lost all of its indentation, which changes its meaning. Inspection showed that pymupdf's detailed text mode reports each line's horizontal position (82, 101, and 120 points on the test PDF), from which indentation can be rebuilt.
+
+**Decision:**
+
+- Strip repeated headers and footers: remove lines that repeat on most pages (such as running titles and page numbers), using a threshold in configuration.
+- Preserve indentation: rebuild each line's leading indentation from its horizontal position using pymupdf's detailed text mode.
+- Implemented as an amendment to the Phase 2 extractor (step 3.0), before the Phase 3 segmentation work.
+
+**Rationale:** Cleaner concept content and offline-draft titles, and code examples that keep their meaning for students and for evaluation.
+
+**Alternatives considered:** Leaving extraction unchanged (headers pollute every concept; code loses meaning); asking Gemini to ignore headers (does not fix stored content or offline mode).
+
+**Consequences:**
+
+- Bullet points also keep their indentation (harmless).
+- A line that is genuine content but repeats on most pages could rarely be removed; the threshold keeps this unlikely.
+- Existing extractor tests are extended to cover both behaviours.
 
 ---
 
@@ -451,7 +544,11 @@ Differences between the built application's design and research paper Draft v0.7
 | Extracted-text maximum | 8,000 words | 10,000 words | DEC-018 (Accepted) |
 | PDF page limit | 20 pages | 100 pages | DEC-020 (Accepted) |
 | PDF library | pypdf (given as an example in Operation 4; listed in the tools table) | pymupdf | DEC-001 (Not recorded) |
-| PDF processing pipeline | Extract text, validate, Tier-2 domain check, create module | Adds PDF → structured JSON conversion and AI concept segmentation with a user confirmation step | DEC-004 (Not recorded) |
+| PDF processing pipeline | Extract text, validate, Tier-2 domain check, create module | Adds grounded concept segmentation (labelled sections; content is exact source text) and an analyse → preview/edit → save flow | DEC-004, DEC-021 (Accepted) |
+| Concepts | Not described | `Concept` entity per module; no fixed concepts-per-module cap (safety limit 30) | DEC-021 (Accepted) |
+| Active Pool | Spaced-repetition queue of 5 to 10 modules | Up to 15 individually chosen concepts (Phase 5 direction) | DEC-007, DEC-021 (Accepted) |
+| Gemini unavailable during import | Not described for segmentation | Offline draft from bookmarks, page groups, or paragraph groups | DEC-021 (Accepted) |
+| PDF text extraction details | Not described | Repeated headers/footers stripped; code indentation preserved | DEC-022 (Accepted) |
 
 ---
 
