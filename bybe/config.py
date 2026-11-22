@@ -15,6 +15,10 @@ class Config:
     MODULE_MAX_WORDS = 10_000
     PDF_REPEATED_LINE_SHARE = 0.5  # header/footer lines repeat on 50%+ of pages (DEC-022)
 
+    # Offline CS/IT check (DEC-021): accept if either threshold is met
+    DOMAIN_MIN_DISTINCT_TERMS = 3  # different CS/IT terms found
+    DOMAIN_MIN_TERM_SHARE = 0.02  # CS/IT terms as a share of all words (2%)
+
 
 class DevelopmentConfig(Config):
     """Settings for running Bybe on your own computer."""

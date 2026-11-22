@@ -3,7 +3,7 @@
 **Project:** Bybe  
 **Reference material:** Bybe Research Paper, Draft v0.7 (not binding; see DEC-019)  
 **Development approach:** Incremental, test-driven where practical  
-**Current phase:** Phase 3 — Domain Validation and Module Persistence (in progress; step 3.0 completed 2026-11-22)
+**Current phase:** Phase 3 — Domain Validation and Module Persistence (in progress; steps 3.0–3.1 completed 2026-11-22)
 
 ## 1. Purpose
 
@@ -135,7 +135,7 @@ Design: DEC-021 (domain check, grounded concepts, analyse-then-save) and DEC-022
 ### Tasks
 
 - [x] 3.0 Improve the extractor: strip repeated headers/footers and preserve code indentation (DEC-022).
-- [ ] 3.1 Implement the local keyword-based domain classifier with a CS/IT term dictionary (fallback; moved from Phase 2 by DEC-020).
+- [x] 3.1 Implement the local keyword-based domain classifier with a CS/IT term dictionary (fallback; moved from Phase 2 by DEC-020).
 - [ ] 3.2 Set up Gemini: `google-genai`, `GEMINI_API_KEY`/`GEMINI_MODEL` configuration, a client wrapper raising `AIServiceUnavailable`.
 - [ ] 3.3 Implement the Gemini domain classifier and `FallbackDomainClassifier`; reject off-topic material (moved from Phase 2 by DEC-020).
 - [ ] 3.4 Add the `Concept` model and migration; include concepts in module retrieval.
@@ -156,6 +156,7 @@ Design: DEC-021 (domain check, grounded concepts, analyse-then-save) and DEC-022
 **Progress:**
 
 - 2026-11-22 — Step 3.0 implemented per DEC-022. `PdfExtractor` now reads each line with its position (pymupdf `get_text("dict")`), removes header/footer lines that sit in the top or bottom 15% of the page and repeat on at least half of the pages (`PDF_REPEATED_LINE_SHARE = 0.5` in `Config`; documents under 3 pages are left unchanged), rebuilds code indentation only after lines ending in `:` or `{`, strips icon-font (private-use) characters, and rejects PDFs with no text but with images as `IMAGE_ONLY_PDF`. Verified: `pytest` passes (47 tests, including 15 extractor tests); before the code was handed over, the same code was run on five real lecture PDFs in a scratch copy (headers and page numbers removed, code indented, prose and list numbers unchanged, an image-only PDF rejected); the project owner uploaded a PDF to the running dev server with `curl.exe` and got the expected result, and Claude Code repeated the upload on a separate port (704 words, code indented). Uncommitted at verification time.
+- 2026-11-22 — Step 3.1 implemented per DEC-021. `KeywordDomainClassifier` (`bybe/importing/domain_classifier.py`) returns a `DomainResult` (`is_cs_it`, `reason`). It accepts text with at least 3 different CS/IT terms or with CS/IT terms making up at least 2% of its words (`DOMAIN_MIN_DISTINCT_TERMS`, `DOMAIN_MIN_TERM_SHARE` in `Config`). Terms come from a 314-term dictionary (`bybe/importing/cs_it_terms.py`) that leaves out everyday words such as "class", "table", and "memory" and keeps specific forms such as "base class" and "primary key". Matching is whole-word, ignores case, treats hyphens as spaces, and accepts plural endings. `find_cs_it_terms` is kept separate so the step 3.5 offline draft can reuse it for key terms. The shared `DomainClassifier` base class is deferred to step 3.3 (project owner's choice). Verified: `pytest` passes (58 tests, including 11 domain-classifier tests). The same code was run on real PDFs: four CS lecture PDFs were accepted (15–78 different terms, 4.7–10.6% of words), a real ethics PDF was rejected (0 terms), and an IT-and-society course handout was accepted (6 terms); the project owner confirmed that such IT material is in scope. Short pieces of the CS PDFs are sometimes rejected (0–12% of 100-word pieces, 0–1.4% of 300-word pieces). This only matters when Gemini is unavailable. Uncommitted at verification time.
 
 ---
 
@@ -339,7 +340,7 @@ Coding agents must not mark tasks completed based solely on intended behavior.
 
 ## 4. Immediate Next Milestone
 
-**Current priority:** Phase 3 — Domain Validation and Module Persistence, per DEC-021 and DEC-022. Step 3.0 (extractor improvements) is complete; next is step 3.1 (local keyword-based domain classifier). A Gemini API key is needed by step 3.2.
+**Current priority:** Phase 3 — Domain Validation and Module Persistence, per DEC-021 and DEC-022. Steps 3.0 (extractor improvements) and 3.1 (offline keyword domain check) are complete; next is step 3.2 (Gemini setup), which needs a Gemini API key in `.env`.
 
 Phases 0, 1, and 2 are complete. Phase 2 delivered local PDF and pasted-text extraction with validation and a preview endpoint (DEC-018, DEC-020). Phase 1 delivered the application structure (DEC-012), environment-based configuration (DEC-013), MySQL connection (DEC-014), migrations (DEC-015), test-database strategy (DEC-016), and the `StudyModule` model with its create/retrieve/list API (DEC-017).
 

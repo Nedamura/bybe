@@ -31,3 +31,5 @@ def test_import_limits_are_configured(app):
     assert app.config["MODULE_MIN_WORDS"] == 100
     assert app.config["MODULE_MAX_WORDS"] == 10_000
     assert app.config["PDF_REPEATED_LINE_SHARE"] == 0.5
+    assert app.config["DOMAIN_MIN_DISTINCT_TERMS"] == 3
+    assert app.config["DOMAIN_MIN_TERM_SHARE"] == 0.02
