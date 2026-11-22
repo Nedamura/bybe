@@ -17,3 +17,7 @@ alembic==1.20.1
 
 # PDF text extraction
 PyMuPDF==2.1
+
+# Gemini AI (DEC-021)
+google-genai==3.6.1
+pydantic==2.14.4

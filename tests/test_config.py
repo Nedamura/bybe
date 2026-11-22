@@ -33,3 +33,8 @@ def test_import_limits_are_configured(app):
     assert app.config["PDF_REPEATED_LINE_SHARE"] == 0.5
     assert app.config["DOMAIN_MIN_DISTINCT_TERMS"] == 3
     assert app.config["DOMAIN_MIN_TERM_SHARE"] == 0.02
+
+
+def test_tests_never_use_a_real_gemini_key(app):
+    assert app.config["GEMINI_API_KEY"] is None
+    assert app.config["GEMINI_TIMEOUT_SECONDS"] == 30

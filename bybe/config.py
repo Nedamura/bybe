@@ -19,6 +19,11 @@ class Config:
     DOMAIN_MIN_DISTINCT_TERMS = 3  # different CS/IT terms found
     DOMAIN_MIN_TERM_SHARE = 0.02  # CS/IT terms as a share of all words (2%)
 
+    # Gemini (DEC-021). Without a key or model, Gemini counts as unavailable and fallbacks run.
+    GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
+    GEMINI_MODEL = os.environ.get("GEMINI_MODEL")
+    GEMINI_TIMEOUT_SECONDS = 30
+
 
 class DevelopmentConfig(Config):
     """Settings for running Bybe on your own computer."""
@@ -30,3 +35,4 @@ class TestingConfig(Config):
     TESTING = True
     SECRET_KEY = "test-secret-key"
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
+    GEMINI_API_KEY = None  # tests never call the real Gemini
