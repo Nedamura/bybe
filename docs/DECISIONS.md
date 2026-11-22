@@ -509,7 +509,7 @@ Rive remains under consideration and is not an approved replacement.
 
 **Approval source:** Project owner, explicit `APPROVE: DEC-021 and DEC-022`, 2026-11-22.
 
-**Implementation status:** Not Started
+**Implementation status:** Implemented (step 3.0, verified 2026-11-22)
 
 **Context:** The 2026-11-22 segmentation experiment showed two problems with plain page-text extraction (DEC-020): every section ended with the next page's running header and page number (for example, "Inheritance and Polymorphism 05"), which would also make offline-draft titles useless; and Python code lost all of its indentation, which changes its meaning. Inspection showed that pymupdf's detailed text mode reports each line's horizontal position (82, 101, and 120 points on the test PDF), from which indentation can be rebuilt.
 
@@ -528,6 +528,12 @@ Rive remains under consideration and is not an approved replacement.
 - Bullet points also keep their indentation (harmless).
 - A line that is genuine content but repeats on most pages could rarely be removed; the threshold keeps this unlikely.
 - Existing extractor tests are extended to cover both behaviours.
+
+**Implementation notes (2026-11-22):** Testing on five real lecture PDFs before implementation refined the details:
+
+- Header/footer removal uses both position and repetition. A line is removed only if it lies in the top or bottom 15% of the page and repeats on at least 50% of the pages (`PDF_REPEATED_LINE_SHARE = 0.5`). Lines that differ only by numbers, such as "Page 3" and "Page 12", count as the same line. Documents under 3 pages are left unchanged. Repetition alone was not enough: it removed a list number "1" from the body of slides. A 10% band missed page numbers at 89.8% of the page height, and a 0.6 share missed a footer on 58% of pages.
+- Indentation is rebuilt only after a line ending in `:` or `{`. Indenting by position alone also indented centred subtitles and two-column slides. Treating `)` as a block opener indented prose and was rejected. This updates the consequence above: most bullet points are no longer indented. Lines that follow prose ending in ":", such as "...are:" followed by a list, are still indented (a minor, accepted quirk).
+- Two additions, approved by the project owner in chat on 2026-11-22: icon-font (Unicode private-use) characters and the unknown-character symbol are removed, after one PDF's bullet icons appeared as garbage characters; and a PDF with no extractable text but with images is rejected as `IMAGE_ONLY_PDF`, with a friendly message suggesting a text-based PDF or pasted text. OCR was not added, because it needs Tesseract installed.
 
 ---
 

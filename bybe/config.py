@@ -13,6 +13,7 @@ class Config:
     MAX_PDF_PAGES = 100
     MODULE_MIN_WORDS = 100
     MODULE_MAX_WORDS = 10_000
+    PDF_REPEATED_LINE_SHARE = 0.5  # header/footer lines repeat on 50%+ of pages (DEC-022)
 
 
 class DevelopmentConfig(Config):

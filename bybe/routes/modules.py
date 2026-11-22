@@ -96,6 +96,7 @@ def preview_from_pdf(upload):
     extractor = PdfExtractor(
         max_bytes=current_app.config["MAX_UPLOAD_BYTES"],
         max_pages=current_app.config["MAX_PDF_PAGES"],
+        repeated_line_share=current_app.config["PDF_REPEATED_LINE_SHARE"],
     )
     result = extractor.extract(upload.read())
 

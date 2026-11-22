@@ -3,7 +3,7 @@
 **Project:** Bybe  
 **Reference material:** Bybe Research Paper, Draft v0.7 (not binding; see DEC-019)  
 **Development approach:** Incremental, test-driven where practical  
-**Current phase:** Phase 3 — Domain Validation and Module Persistence (not started; Phase 2 completed 2026-11-22)
+**Current phase:** Phase 3 — Domain Validation and Module Persistence (in progress; step 3.0 completed 2026-11-22)
 
 ## 1. Purpose
 
@@ -134,7 +134,7 @@ Design: DEC-021 (domain check, grounded concepts, analyse-then-save) and DEC-022
 
 ### Tasks
 
-- [ ] 3.0 Improve the extractor: strip repeated headers/footers and preserve code indentation (DEC-022).
+- [x] 3.0 Improve the extractor: strip repeated headers/footers and preserve code indentation (DEC-022).
 - [ ] 3.1 Implement the local keyword-based domain classifier with a CS/IT term dictionary (fallback; moved from Phase 2 by DEC-020).
 - [ ] 3.2 Set up Gemini: `google-genai`, `GEMINI_API_KEY`/`GEMINI_MODEL` configuration, a client wrapper raising `AIServiceUnavailable`.
 - [ ] 3.3 Implement the Gemini domain classifier and `FallbackDomainClassifier`; reject off-topic material (moved from Phase 2 by DEC-020).
@@ -151,7 +151,11 @@ Design: DEC-021 (domain check, grounded concepts, analyse-then-save) and DEC-022
 - The domain check and segmentation fallbacks work when Gemini is unavailable.
 - Tests pass without calling the real Gemini API.
 
-**Status:** Not Started
+**Status:** In Progress
+
+**Progress:**
+
+- 2026-11-22 — Step 3.0 implemented per DEC-022. `PdfExtractor` now reads each line with its position (pymupdf `get_text("dict")`), removes header/footer lines that sit in the top or bottom 15% of the page and repeat on at least half of the pages (`PDF_REPEATED_LINE_SHARE = 0.5` in `Config`; documents under 3 pages are left unchanged), rebuilds code indentation only after lines ending in `:` or `{`, strips icon-font (private-use) characters, and rejects PDFs with no text but with images as `IMAGE_ONLY_PDF`. Verified: `pytest` passes (47 tests, including 15 extractor tests); before the code was handed over, the same code was run on five real lecture PDFs in a scratch copy (headers and page numbers removed, code indented, prose and list numbers unchanged, an image-only PDF rejected); the project owner uploaded a PDF to the running dev server with `curl.exe` and got the expected result, and Claude Code repeated the upload on a separate port (704 words, code indented). Uncommitted at verification time.
 
 ---
 
@@ -335,7 +339,7 @@ Coding agents must not mark tasks completed based solely on intended behavior.
 
 ## 4. Immediate Next Milestone
 
-**Current priority:** Phase 3 — Domain Validation and Module Persistence, per DEC-021 and DEC-022, starting with step 3.0 (extractor improvements). A Gemini API key is needed by step 3.2.
+**Current priority:** Phase 3 — Domain Validation and Module Persistence, per DEC-021 and DEC-022. Step 3.0 (extractor improvements) is complete; next is step 3.1 (local keyword-based domain classifier). A Gemini API key is needed by step 3.2.
 
 Phases 0, 1, and 2 are complete. Phase 2 delivered local PDF and pasted-text extraction with validation and a preview endpoint (DEC-018, DEC-020). Phase 1 delivered the application structure (DEC-012), environment-based configuration (DEC-013), MySQL connection (DEC-014), migrations (DEC-015), test-database strategy (DEC-016), and the `StudyModule` model with its create/retrieve/list API (DEC-017).
 

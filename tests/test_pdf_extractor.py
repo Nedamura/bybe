@@ -1,8 +1,8 @@
 import pymupdf
 import pytest
 
-from bybe.importing.exceptions import InvalidFileException
-from bybe.importing.pdf_extractor import PdfExtractor
+from bybe.importing.exceptions import InvalidFileException, UnreadableDocumentException
+from bybe.importing.pdf_extractor import PdfExtractor, remove_icon_characters
 
 
 def make_pdf(page_texts, **save_options):
@@ -91,3 +91,83 @@ def test_blank_pages_give_empty_text(extractor):
 
     assert result.page_count == 2
     assert result.text.strip() == ""
+
+
+def make_slides(pages, header=None, footer=None):
+    """Build a PDF from lines of (indent level, text), with an optional header and footer."""
+    document = pymupdf.open()
+    for number, lines in enumerate(pages, start=1):
+        page = document.new_page()
+        if header:
+            page.insert_text((72, 40), header)
+        for row, (level, text) in enumerate(lines):
+            page.insert_text((72 + level * 20, 150 + row * 20), text)
+        if footer:
+            page.insert_text((72, 810), footer.format(number=number))
+    data = document.tobytes()
+    document.close()
+    return data
+
+
+def test_removes_repeated_headers_and_page_numbers(extractor):
+    data = make_slides(
+        [
+            [(0, "1"), (0, "Arrays store items")],
+            [(0, "1"), (0, "Loops repeat steps")],
+            [(0, "1"), (0, "Functions group code")],
+        ],
+        header="Course Title",
+        footer="Page {number}",
+    )
+
+    result = extractor.extract(data)
+
+    assert result.pages == [
+        "1\nArrays store items",
+        "1\nLoops repeat steps",
+        "1\nFunctions group code",
+    ]
+
+
+def test_keeps_repeated_lines_in_short_documents(extractor):
+    data = make_slides([[(0, "Arrays")], [(0, "Loops")]], header="Course Title")
+
+    result = extractor.extract(data)
+
+    assert result.pages == ["Course Title\nArrays", "Course Title\nLoops"]
+
+
+def test_keeps_code_indentation(extractor):
+    data = make_slides([[(0, "class Dog:"), (1, "def speak(self):"), (2, 'return "Woof"')]])
+
+    result = extractor.extract(data)
+
+    assert result.text == 'class Dog:\n    def speak(self):\n        return "Woof"'
+
+
+def test_does_not_indent_ordinary_text(extractor):
+    data = make_slides([[(0, "Databases"), (3, "A centered subtitle"), (0, "Body text")]])
+
+    result = extractor.extract(data)
+
+    assert result.text == "Databases\nA centered subtitle\nBody text"
+
+
+def test_remove_icon_characters():
+    assert remove_icon_characters("\uf075Relational Model\ufffd") == "Relational Model"
+
+
+def test_rejects_pdf_whose_pages_are_only_images(extractor):
+    image = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 20, 20), False)
+    image.clear_with(200)
+    document = pymupdf.open()
+    page = document.new_page()
+    page.insert_image(pymupdf.Rect(72, 72, 300, 300), pixmap=image)
+    data = document.tobytes()
+    document.close()
+
+    with pytest.raises(UnreadableDocumentException) as error:
+        extractor.extract(data)
+
+    assert error.value.error_code == "IMAGE_ONLY_PDF"
+
