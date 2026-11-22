@@ -3,7 +3,7 @@
 **Project:** Bybe  
 **Reference material:** Bybe Research Paper, Draft v0.7 (not binding; see DEC-019)  
 **Development approach:** Incremental, test-driven where practical  
-**Current phase:** Phase 2 — Study Material Import (not started; Phase 1 completed 2026-11-18)
+**Current phase:** Phase 3 — Domain Validation and Module Persistence (not started; Phase 2 completed 2026-11-22)
 
 ## 1. Purpose
 
@@ -101,16 +101,16 @@ A milestone must not be marked completed until its functionality has been verifi
 
 Design: DEC-020 (AI-free; extract-only preview; nothing is saved in this phase).
 
-- [ ] Write the PDF extractor (`bybe/importing/pdf_extractor.py`); there is no existing extraction code to integrate.
-- [ ] Validate PDF signatures and file sizes.
-- [ ] Enforce the 100-page limit (DEC-020).
-- [ ] Extract text locally using pymupdf.
-- [ ] Validate extracted word count.
-- [ ] Enforce the 100–10,000-word limit (maximum per DEC-018).
-- [ ] Handle corrupted, encrypted, and unreadable files.
-- [ ] Support pasted text as defined by the approved requirements.
-- [ ] Provide `POST /api/modules/extract`, returning a preview for a PDF upload or pasted text (DEC-020).
-- [ ] Add tests for valid and invalid material.
+- [x] Write the PDF extractor (`bybe/importing/pdf_extractor.py`); there is no existing extraction code to integrate.
+- [x] Validate PDF signatures and file sizes.
+- [x] Enforce the 100-page limit (DEC-020).
+- [x] Extract text locally using pymupdf.
+- [x] Validate extracted word count.
+- [x] Enforce the 100–10,000-word limit (maximum per DEC-018).
+- [x] Handle corrupted, encrypted, and unreadable files.
+- [x] Support pasted text as defined by the approved requirements.
+- [x] Provide `POST /api/modules/extract`, returning a preview for a PDF upload or pasted text (DEC-020).
+- [x] Add tests for valid and invalid material.
 
 ### Completion Criteria
 
@@ -118,7 +118,11 @@ Design: DEC-020 (AI-free; extract-only preview; nothing is saved in this phase).
 - Invalid documents are rejected with appropriate errors.
 - No external AI call is needed for PDF text extraction.
 
-**Status:** Not Started
+**Status:** Completed — verified 2026-11-22.
+
+**Progress:**
+
+- 2026-11-22 — Phase 2 implemented per DEC-020 in four steps. 2.1: PyMuPDF 2.1 pinned; import limits added to `Config` (`MAX_UPLOAD_BYTES` 5 MB, `MAX_CONTENT_LENGTH`, `MAX_PDF_PAGES` 100, `MODULE_MIN_WORDS` 100, `MODULE_MAX_WORDS` 10,000). 2.2: `bybe/importing/` package with `StudyMaterialError` (base), `InvalidFileException`, `UnreadableDocumentException`, and whitespace-based word counting with limit validation. 2.3: `PdfExtractor` checks size, `%PDF-` signature, corruption, password protection, and page count, then extracts text page by page into an `ExtractionResult`. 2.4: `POST /api/modules/extract` returns a JSON preview for a PDF upload or pasted text and saves nothing; errors return `{error_code, error}` with 400, and oversized requests return JSON 413. Verified: `pytest` passes (41 tests, including 6 word-validation, 9 extractor, and 8 endpoint tests; test PDFs are generated in code); `flask routes` lists `POST /api/modules/extract`; `flask db check` reports no pending changes; `pip check` reports no broken requirements; earlier the same day, a PDF uploaded with `curl.exe` to the running dev server returned the expected preview (confirmed by the project owner and by Claude Code). The dev server was not running at UPDATE time, so the live check was not repeated. Steps 2.1–2.3 committed (`c69bb1f`, `9b2a66e`); step 2.4 uncommitted at verification time.
 
 ---
 
@@ -326,8 +330,8 @@ Coding agents must not mark tasks completed based solely on intended behavior.
 
 ## 4. Immediate Next Milestone
 
-**Current priority:** Phase 2 — Study Material Import, per DEC-020. Steps: 2.1 install pymupdf and add the limit settings; 2.2 word counting and limits; 2.3 the PDF extractor and its exceptions; 2.4 `POST /api/modules/extract`. Each step includes tests.
+**Current priority:** Prepare Phase 3 — Domain Validation and Module Persistence. Plan it through `PROPOSE:`. Open design questions (DEC-020): the `Concept` table and concept-segmentation tasks, which are not yet in this roadmap; the contents of a `Concept`; segmentation behaviour when Gemini is unavailable; and Gemini API setup.
 
-Phases 0 and 1 are complete. Phase 1 delivered the application structure (DEC-012), environment-based configuration (DEC-013), MySQL connection (DEC-014), migrations (DEC-015), test-database strategy (DEC-016), and the `StudyModule` model with its create/retrieve/list API (DEC-017).
+Phases 0, 1, and 2 are complete. Phase 2 delivered local PDF and pasted-text extraction with validation and a preview endpoint (DEC-018, DEC-020). Phase 1 delivered the application structure (DEC-012), environment-based configuration (DEC-013), MySQL connection (DEC-014), migrations (DEC-015), test-database strategy (DEC-016), and the `StudyModule` model with its create/retrieve/list API (DEC-017).
 
 Do not begin complex AI functionality before the backend foundation has been tested.

@@ -1,7 +1,11 @@
-from flask import Blueprint, request
+from flask import Blueprint, current_app, request
 
 from bybe.extensions import db
+from bybe.importing.exceptions import StudyMaterialError
+from bybe.importing.pdf_extractor import PdfExtractor
+from bybe.importing.text_validator import validate_word_count
 from bybe.models import StudyModule
+
 
 bp = Blueprint("modules", __name__, url_prefix="/api/modules")
 
@@ -55,3 +59,68 @@ def list_modules():
     ).all()
 
     return {"modules": [module.to_dict() for module in modules]}
+
+
+@bp.post("/extract")
+def extract_material():
+    """Preview the text of an uploaded PDF or pasted text. Saves nothing."""
+    try:
+        if "file" in request.files:
+            preview = preview_from_pdf(request.files["file"])
+        else:
+            preview = preview_from_text(request.get_json(silent=True) or {})
+
+        preview["word_count"] = validate_word_count(
+            preview["text"],
+            min_words=current_app.config["MODULE_MIN_WORDS"],
+            max_words=current_app.config["MODULE_MAX_WORDS"],
+        )
+    except StudyMaterialError as error:
+        return {"error_code": error.error_code, "error": error.message}, 400
+
+    return preview
+
+
+@bp.errorhandler(413)
+def request_too_large(error):
+    """Turn Flask's 'request too large' page into a JSON error."""
+    limit_mb = current_app.config["MAX_UPLOAD_BYTES"] // (1024 * 1024)
+    return {
+        "error_code": "FILE_TOO_LARGE",
+        "error": f"This upload is too large. The limit is {limit_mb} MB.",
+    }, 413
+
+
+def preview_from_pdf(upload):
+    """Extract a PDF upload into a preview dictionary."""
+    extractor = PdfExtractor(
+        max_bytes=current_app.config["MAX_UPLOAD_BYTES"],
+        max_pages=current_app.config["MAX_PDF_PAGES"],
+    )
+    result = extractor.extract(upload.read())
+
+    return {
+        "source": "pdf",
+        "filename": upload.filename,
+        "page_count": result.page_count,
+        "text": result.text,
+        "pages": [
+            {"number": number, "text": text}
+            for number, text in enumerate(result.pages, start=1)
+        ],
+    }
+
+
+def preview_from_text(data):
+    """Turn pasted text into a preview dictionary."""
+    text = data.get("text")
+    if not isinstance(text, str) or not text.strip():
+        raise StudyMaterialError("NO_MATERIAL", "Upload a PDF file or send some text.")
+
+    return {
+        "source": "text",
+        "filename": None,
+        "page_count": None,
+        "text": text.strip(),
+        "pages": [],
+    }

@@ -352,7 +352,7 @@ Rive remains under consideration and is not an approved replacement.
 
 **Approval source:** Project owner, explicit `APPROVE: word limit 10,000 — paper Draft v0.7 says so`, 2026-11-18. Correction, same day: the copy of research paper Draft v0.7 in the project owner's files states 100 to 8,000 words, not 10,000. Under DEC-019 (also approved 2026-11-18) the paper is reference material, so the project owner's 10,000-word decision stands as a deliberate change from the paper.
 
-**Implementation status:** Not Started — word-count validation is planned for Phase 2.
+**Implementation status:** Implemented — 2026-11-22: `MODULE_MAX_WORDS = 10_000` in `bybe/config.py`, enforced by `validate_word_count` in `bybe/importing/text_validator.py` for both PDFs and pasted text; verified by tests (`TOO_MANY_WORDS`).
 
 **Context:** An earlier version of this document contained PROP-001, which stated the paper's limit as 8,000 words and proposed raising it to 10,000 pending approval and a paper revision. PROP-001 was later removed and DEC-003, `PROJECT_CONTEXT.md`, and `ROADMAP.md` were changed to 10,000 without a recorded approval. DEC-017 listed the conflict as an open item.
 
@@ -402,7 +402,7 @@ Rive remains under consideration and is not an approved replacement.
 
 **Approval source:** Project owner, explicit `APPROVE: DEC-020`, 2026-11-22, following `PROPOSE: Phase 2` and discussion on 2026-11-18 to 2026-11-22. In that discussion the project owner chose the 100-page limit and stated that no existing PDF extraction code exists and that they will write the extractor themselves.
 
-**Implementation status:** Not Started
+**Implementation status:** Implemented — 2026-11-22: `bybe/importing/` (`exceptions.py`, `text_validator.py`, `pdf_extractor.py`) and `POST /api/modules/extract` built as specified; verified by 41 passing tests (23 new across word validation, the extractor, and the endpoint, including JSON 413 and "saves nothing") and a live `curl.exe` upload to the dev server. One addition beyond the original text: pasted text that is missing or blank returns error code `NO_MATERIAL`, raised as the shared base class `StudyMaterialError`.
 
 **Context:** Phase 2 turns student-supplied material (an uploaded PDF or pasted text) into validated text. The roadmap listed the Gemini relevance check in both Phase 2 and Phase 3, while Phase 2's completion criteria require no external AI call. Saving modules before the CS/IT domain check would store unchecked material, contradicting Phase 3's rule that rejected material does not create a module.
 
