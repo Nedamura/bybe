@@ -15,3 +15,4 @@ class InvalidFileException(StudyMaterialError):
 
 class UnreadableDocumentException(StudyMaterialError):
     """The text can't be used: too few or too many words."""
+    
