@@ -15,9 +15,18 @@ def test_missing_secret_key_raises_error():
     with pytest.raises(RuntimeError, match="SECRET_KEY"):
         create_app(NoSecretConfig)
 
+
 def test_missing_database_url_raises_error():
     class NoDatabaseConfig(TestingConfig):
         SQLALCHEMY_DATABASE_URI = None
 
     with pytest.raises(RuntimeError, match="DATABASE_URL"):
         create_app(NoDatabaseConfig)
+
+
+def test_import_limits_are_configured(app):
+    assert app.config["MAX_UPLOAD_BYTES"] == 5 * 1024 * 1024
+    assert app.config["MAX_CONTENT_LENGTH"] > app.config["MAX_UPLOAD_BYTES"]
+    assert app.config["MAX_PDF_PAGES"] == 100
+    assert app.config["MODULE_MIN_WORDS"] == 100
+    assert app.config["MODULE_MAX_WORDS"] == 10_000

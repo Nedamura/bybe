@@ -1,10 +1,18 @@
 import os
 
+
 class Config:
     """Settings shared by every environment."""
 
     SECRET_KEY = os.environ.get("SECRET_KEY")
     SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL")
+
+    # Study material import limits (DEC-018, DEC-020)
+    MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB: maximum PDF file size to accept.
+    MAX_CONTENT_LENGTH = MAX_UPLOAD_BYTES + 64 * 1024  # whole request; Flask replies 413 above this
+    MAX_PDF_PAGES = 100
+    MODULE_MIN_WORDS = 100
+    MODULE_MAX_WORDS = 10_000
 
 
 class DevelopmentConfig(Config):

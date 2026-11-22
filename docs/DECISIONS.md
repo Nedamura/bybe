@@ -88,7 +88,7 @@ Research paper Draft v0.7 (Scope section, Operation 4, and Table 3.1) specifies:
 Current project direction:
 
 - Maximum file size: 5 MB
-- Maximum pages: 100 — documented in earlier project docs without a recorded approval; to be confirmed in the Phase 2 design.
+- Maximum pages: 100 — accepted in DEC-020.
 - Extracted text: 100–10,000 words — the 10,000-word maximum is accepted in DEC-018; the 100-word minimum is not yet confirmed.
 - Text-based, English-language PDFs
 
@@ -395,6 +395,47 @@ Rive remains under consideration and is not an approved replacement.
 - Entries DEC-001 to DEC-008 remain `Not recorded` and must be confirmed by the project owner before implementation.
 - Both coding agents (Codex and Claude Code) follow the updated hierarchy in `AGENTS.md`.
 
+### DEC-020 — Phase 2 Import Pipeline (Extraction and Validation)
+**Classification:** Working decision
+
+**Decision status:** Accepted
+
+**Approval source:** Project owner, explicit `APPROVE: DEC-020`, 2026-11-22, following `PROPOSE: Phase 2` and discussion on 2026-11-18 to 2026-11-22. In that discussion the project owner chose the 100-page limit and stated that no existing PDF extraction code exists and that they will write the extractor themselves.
+
+**Implementation status:** Not Started
+
+**Context:** Phase 2 turns student-supplied material (an uploaded PDF or pasted text) into validated text. The roadmap listed the Gemini relevance check in both Phase 2 and Phase 3, while Phase 2's completion criteria require no external AI call. Saving modules before the CS/IT domain check would store unchecked material, contradicting Phase 3's rule that rejected material does not create a module.
+
+**Decision:**
+
+- **Scope:** Phase 2 is AI-free: file validation, local text extraction, and word-count validation. The Gemini domain check, the keyword fallback, concept segmentation, and module creation from imported material belong to Phase 3.
+- **Extract-only preview endpoint:** `POST /api/modules/extract` accepts either a PDF upload (`multipart/form-data`) or pasted text. It returns a preview and **saves nothing**. Until Phase 3, modules are still saved through `POST /api/modules`.
+- **Success response (200):** `source` (`"pdf"` or `"text"`), `filename`, `page_count`, `word_count`, `text` (all pages joined), and `pages` (a list of `{number, text}`). For pasted text, `page_count` is `null` and `pages` is empty.
+- **Error response:** `{"error_code": "<FIXED_LABEL>", "error": "<human-readable message>"}` with `400`, or `413` for an oversized upload.
+- **Code structure:** a new `bybe/importing/` package containing `exceptions.py` (`InvalidFileException`, `UnreadableDocumentException`), `text_validator.py` (word counting and limits, shared by PDF and pasted text), and `pdf_extractor.py` (`PdfExtractor`, returning an `ExtractionResult` dataclass). Routes only handle HTTP.
+- **Extraction library:** pymupdf (DEC-001). The extractor is written for Bybe by the project owner; there is no existing code to integrate.
+- **Limits** are configuration values in `bybe/config.py`: maximum upload 5 MB, maximum 100 pages, 100–10,000 words (maximum per DEC-018).
+- **Word counting:** split the text on whitespace (`len(text.split())`).
+- **Checks:** the file must start with the `%PDF-` signature; encrypted (password-protected) and corrupted files are rejected; oversized uploads are rejected through Flask's `MAX_CONTENT_LENGTH` (413) and by the extractor; the page count must not exceed the limit; the word count must be within limits.
+- **Deferred:** English-language detection (no simple, reliable check; the Phase 3 domain check is expected to catch most non-English material).
+- **Testing:** tests generate their PDFs in code with pymupdf (valid, too many pages, encrypted); corrupted and non-PDF inputs use plain bytes. No binary test files are committed.
+
+**Rationale:** Keeps Phase 2 small, offline, and fully testable; avoids persisting unclassified material; keeps PDF logic testable without HTTP; and gives Phase 3 page boundaries to help with concept segmentation. The preview step fits DEC-004's user-confirmation step.
+
+**Alternatives considered:**
+
+- Import and save in Phase 2 (rejected: persists material before the domain check and would need rework in Phase 3).
+- pypdf instead of pymupdf (permissive licence, but weaker extraction; pymupdf is the established stack).
+- Returning only `text` without `pages` (simpler, but loses page boundaries).
+- A 20-page limit, as in the research paper (rejected: lecture slide decks often have many pages but few words; the word limit already caps content).
+
+**Consequences:**
+
+- pymupdf is licensed under the AGPL. If Bybe is deployed publicly, its source code must be made available; a public repository satisfies this.
+- Phase 3 composes extract → domain check → concept segmentation → save, likely in a `ModuleImporter`.
+- The roadmap's Phase 2 Gemini tasks move to Phase 3.
+- Open for Phase 3 design: the `Concept` table and segmentation tasks are not yet in the roadmap; the contents of a `Concept`; and segmentation behaviour when Gemini is unavailable.
+
 ---
 
 ## 4. Proposed Architectural Changes
@@ -408,7 +449,7 @@ Differences between the built application's design and research paper Draft v0.7
 | Topic | Research paper Draft v0.7 | Project direction | Source |
 |---|---|---|---|
 | Extracted-text maximum | 8,000 words | 10,000 words | DEC-018 (Accepted) |
-| PDF page limit | 20 pages | 100 pages | DEC-003 (to be confirmed in the Phase 2 design) |
+| PDF page limit | 20 pages | 100 pages | DEC-020 (Accepted) |
 | PDF library | pypdf (given as an example in Operation 4; listed in the tools table) | pymupdf | DEC-001 (Not recorded) |
 | PDF processing pipeline | Extract text, validate, Tier-2 domain check, create module | Adds PDF → structured JSON conversion and AI concept segmentation with a user confirmation step | DEC-004 (Not recorded) |
 

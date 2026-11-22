@@ -99,16 +99,17 @@ A milestone must not be marked completed until its functionality has been verifi
 
 ### Tasks
 
-- [ ] Integrate PDF extraction code after reviewing its actual interface.
+Design: DEC-020 (AI-free; extract-only preview; nothing is saved in this phase).
+
+- [ ] Write the PDF extractor (`bybe/importing/pdf_extractor.py`); there is no existing extraction code to integrate.
 - [ ] Validate PDF signatures and file sizes.
-- [ ] Enforce the 100-page limit.
+- [ ] Enforce the 100-page limit (DEC-020).
 - [ ] Extract text locally using pymupdf.
 - [ ] Validate extracted word count.
 - [ ] Enforce the 100–10,000-word limit (maximum per DEC-018).
-- [ ] Parsed PDF (JSON) is run through an AI (Gemini) to determine relevancy to CS or IT
-- [ ] If Gemini is not available, parsed PDF is instead run through a local heuristic evaluator, where it compares segments of the parsed pdf to check for words or jargon from a large dictionary of CS or IT related words.
 - [ ] Handle corrupted, encrypted, and unreadable files.
 - [ ] Support pasted text as defined by the approved requirements.
+- [ ] Provide `POST /api/modules/extract`, returning a preview for a PDF upload or pasted text (DEC-020).
 - [ ] Add tests for valid and invalid material.
 
 ### Completion Criteria
@@ -127,9 +128,9 @@ A milestone must not be marked completed until its functionality has been verifi
 
 ### Tasks
 
-- [ ] Integrate CS/IT domain classifier.
+- [ ] Integrate CS/IT domain classifier: Gemini checks whether the extracted text (structured JSON, per DEC-004) is relevant to CS or IT. Moved from Phase 2 by DEC-020.
 - [ ] Connect extracted text to the domain classification workflow.
-- [ ] Implement the local keyword-based fallback.
+- [ ] Implement the local keyword-based fallback: when Gemini is unavailable, compare segments of the extracted text against a large dictionary of CS/IT words and jargon. Moved from Phase 2 by DEC-020.
 - [ ] Connect the validator and database through `ModuleImporter`.
 - [ ] Persist accepted study modules.
 - [ ] Reject off-topic material.
@@ -325,7 +326,7 @@ Coding agents must not mark tasks completed based solely on intended behavior.
 
 ## 4. Immediate Next Milestone
 
-**Current priority:** Prepare Phase 2 — Study Material Import. Plan the import design through `PROPOSE:`. The extracted-text word limit is settled at 10,000 words (DEC-018).
+**Current priority:** Phase 2 — Study Material Import, per DEC-020. Steps: 2.1 install pymupdf and add the limit settings; 2.2 word counting and limits; 2.3 the PDF extractor and its exceptions; 2.4 `POST /api/modules/extract`. Each step includes tests.
 
 Phases 0 and 1 are complete. Phase 1 delivered the application structure (DEC-012), environment-based configuration (DEC-013), MySQL connection (DEC-014), migrations (DEC-015), test-database strategy (DEC-016), and the `StudyModule` model with its create/retrieve/list API (DEC-017).
 
