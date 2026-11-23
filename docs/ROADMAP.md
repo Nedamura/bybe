@@ -3,7 +3,7 @@
 **Project:** Bybe  
 **Reference material:** Bybe Research Paper, Draft v0.7 (not binding; see DEC-019)  
 **Development approach:** Incremental, test-driven where practical  
-**Current phase:** Phase 3 — Domain Validation and Module Persistence (in progress; steps 3.0–3.2 completed 2026-11-22, steps 3.3–3.5 completed 2026-11-23)
+**Current phase:** Phase 3 — Domain Validation and Module Persistence (in progress; steps 3.0–3.2 completed 2026-11-22, steps 3.3–3.6 completed 2026-11-23)
 
 ## 1. Purpose
 
@@ -145,7 +145,7 @@ Design: DEC-021 (domain check, grounded concepts, analyse-then-save) and DEC-022
   - [x] 3.5c Gemini segmenter: instructions, answer shape, line-numbered material, and an in-memory cache of successful answers (DEC-024); a separate `gemini_segment` live-test marker.
   - [x] 3.5d Offline draft (DEC-021 second amendment): about 200-word page groups (paragraph groups for pasted text) that break and take titles at meaningful bookmarks, otherwise heading-like titles or "Pages X-Y"; the extractor also returns the PDF's bookmarks.
   - [x] 3.5e Fallback segmenter: Gemini first, offline draft when unavailable, `offline_mode` flag.
-- [ ] 3.6 Provide `POST /api/modules/analyze` through `ModuleImporter` (preview only; nothing saved).
+- [x] 3.6 Provide `POST /api/modules/analyze` through `ModuleImporter` (preview only; nothing saved).
 - [ ] 3.7 Save modules with concepts in one transaction, with the server-side grounding guard.
 - [ ] Test API failures, invalid AI responses, and fallbacks using fake Gemini clients.
 
@@ -285,6 +285,22 @@ Design: DEC-021 (domain check, grounded concepts, analyse-then-save) and DEC-022
     - With no Gemini key, the project's code turned the real database lecture PDF into 7 offline concepts of exact text, with `offline_mode=True`.
     - With the real key (`GEMINI_SEGMENT_MODEL=gemini-3.5-flash-lite,gemini-3.6-flash`), it split the live-test lecture into 3 concepts of exact text with `offline_mode=False`, taking 10.3 seconds. This was slower than Flash-Lite's 2–4 seconds earlier the same day; which model answered was not logged in this check.
   - **Step 3.5 summary (3.5a–3.5e):** line-number segmentation core, per-task models with a backup list, the Gemini segmenter with an answer cache, the offline draft, and the fallback switch. It is not yet connected to an endpoint (step 3.6).
+  - **Uncommitted** at verification time.
+- 2026-11-23 — Step 3.6 implemented per DEC-021, DEC-023, and DEC-024.
+  - **New `bybe/importing/module_importer.py`.**
+    - `StudyMaterial` holds the source, file name, pages, and bookmarks; its `text` joins the pages the way the extractor does.
+    - `ModuleImporter.analyze(material)` runs `check_domain` (off-topic raises `OFF_TOPIC` before any splitting), then `FallbackSegmenter.split`. It returns the DEC-021 preview: `source`, `filename`, `word_count`, `text`, `suggested_title`, `domain` (`checked_by`, `reason`), `offline_mode`, `concepts` (`position`, `title`, `content`, `key_terms`, `pages`), and `skipped`.
+    - **Suggested title:** Gemini's suggested title is used. An offline PDF draft is titled from the file name (`title_from_filename`), per the DEC-021 second amendment.
+    - `create_module_importer(config)` builds the domain check (Gemini with `GEMINI_DOMAIN_MODEL`, keyword backup) and the splitter (Gemini with `GEMINI_SEGMENT_MODEL` and an `AnswerCache`, offline-draft backup).
+    - `create_app` builds the importer once and stores it in `app.extensions["module_importer"]`, so the cache is shared by all requests.
+  - **Route.** `POST /api/modules/analyze` reads a PDF upload or pasted text (shared helpers `make_extractor` and `pasted_text`, also used by `/extract`), checks the word count, and returns the preview. `StudyMaterialError` errors return 400 `{error_code, error}`. It saves nothing.
+  - **Verified.**
+    - `pytest` passes: 149 tests, 5 deselected. This includes 5 importer unit tests with fakes and 7 endpoint tests. The tests have no Gemini key, so they exercise the keyword check and the offline draft. The existing `/extract` tests pass after the refactor.
+    - `flask routes` lists `POST /api/modules/analyze`, `pip check` is clean, and Ruff reports the changed files formatted.
+    - **Live**, with the real `.env` through the app's test client and the project's code: the database lecture PDF gave 12–13 concepts with `offline_mode=False`, and every part of every concept was exact text. One concept grouped separate sections of a revisited topic, so its content is not a single continuous slice.
+    - A repeat request was served from the cache in 1.0–1.3 seconds instead of 4.8–6.2 seconds.
+    - Before handover, with identical code, Flash-Lite returned 503 and `gemini-3.6-flash` returned 504 at 60 seconds. The endpoint then returned the offline draft after about 72 seconds: the worst-case wait under DEC-023 as recorded.
+  - **For step 3.7:** the grounding guard must check each section of a grouped concept, as the parts are separated by blank lines, rather than the whole concept as one slice.
   - **Uncommitted** at verification time.
 
 ---
@@ -469,7 +485,7 @@ Coding agents must not mark tasks completed based solely on intended behavior.
 
 ## 4. Immediate Next Milestone
 
-**Current priority:** Phase 3 — Domain Validation and Module Persistence, per DEC-021 and DEC-022. Steps 3.0 (extractor improvements), 3.1 (offline keyword domain check), 3.2 (Gemini client), 3.3 (Gemini domain classifier, fallback, and `OFF_TOPIC` rejection), and 3.4 (`Concept` model, migration, and concepts in module retrieval) are complete; step 3.5 (grounded concept segmentation with the offline-draft fallback, sub-steps 3.5a–3.5e) is complete; next is step 3.6 (`POST /api/modules/analyze` through `ModuleImporter`, preview only). On 2026-11-23, after a real-Gemini experiment, the project owner amended DEC-021 (line numbers instead of quotes, merging above 30 concepts, bookmark rules, 60-second timeout) and accepted DEC-023 (per-task Gemini models with a backup model list). Both are built in step 3.5.
+**Current priority:** Phase 3 — Domain Validation and Module Persistence, per DEC-021 and DEC-022. Steps 3.0 (extractor improvements), 3.1 (offline keyword domain check), 3.2 (Gemini client), 3.3 (Gemini domain classifier, fallback, and `OFF_TOPIC` rejection), and 3.4 (`Concept` model, migration, and concepts in module retrieval) are complete; step 3.5 (grounded concept segmentation with the offline-draft fallback, sub-steps 3.5a–3.5e) is complete, and step 3.6 (`POST /api/modules/analyze` through `ModuleImporter`, preview only) is complete; next is step 3.7 (saving a module with its concepts in one transaction, with the server-side grounding guard). On 2026-11-23, after a real-Gemini experiment, the project owner amended DEC-021 (line numbers instead of quotes, merging above 30 concepts, bookmark rules, 60-second timeout) and accepted DEC-023 (per-task Gemini models with a backup model list). Both are built in step 3.5.
 
 Phases 0, 1, and 2 are complete. Phase 2 delivered local PDF and pasted-text extraction with validation and a preview endpoint (DEC-018, DEC-020). Phase 1 delivered the application structure (DEC-012), environment-based configuration (DEC-013), MySQL connection (DEC-014), migrations (DEC-015), test-database strategy (DEC-016), and the `StudyModule` model with its create/retrieve/list API (DEC-017).
 

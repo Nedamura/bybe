@@ -3,6 +3,7 @@ from sqlalchemy import func
 
 from bybe.extensions import db
 from bybe.importing.exceptions import StudyMaterialError
+from bybe.importing.module_importer import StudyMaterial
 from bybe.importing.pdf_extractor import PdfExtractor
 from bybe.importing.text_validator import validate_word_count
 from bybe.models import Concept, StudyModule
@@ -91,6 +92,34 @@ def extract_material():
     return preview
 
 
+@bp.post("/analyze")
+def analyze_material():
+    """Check and split an uploaded PDF or pasted text into a concept preview. Saves nothing."""
+    try:
+        material = read_material()
+        validate_word_count(
+            material.text,
+            min_words=current_app.config["MODULE_MIN_WORDS"],
+            max_words=current_app.config["MODULE_MAX_WORDS"],
+        )
+        preview = current_app.extensions["module_importer"].analyze(material)
+    except StudyMaterialError as error:
+        return {"error_code": error.error_code, "error": error.message}, 400
+
+    return preview
+
+
+def read_material():
+    """Read the uploaded PDF or the pasted text as StudyMaterial."""
+    if "file" in request.files:
+        upload = request.files["file"]
+        result = make_extractor().extract(upload.read())
+        return StudyMaterial("pdf", upload.filename, result.pages, result.bookmarks)
+
+    text = pasted_text(request.get_json(silent=True) or {})
+    return StudyMaterial("text", None, [text])
+
+
 @bp.errorhandler(413)
 def request_too_large(error):
     """Turn Flask's 'request too large' page into a JSON error."""
@@ -101,14 +130,18 @@ def request_too_large(error):
     }, 413
 
 
-def preview_from_pdf(upload):
-    """Extract a PDF upload into a preview dictionary."""
-    extractor = PdfExtractor(
+def make_extractor():
+    """A PdfExtractor using the app's limits."""
+    return PdfExtractor(
         max_bytes=current_app.config["MAX_UPLOAD_BYTES"],
         max_pages=current_app.config["MAX_PDF_PAGES"],
         repeated_line_share=current_app.config["PDF_REPEATED_LINE_SHARE"],
     )
-    result = extractor.extract(upload.read())
+
+
+def preview_from_pdf(upload):
+    """Extract a PDF upload into a preview dictionary."""
+    result = make_extractor().extract(upload.read())
 
     return {
         "source": "pdf",
@@ -116,22 +149,27 @@ def preview_from_pdf(upload):
         "page_count": result.page_count,
         "text": result.text,
         "pages": [
-            {"number": number, "text": text}
-            for number, text in enumerate(result.pages, start=1)
+            {"number": number, "text": text} for number, text in enumerate(result.pages, start=1)
         ],
     }
 
 
-def preview_from_text(data):
-    """Turn pasted text into a preview dictionary."""
+def pasted_text(data):
+    """The pasted text from a JSON body, or StudyMaterialError if there is none."""
     text = data.get("text")
     if not isinstance(text, str) or not text.strip():
         raise StudyMaterialError("NO_MATERIAL", "Upload a PDF file or send some text.")
+    return text.strip()
+
+
+def preview_from_text(data):
+    """Turn pasted text into a preview dictionary."""
+    text = pasted_text(data)
 
     return {
         "source": "text",
         "filename": None,
         "page_count": None,
-        "text": text.strip(),
+        "text": text,
         "pages": [],
     }
