@@ -319,7 +319,7 @@ Rive remains under consideration and is not an approved replacement.
 
 **Approval source:** Project owner, explicit `APPROVE: DEC-017`, 2026-11-18. Concept table name `Concept` chosen by the project owner in the same message.
 
-**Implementation status:** Implemented — 2026-11-18: Phase 1 endpoints implemented (step 1.6). `bybe/routes/modules.py` provides `POST /api/modules` (201 / 400), `GET /api/modules/<id>` (200 / 404), and `GET /api/modules` (200); verified by 8 route tests (`pytest`: 17 passed) and a manual create/retrieve against `bybe_dev`. Earlier, 2026-11-18: model implemented (step 1.5). `StudyModule` in `bybe/models.py` with the six Phase 1 fields; first migration `538e37856dec` ("Create study_module table") reviewed and applied to `bybe_dev` (`flask db current`: `538e37856dec (head)`; MySQL columns `title varchar(200) NOT NULL`, `description text NULL`, `content mediumtext NOT NULL`, `created_at`/`updated_at datetime NOT NULL`). Tests verify save/load, required title, and 100,000-character content on MySQL. The Phase 3 `Concept` table and the deferred fields remain future work, as stated below.
+**Implementation status:** Implemented — 2026-11-18: Phase 1 endpoints implemented (step 1.6). `bybe/routes/modules.py` provides `POST /api/modules` (201 / 400), `GET /api/modules/<id>` (200 / 404), and `GET /api/modules` (200); verified by 8 route tests (`pytest`: 17 passed) and a manual create/retrieve against `bybe_dev`. Earlier, 2026-11-18: model implemented (step 1.5). `StudyModule` in `bybe/models.py` with the six Phase 1 fields; first migration `538e37856dec` ("Create study_module table") reviewed and applied to `bybe_dev` (`flask db current`: `538e37856dec (head)`; MySQL columns `title varchar(200) NOT NULL`, `description text NULL`, `content mediumtext NOT NULL`, `created_at`/`updated_at datetime NOT NULL`). Tests verify save/load, required title, and 100,000-character content on MySQL. The deferred fields remain future work, as stated below. The Phase 3 `Concept` table was added on 2026-11-23 under DEC-021 (step 3.4, migration `f0276b1ccf34`). The concept count is derived by a query, as this decision requires.
 
 **Context:** Phase 1 requires an initial `StudyModule` model with creation and retrieval. DEC-004 defines a final module as a title, overview/description, concept count, and concepts; DEC-007 caps the Active Pool by concepts; modules are private (PROJECT_CONTEXT). Concept segmentation (Phase 3), import (Phase 2), and user accounts (Phase 5) do not exist yet.
 
@@ -447,7 +447,7 @@ Rive remains under consideration and is not an approved replacement.
 
 **Approval source:** Project owner, explicit `APPROVE: DEC-021 and DEC-022`, 2026-11-22, following `PROPOSE: Phase 3` and a decision-by-decision discussion the same day. The project owner chose grounded concepts with labelled sections, no fixed concepts-per-module cap with a concept-level Active Pool, the offline draft, and the analyse-then-save flow, and accepted the recommendations on Gemini setup, the domain check, testing, the edit rules, rejecting off-topic material, and the save-bypass limitation.
 
-**Implementation status:** In Progress (steps 3.1, the offline keyword domain check, and 3.2, the Gemini client, verified 2026-11-22; step 3.3, the Gemini domain classifier with keyword fallback and `OFF_TOPIC` rejection, verified 2026-11-23)
+**Implementation status:** In Progress (steps 3.1, the offline keyword domain check, and 3.2, the Gemini client, verified 2026-11-22; step 3.3, the Gemini domain classifier with keyword fallback and `OFF_TOPIC` rejection, and step 3.4, the `Concept` model, migration, and concepts in module retrieval, verified 2026-11-23)
 
 **Context:** Phase 3 turns extracted text (DEC-020) into a CS/IT-approved module split into concepts. The project owner requires that concepts stay strictly faithful to the student's material: Bybe uses the Feynman technique, so the student, not the AI, does the simplifying. A local experiment on 2026-11-22 (a 19-page, 776-word lecture deck, with Claude standing in for Gemini) confirmed the grounded design: naive quote matching found 0 of 20 section starts, normalised in-order matching found 19 of 20 with the one planted fake rejected, revisited topics were grouped, and the recap and references were skipped.
 
@@ -510,6 +510,18 @@ Rive remains under consideration and is not an approved replacement.
 - **Where the rejection happens** (project owner's choice in chat, 2026-11-23): step 3.3 provides `check_domain`, which raises `OffTopicMaterialException` with code `OFF_TOPIC`. It is connected to `POST /api/modules/analyze` in step 3.6. `POST /api/modules/extract` stays a plain text preview.
 - **Messages and logging:** the user sees a plain, friendly message. Gemini's or the keyword check's reason is logged, not shown.
 - **Addition:** `DomainResult` records which check decided (`checked_by`: `"gemini"` or `"keyword"`), for logging, tests, and the preview's `domain` field.
+
+**Implementation notes (`Concept` table, step 3.4):**
+
+- **Storage choices** (project owner's choices in chat, 2026-11-23):
+  - `key_terms` is a JSON column.
+  - `concept_count` in `GET /api/modules` comes from a single count query (outer join, group by). It is not stored, and concepts are not loaded to count them.
+- **Additions to the data model above:**
+  - A unique constraint on (`study_module_id`, `position`).
+  - Deleting a module deletes its concepts, both in SQLAlchemy (`cascade="all, delete-orphan"`) and in MySQL (`ON DELETE CASCADE`).
+  - `key_terms` defaults to an empty list.
+- **Response shape:** the `POST /api/modules` response matches `GET /api/modules/<id>` and includes `concepts`.
+- **Migration:** `f0276b1ccf34`.
 
 ### DEC-022 — PDF Extractor Improvements: Headers, Footers, and Code Indentation
 **Classification:** Working decision

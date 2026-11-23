@@ -3,7 +3,7 @@
 **Project:** Bybe  
 **Reference material:** Bybe Research Paper, Draft v0.7 (not binding; see DEC-019)  
 **Development approach:** Incremental, test-driven where practical  
-**Current phase:** Phase 3 — Domain Validation and Module Persistence (in progress; steps 3.0–3.2 completed 2026-11-22, step 3.3 completed 2026-11-23)
+**Current phase:** Phase 3 — Domain Validation and Module Persistence (in progress; steps 3.0–3.2 completed 2026-11-22, steps 3.3–3.4 completed 2026-11-23)
 
 ## 1. Purpose
 
@@ -138,7 +138,7 @@ Design: DEC-021 (domain check, grounded concepts, analyse-then-save) and DEC-022
 - [x] 3.1 Implement the local keyword-based domain classifier with a CS/IT term dictionary (fallback; moved from Phase 2 by DEC-020).
 - [x] 3.2 Set up Gemini: `google-genai`, `GEMINI_API_KEY`/`GEMINI_MODEL` configuration, a client wrapper raising `AIServiceUnavailable`.
 - [x] 3.3 Implement the Gemini domain classifier and `FallbackDomainClassifier`; reject off-topic material (moved from Phase 2 by DEC-020).
-- [ ] 3.4 Add the `Concept` model and migration; include concepts in module retrieval.
+- [x] 3.4 Add the `Concept` model and migration; include concepts in module retrieval.
 - [ ] 3.5 Implement grounded concept segmentation (labelled sections, normalised in-order matching) with the offline-draft fallback.
 - [ ] 3.6 Provide `POST /api/modules/analyze` through `ModuleImporter` (preview only; nothing saved).
 - [ ] 3.7 Save modules with concepts in one transaction, with the server-side grounding guard.
@@ -175,6 +175,27 @@ Design: DEC-021 (domain check, grounded concepts, analyse-then-save) and DEC-022
     - `pytest -m gemini` with `gemini-3.5-flash-lite`: 4 live checks passed (the IT-in-society text accepted; the ethics text and a recipe containing an "ignore all earlier instructions" trick rejected). One check first hit a temporary 503 "high demand" error and passed when re-run.
     - Before handover, the same code was run on real material with `gemini-3.5-flash-lite`. Four CS lecture texts and the IT-in-society handout were accepted, and the ethics PDF and the trick recipe were rejected. Responses took 1.1–6.4 seconds (most about 1 second; 1.7 seconds for a 15,404-word document thanks to sampling), well within the 30-second timeout.
     - Flash vs Flash-Lite could not be compared: `gemini-3.8-flash` returned 503 and 429. The comparison moves to step 3.5.
+  - **Uncommitted** at verification time.
+- 2026-11-23 — Step 3.4 implemented per DEC-021.
+  - **Model.** New `Concept` model in `bybe/models.py`:
+    - Fields: `id`; `study_module_id`, a foreign key to `study_module` with `ON DELETE CASCADE`; `position`; `title`, up to 200 characters; `content`, `MEDIUMTEXT` on MySQL; and `key_terms`, a JSON list that defaults to `[]`.
+    - A unique constraint `uq_concept_module_position` stops two concepts in one module from sharing a position.
+    - `StudyModule.concepts` is ordered by `position` and deletes its concepts along with the module.
+    - The `MEDIUMTEXT` variant is now a shared `LONG_TEXT` constant. `flask db check` confirmed this changes nothing in the database.
+  - **API.**
+    - `GET /api/modules/<id>` and the `POST /api/modules` response include `concepts` in position order (`[]` for a new module).
+    - `GET /api/modules` adds `concept_count` without sending concept text.
+  - **Owner's choices (2026-11-23).**
+    - `key_terms` is stored as a JSON column.
+    - `concept_count` comes from one database count query (outer join and group by, so modules with no concepts show 0), instead of loading every concept.
+  - **Migration.** `f0276b1ccf34` ("Create concept table") was generated, reviewed, and applied to `bybe_dev` by the project owner. Its contents match a copy generated independently by Claude Code before handover.
+  - **Verified.**
+    - `flask db current` shows `f0276b1ccf34 (head)`, and `flask db check` reports no pending changes.
+    - Inspecting `bybe_dev` shows the six `NOT NULL` columns (`content mediumtext`, `key_terms json`), the cascade rule, and the unique constraint.
+    - `pytest` passes: 90 tests, 4 deselected. This includes 5 new model tests (save and load, empty key-term default, position order, cascade delete, duplicate position rejected) and 2 new endpoint tests (concepts in order, concept counts without concept text).
+    - `pytest -m mysql` passes 3 tests on `bybe_test`. The two new ones check 100,000-character concept content, JSON key terms with non-English characters ("café"), position order, and the count query on MySQL.
+    - `flask routes` lists the four module routes, and `pip check` reports no broken requirements.
+    - No concepts are created through the API yet (step 3.7).
   - **Uncommitted** at verification time.
 
 ---
@@ -359,7 +380,7 @@ Coding agents must not mark tasks completed based solely on intended behavior.
 
 ## 4. Immediate Next Milestone
 
-**Current priority:** Phase 3 — Domain Validation and Module Persistence, per DEC-021 and DEC-022. Steps 3.0 (extractor improvements), 3.1 (offline keyword domain check), 3.2 (Gemini client), and 3.3 (Gemini domain classifier, fallback, and `OFF_TOPIC` rejection) are complete; next is step 3.4 (`Concept` model and migration). DEC-023 (per-task Gemini models and a backup model list) is proposed, not approved.
+**Current priority:** Phase 3 — Domain Validation and Module Persistence, per DEC-021 and DEC-022. Steps 3.0 (extractor improvements), 3.1 (offline keyword domain check), 3.2 (Gemini client), 3.3 (Gemini domain classifier, fallback, and `OFF_TOPIC` rejection), and 3.4 (`Concept` model, migration, and concepts in module retrieval) are complete; next is step 3.5 (grounded concept segmentation with the offline-draft fallback). DEC-023 (per-task Gemini models and a backup model list) is proposed, not approved.
 
 Phases 0, 1, and 2 are complete. Phase 2 delivered local PDF and pasted-text extraction with validation and a preview endpoint (DEC-018, DEC-020). Phase 1 delivered the application structure (DEC-012), environment-based configuration (DEC-013), MySQL connection (DEC-014), migrations (DEC-015), test-database strategy (DEC-016), and the `StudyModule` model with its create/retrieve/list API (DEC-017).
 

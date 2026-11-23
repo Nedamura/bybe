@@ -1,10 +1,11 @@
 from flask import Blueprint, current_app, request
+from sqlalchemy import func
 
 from bybe.extensions import db
 from bybe.importing.exceptions import StudyMaterialError
 from bybe.importing.pdf_extractor import PdfExtractor
 from bybe.importing.text_validator import validate_word_count
-from bybe.models import StudyModule
+from bybe.models import Concept, StudyModule
 
 
 bp = Blueprint("modules", __name__, url_prefix="/api/modules")
@@ -40,7 +41,7 @@ def create_module():
     db.session.add(module)
     db.session.commit()
 
-    return module.to_dict(), 201
+    return module.to_dict(include_concepts=True), 201
 
 
 @bp.get("/<int:module_id>")
@@ -49,16 +50,25 @@ def get_module(module_id):
     if module is None:
         return {"error": "Study module not found."}, 404
 
-    return module.to_dict()
+    return module.to_dict(include_concepts=True)
 
 
 @bp.get("")
 def list_modules():
-    modules = db.session.scalars(
-        db.select(StudyModule).order_by(StudyModule.id)
+    concept_count = func.count(Concept.id)
+    rows = db.session.execute(
+        db.select(StudyModule, concept_count)
+        .outerjoin(StudyModule.concepts)
+        .group_by(StudyModule.id)
+        .order_by(StudyModule.id)
     ).all()
 
-    return {"modules": [module.to_dict() for module in modules]}
+    modules = []
+    for module, count in rows:
+        data = module.to_dict()
+        data["concept_count"] = count
+        modules.append(data)
+    return {"modules": modules}
 
 
 @bp.post("/extract")
