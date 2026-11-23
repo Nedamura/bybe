@@ -143,6 +143,8 @@ A module must be successfully taught at least once before entering the Active Po
 
 **Direction update (DEC-021, Accepted 2026-11-22):** the Active Pool is the spaced-repetition review list and holds up to 15 **individually chosen concepts** rather than whole modules. A student may take a first lesson on any concept at any time; a concept must be taught once before it can enter the pool; students swap concepts in and out. Details are finalized in Phase 5.
 
+**Proposed change (DEC-025, Proposed 2026-11-23):** a module-based Active Pool, with a session builder introducing new concepts in module order instead of a manual first-teach step. Not accepted; the direction above stands until it is.
+
 ### DEC-008 — Non-Punitive Progression
 **Classification:** From research paper
 
@@ -761,6 +763,77 @@ Rive remains under consideration and is not an approved replacement.
 - A cached split stays the same until the server restarts, even after the daily quota resets.
 - Memory use is bounded by the 50-entry limit.
 - Not described in the research paper; listed under "Paper Revisions Needed".
+
+### DEC-025 — Module-Based Active Pool and Session Builder
+**Classification:** Working design direction
+
+**Decision status:** Proposed
+
+**Proposal source:** Project owner, in a discussion on 2026-11-23 after `PROPOSE: Phase 4`; recorded by `RECORD PROPOSAL: module-based Active Pool and session builder` the same day.
+
+**Implementation status:** Not Started (Phase 5)
+
+**Context:**
+
+- DEC-021 (Accepted 2026-11-22) set the Phase 5 direction for the Active Pool: up to 15 **individually chosen concepts**; a concept must be taught once before it can enter the pool; students swap concepts in and out. DEC-007 (research paper) requires a module to be taught once before entering the pool.
+- That direction makes students keep track of which concepts are "unlocked" (taught once) before they can add them, and choose concepts one by one.
+- `PROJECT_CONTEXT.md` describes adding a **module** to the pool ("that module contains 7 concepts, the pool then becomes 7/15"). The research paper describes a queue of 5 to 10 modules.
+- DEC-021 has no fixed concepts-per-module cap (safety limit 30), so a single module may not fit a 15-concept pool. This was one reason for choosing a concept-level pool.
+- Concepts are saved in source order (`Concept.position`), so a module already has a natural teaching order.
+- The roadmap has no task that builds a session (a set of lessons chosen for the student, in the style of Duolingo). Phase 5 builds the Active Pool and spaced repetition; Phase 6 adds the other modes; Phase 7 builds session screens.
+
+**Proposal:**
+
+1. **The Active Pool holds modules.**
+   - A student can add any of their modules to the pool, whether or not any of its concepts have been taught.
+   - The pool's cap counts modules, not concepts (number to be decided).
+   - Removing a module from the pool **pauses** spaced repetition for all of its concepts. Its history (attempts, scores, review schedule) is kept. Returning the module resumes it.
+2. **Spaced repetition stays per concept.** Each taught concept has its own review schedule. A module in the pool only decides whether its concepts are active or paused.
+3. **No manual "first teach" step.** Instead of requiring a student to teach a concept before it can be added, a session builder introduces new concepts itself:
+   - New concepts are taught **in module order** (position 1, 2, 3, …), starting with the first concept of a newly added module.
+   - New lessons are labelled as new in the session, in a friendly way.
+   - Once taught, a concept enters spaced repetition.
+4. **A session builder** chooses the lessons for each session from the pool:
+   - It mixes **reviews that are due** with **new concepts**.
+   - New concepts are always offered, but limited so that the student (and Lino) are not flooded with new topics, and reviews of concepts Lino has already been taught keep their place.
+5. **Manual teaching stays open.** A student can open their library and teach any concept, whether or not its module is in the pool. A concept taught this way counts as taught: if its module is later added to the pool, the concept goes straight into review.
+
+Example: a student imports an OOP module, confirms the preview, and adds the module to the Active Pool. A session starts with the module's first concepts ("What is OOP?", …), each labelled new. Those concepts then enter spaced repetition. Later sessions mix due reviews with the next new concepts.
+
+**Rationale:**
+
+- Students do not need to track which concepts they can or cannot add; adding a module is enough, like starting a course.
+- New concepts follow the material's own order, which Phase 3 already preserves.
+- Pausing a whole module is a single, clear action.
+- Concepts enter review gradually as they are taught, not all at once, so large modules (up to 30 concepts) fit without a concept cap. The daily workload is controlled by the session builder's limit on new concepts and by reviews due, not by pool size.
+- Closer to the research paper's module queue and to `PROJECT_CONTEXT.md`.
+
+**Alternatives considered:**
+
+- **Keep DEC-021's direction** (up to 15 individually chosen concepts, each taught once before entering the pool). Finer control over exactly what is reviewed, but more bookkeeping for the student, and no natural order for first lessons.
+- **Module pool with a concept cap** (`PROJECT_CONTEXT.md`'s "7/15"). A module with more than 15 concepts would not fit.
+- **No session builder** (students pick each lesson themselves). Simpler to build, but students must decide what is due and what is new on their own.
+
+**Consequences:**
+
+- **When accepted, this amends DEC-021** (the Phase 5 Active Pool direction) and **replaces DEC-007's first-teach rule** with the session builder introducing new concepts. `PROJECT_CONTEXT.md` and the Phase 5 roadmap tasks need updating to match.
+- The session builder becomes part of Phase 5 rather than a later addition. Until Phase 6 adds the other modes, every lesson in a session is a Feynman Essay.
+- Phase 4 is unaffected: it still builds one lesson on one concept and saves the attempt. The saved attempts (with scores) are what the session builder and the review schedule later read.
+- Students lose the ability to keep only some of a module's concepts under review, unless "skip this concept" (open question 4) is added.
+- A student can pause a module to avoid reviews that are due. This is acceptable under DEC-008 (non-punitive progression); no XP is lost.
+
+**Open questions (to be settled in `PROPOSE: Phase 5`):**
+
+1. **What is a session?** (a) the student picks a module and gets a session from that module; (b) one daily session mixing all modules in the pool; (c) both. Claude Code's leaning: (c).
+2. **Mixing reviews and new concepts.** For example, a session of 5 lessons: reviews that are due first (up to 3), then 1–2 new concepts; more new concepts when nothing is due; no new concepts when many reviews are overdue. Claude Code's leaning: a rule of this kind, similar to Anki's "new cards per day".
+3. **Module cap.** For example 3, 5, or no cap (limits on new concepts per session only). Claude Code's leaning: 3 to 5.
+4. **Skipping a concept** within a module (for example, a non-teaching section from an offline draft, or a topic the student already knows). Claude Code's leaning: allow it.
+5. **A module returned after a long pause.** Resume exactly; make its concepts due now while keeping progress; or start over. Claude Code's leaning: due now, keeping progress.
+6. **The scheduling rule** for spaced repetition: a fixed ladder of intervals (for example 1 → 3 → 7 → 14 → 30 days) or a formula such as SM-2. Claude Code's leaning: the fixed ladder.
+
+**Required approvals:** acceptance of this proposal by the project owner (`APPROVE:`), as an amendment to DEC-021 and DEC-007. The open questions can be settled at that time or in `PROPOSE: Phase 5`.
+
+**Paper differences (if accepted):** the module-based pool matches the paper's module queue; the session builder's mix of new concepts and reviews, and the removal of the first-teach requirement, would be added under "Paper Revisions Needed", and the "Active Pool" row there would change.
 
 ---
 
