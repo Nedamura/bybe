@@ -55,6 +55,18 @@ class DraftConcept:
     content: str
     key_terms: list[str] = field(default_factory=list)
     pages: list[int] = field(default_factory=list)
+    # (start position, text) of each passage. Used only in memory, to keep passages in source order.
+    passages: list[tuple[int, str]] = field(default_factory=list)
+
+
+@dataclass
+class Section:
+    """One piece of the material between two marks, before pieces are grouped into concepts."""
+
+    title: str
+    start: int  # where the piece starts in the full text
+    content: str
+    pages: list[int]
 
 
 @dataclass
@@ -134,31 +146,37 @@ def place_marks(lines, marks):
 
 
 def cut_sections(lines, text, placed):
-    """Cut the text at each placed line. Return (title, content, pages) for every section."""
+    """Cut the text at each placed line into a Section."""
     sections = []
     for number, (index, title) in enumerate(placed):
         is_last = number + 1 == len(placed)
         end_index = len(lines) if is_last else placed[number + 1][0]
+        start = lines[index].start
         end = len(text) if is_last else lines[end_index].start
         pages = sorted({line.page for line in lines[index:end_index]})
-        sections.append((title, text[lines[index].start : end].strip(), pages))
+        sections.append(Section(title, start, text[start:end].strip(), pages))
     return sections
+
+
+def join_passages(passages):
+    """Join (start, text) passages in source order, separated by a blank line (DEC-021)."""
+    return "\n\n".join(text for _, text in sorted(passages))
 
 
 def group_concepts(sections, key_terms):
     """Group sections by title (a revisited topic joins its earlier sections), keeping first-seen order."""
     terms_by_title = {title.strip().casefold(): terms for title, terms in key_terms.items()}
     concepts = {}
-    for title, content, pages in sections:
-        group = title.casefold()
+    for section in sections:
+        group = section.title.casefold()
         if group not in concepts:
-            concepts[group] = DraftConcept(title=title, content=content, pages=list(pages))
-        else:
-            concept = concepts[group]
-            concept.content += "\n\n" + content
-            concept.pages = sorted(set(concept.pages) | set(pages))
+            concepts[group] = DraftConcept(title=section.title, content="")
+        concept = concepts[group]
+        concept.passages.append((section.start, section.content))
+        concept.pages = sorted(set(concept.pages) | set(section.pages))
 
     for group, concept in concepts.items():
+        concept.content = join_passages(concept.passages)
         concept.key_terms = terms_found_in(terms_by_title.get(group, []), concept.content)
     return list(concepts.values())
 
@@ -197,13 +215,15 @@ def merge_down_to(concepts, max_concepts):
 
 
 def combine(first, second, title):
-    """Join two neighbouring concepts into one, keeping their text in order."""
+    """Join two neighbouring concepts into one, with all their passages in source order."""
+    passages = sorted(first.passages + second.passages)
     return DraftConcept(
         title=title,
-        content=first.content + "\n\n" + second.content,
+        content=join_passages(passages),
         key_terms=first.key_terms
         + [term for term in second.key_terms if term not in first.key_terms],
         pages=sorted(set(first.pages) | set(second.pages)),
+        passages=passages,
     )
 
 
@@ -219,10 +239,10 @@ def segment(pages, marks, key_terms, max_concepts):
 
     sections = cut_sections(lines, join_pages(pages), placed)
     skipped = [
-        SkippedPart(content, section_pages)
-        for title, content, section_pages in sections
-        if title.casefold() == SKIP_LABEL
+        SkippedPart(section.content, section.pages)
+        for section in sections
+        if section.title.casefold() == SKIP_LABEL
     ]
-    concept_sections = [section for section in sections if section[0].casefold() != SKIP_LABEL]
+    concept_sections = [section for section in sections if section.title.casefold() != SKIP_LABEL]
     concepts = merge_down_to(group_concepts(concept_sections, key_terms), max_concepts)
     return Segmentation(concepts=concepts, skipped=skipped, rejected_marks=rejected)

@@ -142,17 +142,25 @@ def test_terms_found_in_ignores_case_and_spacing():
     ]
 
 
-def concept(title, words):
+def concept(title, words, start):
+    """A test concept of `words` words, with one passage starting at position `start`."""
+    content = " ".join([title.lower()] * words)
     return DraftConcept(
         title=title,
-        content=" ".join([title.lower()] * words),
+        content=content,
         key_terms=[title],
         pages=[words],
+        passages=[(start, content)],
     )
 
 
 def test_too_many_concepts_are_merged_smallest_into_its_smaller_neighbour():
-    concepts = [concept("A", 50), concept("B", 10), concept("C", 30), concept("D", 40)]
+    concepts = [
+        concept("A", 50, 0),
+        concept("B", 10, 100),
+        concept("C", 30, 200),
+        concept("D", 40, 300),
+    ]
 
     merged = merge_down_to(concepts, max_concepts=3)
 
@@ -163,7 +171,7 @@ def test_too_many_concepts_are_merged_smallest_into_its_smaller_neighbour():
 
 
 def test_merging_continues_until_the_limit_is_met():
-    concepts = [concept(name, size) for name, size in zip("ABCDE", [5, 6, 7, 8, 9])]
+    concepts = [concept(name, size, start=size) for name, size in zip("ABCDE", [5, 6, 7, 8, 9])]
 
     merged = merge_down_to(concepts, max_concepts=2)
 
@@ -171,3 +179,24 @@ def test_merging_continues_until_the_limit_is_met():
     assert (
         " ".join(c.content for c in merged).split() == " ".join(c.content for c in concepts).split()
     )
+
+
+def test_merging_keeps_passages_in_source_order():
+    pages = [
+        "Primary keys\nA primary key identifies each row.",  # A
+        "Foreign keys\nShort.",  # B: sits between the two primary key sections
+        "Back to primary keys\nA primary key is never empty.",  # C: revisits A
+        "Indexes\n" + "An index speeds up lookups in a large table. " * 5,  # D: long
+    ]
+    marks = [
+        mark(1, "Primary keys", "Primary keys"),
+        mark(3, "Foreign keys", "Foreign keys"),
+        mark(5, "Back to primary", "Primary keys"),
+        mark(7, "Indexes", "Indexes"),
+    ]
+
+    result = segment(pages, marks, key_terms={}, max_concepts=2)
+
+    merged = result.concepts[0]
+    assert merged.title == "Primary keys"
+    assert merged.content == "\n\n".join(pages[:3])  # A, B, C: not A, C, B

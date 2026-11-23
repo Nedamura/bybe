@@ -140,8 +140,14 @@ def offline_draft(pages, bookmarks, max_concepts, target_words):
         placed.append((start, chunk_title(lines[start:end], marks)))
 
     concepts = [
-        DraftConcept(title, content, dictionary_terms(content), section_pages)
-        for title, content, section_pages in cut_sections(lines, join_pages(pages), placed)
+        DraftConcept(
+            title=section.title,
+            content=section.content,
+            key_terms=dictionary_terms(section.content),
+            pages=section.pages,
+            passages=[(section.start, section.content)],
+        )
+        for section in cut_sections(lines, join_pages(pages), placed)
     ]
     return Segmentation(
         concepts=merge_down_to(concepts, max_concepts),
