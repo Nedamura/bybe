@@ -447,7 +447,7 @@ Rive remains under consideration and is not an approved replacement.
 
 **Approval source:** Project owner, explicit `APPROVE: DEC-021 and DEC-022`, 2026-11-22, following `PROPOSE: Phase 3` and a decision-by-decision discussion the same day. The project owner chose grounded concepts with labelled sections, no fixed concepts-per-module cap with a concept-level Active Pool, the offline draft, and the analyse-then-save flow, and accepted the recommendations on Gemini setup, the domain check, testing, the edit rules, rejecting off-topic material, and the save-bypass limitation. **Amended** by the project owner, explicit `APPROVE: DEC-021 amendment (line numbers, 30-concept merge, bookmark rules, 60 s timeout) and DEC-023 parts 1 and 2 (per-task models; backup model list moving on only after 503/429)`, 2026-11-23, after a real-Gemini experiment the same day (see "Amendment (2026-11-23)" below).
 
-**Implementation status:** In Progress (steps 3.1, the offline keyword domain check, and 3.2, the Gemini client, verified 2026-11-22; step 3.3, the Gemini domain classifier with keyword fallback and `OFF_TOPIC` rejection, step 3.4, the `Concept` model, migration, and concepts in module retrieval, verified 2026-11-23; step 3.5a, the segmentation core with line-number marks, and step 3.5b, the 60-second timeout with per-task models, verified 2026-11-23)
+**Implementation status:** In Progress (steps 3.1, the offline keyword domain check, and 3.2, the Gemini client, verified 2026-11-22; step 3.3, the Gemini domain classifier with keyword fallback and `OFF_TOPIC` rejection, step 3.4, the `Concept` model, migration, and concepts in module retrieval, verified 2026-11-23; step 3.5a, the segmentation core with line-number marks, step 3.5b, the 60-second timeout with per-task models, and step 3.5c, the Gemini segmenter with line-numbered material, verified 2026-11-23)
 
 **Context:** Phase 3 turns extracted text (DEC-020) into a CS/IT-approved module split into concepts. The project owner requires that concepts stay strictly faithful to the student's material: Bybe uses the Feynman technique, so the student, not the AI, does the simplifying. A local experiment on 2026-11-22 (a 19-page, 776-word lecture deck, with Claude standing in for Gemini) confirmed the grounded design: naive quote matching found 0 of 20 section starts, normalised in-order matching found 19 of 20 with the one planted fake rejected, revisited topics were grouped, and the recap and references were skipped.
 
@@ -673,11 +673,54 @@ Rive remains under consideration and is not an approved replacement.
 4. **Recording which model answered:** the log only. It is not added to the response or the preview.
 5. **Models per task:**
    - Segmentation: `gemini-3.6-flash`, then `gemini-3.5-flash-lite`. Chosen by the 2026-11-23 experiment (see the DEC-021 amendment). The step 3.5 comparison used line numbers rather than the `starts_with` quotes mentioned in part 1's proposed timing.
+   - *(Changed for development, 2026-11-23, by the project owner in chat: "yes, record it".)* Segmentation now tries `gemini-3.5-flash-lite` first, with `gemini-3.6-flash` as the backup (`GEMINI_SEGMENT_MODEL=gemini-3.5-flash-lite,gemini-3.6-flash` in `.env`; no code change).
+     - Reasons: 3.6 Flash allows 20 requests a day. On 2026-11-23 it returned 504 DEADLINE_EXCEEDED at the 60-second timeout, even for a one-sentence request, while Flash-Lite split the same lecture correctly in 2.1 seconds.
+     - Trade-off: Flash-Lite placed every section correctly in the experiment but lumped topics in 2 of 5 documents (758- and 597-word concepts).
+     - **Revisit split quality and the model order before Phase 9 usability testing or a demo.**
    - Domain check: `gemini-3.5-flash-lite`.
    - Phase 4 tasks: decided when Phase 4 is designed.
 6. **Parts 1 and 2:** approved together and implemented in step 3.5.
 
 **Paper differences:** listed under "Paper Revisions Needed" (Gemini models; handling of Gemini failures).
+
+### DEC-024 — In-Memory Cache for Gemini Splitting Answers
+**Classification:** Working decision
+
+**Decision status:** Accepted
+
+**Approval source:** Project owner, 2026-11-23. The project owner asked to "fold the cache into 3.5" after Claude Code's review of request usage, and chose the in-memory store, caching successful answers only, and a separate live-test marker. After the draft below was explained, the project owner replied "alright i approve".
+
+**Implementation status:** Implemented (step 3.5c, verified 2026-11-23: `AnswerCache` with `SEGMENT_CACHE_SIZE = 50` used by `GeminiSegmenter`; tests show a repeated split makes one request, changed material makes a new request, failures and unusable answers are not stored, and the oldest answer is dropped when full; a live repeat split was served from the cache with no request)
+
+**Context:**
+
+- 3.6 Flash, the splitting model (DEC-023), allows 20 requests a day on the free tier.
+- Analysing the same material again would otherwise spend another request for the same answer, for example after a re-upload, a page refresh, or "Organize again".
+- In the 2026-11-23 check, a cached second split of a short lecture returned in under a millisecond instead of 10.6 seconds.
+
+**Decision:**
+
+- `GeminiSegmenter` keeps recent **successful** Gemini splitting answers in memory. The maximum is `SEGMENT_CACHE_SIZE = 50` (configuration). When it is full, the oldest answer is dropped.
+- **Key:** a SHA-256 fingerprint of the instructions plus the line-numbered material. Any change to the material or the prompt gives a new key, so changed prompts never reuse old answers.
+- **Stored:** Gemini's checked answer (line numbers, titles, key terms, suggested title), not the cut concepts. The current segmentation code is applied each time.
+- **Not stored:** only answers that produced at least one concept are kept. Request failures, unusable answers, and offline drafts are never stored, so "Organize again" after an offline draft asks Gemini again.
+- **Which model answered does not matter:** an answer from the backup model is cached and reused the same way.
+- Only splitting is cached. The domain check uses Flash-Lite (500 requests a day) and is not cached.
+
+**Rationale:** Saves scarce 3.6 Flash requests and makes repeated analysis instant, with about 20 lines of code and no database change.
+
+**Alternatives considered:**
+
+- **A database table:** survives restarts and is shared by all server processes, but needs a model, a migration, and more tests. It is the upgrade path once Bybe is deployed.
+- **Letting "Organize again" skip the cache:** spends a Flash request each time for an answer that is usually identical at temperature 0.
+- **No cache.**
+
+**Consequences:**
+
+- The cache is lost when the server restarts. Each server process has its own copy.
+- A cached split stays the same until the server restarts, even after the daily quota resets.
+- Memory use is bounded by the 50-entry limit.
+- Not described in the research paper; listed under "Paper Revisions Needed".
 
 ---
 
@@ -697,6 +740,7 @@ Differences between the built application's design and research paper Draft v0.7
 | PDF processing pipeline | Extract text, validate, Tier-2 domain check, create module | Adds grounded concept segmentation (labelled sections marked by line numbers; content is exact source text) and an analyse → preview/edit → save flow | DEC-004, DEC-021 (Accepted; amended 2026-11-23) |
 | Concepts | Not described | `Concept` entity per module; no fixed concepts-per-module cap (safety limit 30; above it, the smallest neighbouring concepts are merged) | DEC-021 (Accepted; amended 2026-11-23) |
 | Gemini models | "Gemini Flash" | A model setting per task: Flash-Lite for the CS/IT check; `gemini-3.6-flash` with a Flash-Lite backup for segmentation | DEC-023 (Accepted) |
+| Caching AI answers | Not described | Recent successful Gemini splitting answers kept in memory (up to 50), keyed by a fingerprint of the prompt and material | DEC-024 (Accepted) |
 | Gemini failures | HTTP 429, connection timeout, or network failure routes straight to the local offline engine (circuit breaker) | After 503 or 429, the next model in the task's list is tried first. Timeouts, connection failures, and other errors go straight to the offline fallback | DEC-023 (Accepted) |
 | Active Pool | Spaced-repetition queue of 5 to 10 modules | Up to 15 individually chosen concepts (Phase 5 direction) | DEC-007, DEC-021 (Accepted) |
 | Gemini unavailable during import | Not described for segmentation | Offline draft from meaningful bookmarks (with filtering rules), page groups, or paragraph groups | DEC-021 (Accepted; amended 2026-11-23) |

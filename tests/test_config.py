@@ -34,6 +34,8 @@ def test_import_limits_are_configured(app):
     assert app.config["DOMAIN_MIN_DISTINCT_TERMS"] == 3
     assert app.config["DOMAIN_MIN_TERM_SHARE"] == 0.02
     assert app.config["DOMAIN_SAMPLE_WORDS"] == 1500
+    assert app.config["MAX_CONCEPTS_PER_MODULE"] == 30
+    assert app.config["SEGMENT_CACHE_SIZE"] == 50
 
 
 def test_tests_never_use_a_real_gemini_key(app):

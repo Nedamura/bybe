@@ -20,6 +20,10 @@ class Config:
     DOMAIN_MIN_TERM_SHARE = 0.02  # CS/IT terms as a share of all words (2%)
     DOMAIN_SAMPLE_WORDS = 1500  # words sent to Gemini for the CS/IT check: start, middle, end
 
+    # Concept splitting (DEC-021, DEC-024)
+    MAX_CONCEPTS_PER_MODULE = 30  # above this, the smallest neighbouring concepts are merged
+    SEGMENT_CACHE_SIZE = 50  # recent Gemini splitting answers kept in memory
+
     # Gemini (DEC-021). Without a key or model, Gemini counts as unavailable and fallbacks run.
     GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
     GEMINI_MODEL = os.environ.get("GEMINI_MODEL")  # used by any task without its own setting

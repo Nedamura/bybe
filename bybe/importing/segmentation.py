@@ -71,7 +71,8 @@ class Segmentation:
 
     concepts: list[DraftConcept]
     skipped: list[SkippedPart]
-    rejected_marks: int  # marks that could not be placed; their text stays with the previous section
+    rejected_marks: int  # marks that could not be placed; their text joins the previous section
+    suggested_title: str = ""  # a short title for the whole module, when one is known
 
 
 def join_pages(pages):
@@ -86,9 +87,7 @@ def number_lines(pages):
     for page_number, page in enumerate(pages, start=1):
         for line_text in page.split("\n"):
             if line_text.strip():
-                lines.append(
-                    NumberedLine(len(lines) + 1, position, page_number, line_text)
-                )
+                lines.append(NumberedLine(len(lines) + 1, position, page_number, line_text))
             position += len(line_text) + 1  # + 1 for the "\n" after the line
         position += 1  # pages are separated by "\n\n": one more "\n"
     return lines
@@ -112,9 +111,7 @@ def find_line(lines, mark):
     index = mark.start_line - 1  # line 1 is lines[0]
     for offset in NEARBY_OFFSETS:
         candidate = index + offset
-        if 0 <= candidate < len(lines) and starts_with_words(
-            lines, candidate, mark.first_words
-        ):
+        if 0 <= candidate < len(lines) and starts_with_words(lines, candidate, mark.first_words):
             return candidate
     return None
 
@@ -128,9 +125,7 @@ def place_marks(lines, marks):
         if index is None or not mark.title.strip():
             rejected += 1
             continue
-        if (
-            placed and index <= placed[-1][0]
-        ):  # sections must move forward through the text
+        if placed and index <= placed[-1][0]:  # sections must move forward through the text
             rejected += 1
             continue
         placed.append((index, mark.title.strip()[:TITLE_MAX_LENGTH]))
@@ -151,25 +146,19 @@ def cut_sections(lines, text, placed):
 
 def group_concepts(sections, key_terms):
     """Group sections by title (a revisited topic joins its earlier sections), keeping first-seen order."""
-    terms_by_title = {
-        title.strip().casefold(): terms for title, terms in key_terms.items()
-    }
+    terms_by_title = {title.strip().casefold(): terms for title, terms in key_terms.items()}
     concepts = {}
     for title, content, pages in sections:
         group = title.casefold()
         if group not in concepts:
-            concepts[group] = DraftConcept(
-                title=title, content=content, pages=list(pages)
-            )
+            concepts[group] = DraftConcept(title=title, content=content, pages=list(pages))
         else:
             concept = concepts[group]
             concept.content += "\n\n" + content
             concept.pages = sorted(set(concept.pages) | set(pages))
 
     for group, concept in concepts.items():
-        concept.key_terms = terms_found_in(
-            terms_by_title.get(group, []), concept.content
-        )
+        concept.key_terms = terms_found_in(terms_by_title.get(group, []), concept.content)
     return list(concepts.values())
 
 
@@ -225,9 +214,7 @@ def segment(pages, marks, key_terms, max_concepts):
 
     placed, rejected = place_marks(lines, marks)
     if not placed or placed[0][0] > 0:
-        placed.insert(
-            0, (0, SKIP_LABEL)
-        )  # text before the first section belongs to no concept
+        placed.insert(0, (0, SKIP_LABEL))  # text before the first section belongs to no concept
 
     sections = cut_sections(lines, join_pages(pages), placed)
     skipped = [
@@ -235,8 +222,6 @@ def segment(pages, marks, key_terms, max_concepts):
         for title, content, section_pages in sections
         if title.casefold() == SKIP_LABEL
     ]
-    concept_sections = [
-        section for section in sections if section[0].casefold() != SKIP_LABEL
-    ]
+    concept_sections = [section for section in sections if section[0].casefold() != SKIP_LABEL]
     concepts = merge_down_to(group_concepts(concept_sections, key_terms), max_concepts)
     return Segmentation(concepts=concepts, skipped=skipped, rejected_marks=rejected)
