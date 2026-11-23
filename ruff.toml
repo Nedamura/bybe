@@ -1,0 +1,2 @@
+# Ruff (formatter and linter) settings for Bybe. Our code is written to 100 characters per line.
+line-length = 100

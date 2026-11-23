@@ -1,4 +1,5 @@
 """Optional checks against the real Gemini API. Run them with: pytest -m gemini"""
+
 from pathlib import Path
 
 import pytest
@@ -22,10 +23,11 @@ class Answer(BaseModel):
 @pytest.fixture
 def gemini_client():
     settings = dotenv_values(ENV_FILE)
-    if not settings.get("GEMINI_API_KEY") or not settings.get("GEMINI_MODEL"):
-        pytest.skip("GEMINI_API_KEY and GEMINI_MODEL are not set in .env")
     settings["GEMINI_TIMEOUT_SECONDS"] = Config.GEMINI_TIMEOUT_SECONDS
-    return create_gemini_client(settings)
+    client = create_gemini_client(settings, "GEMINI_DOMAIN_MODEL")
+    if client.sdk_client is None:
+        pytest.skip("GEMINI_API_KEY and a Gemini model are not set in .env")
+    return client
 
 
 def test_real_gemini_answers_in_the_expected_shape(gemini_client):

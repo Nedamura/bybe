@@ -141,7 +141,7 @@ Design: DEC-021 (domain check, grounded concepts, analyse-then-save) and DEC-022
 - [x] 3.4 Add the `Concept` model and migration; include concepts in module retrieval.
 - [ ] 3.5 Implement grounded concept segmentation (labelled sections marked by line numbers, per the 2026-11-23 DEC-021 amendment) with the offline-draft fallback and per-task Gemini models with a backup list (DEC-023). Planned in five smaller steps:
   - [x] 3.5a Segmentation core without AI: number lines, place sections (with the `first_words` cross-check), cut exact text, group revisits, keep only key terms found in the text, and merge down to 30 concepts.
-  - [ ] 3.5b Per-task model settings and the backup model list in `GeminiClient` (DEC-023): `GEMINI_DOMAIN_MODEL` and `GEMINI_SEGMENT_MODEL`, move on only after 503/429, 60-second timeout.
+  - [x] 3.5b Per-task model settings and the backup model list in `GeminiClient` (DEC-023): `GEMINI_DOMAIN_MODEL` and `GEMINI_SEGMENT_MODEL`, move on only after 503/429, 60-second timeout.
   - [ ] 3.5c Gemini segmenter: instructions, answer shape, and line-numbered material.
   - [ ] 3.5d Offline draft: meaningful bookmarks (the extractor also returns the PDF's bookmarks), otherwise page groups, otherwise paragraph groups.
   - [ ] 3.5e Fallback segmenter: Gemini first, offline draft when unavailable, `offline_mode` flag.
@@ -219,6 +219,21 @@ Design: DEC-021 (domain check, grounded concepts, analyse-then-save) and DEC-022
   - **Notes.**
     - The project owner turned on Ruff formatting in their editor. It flags one optional simplification, SIM114 in `merge_down_to`, which is left as is.
     - **Uncommitted** at verification time.
+- 2026-11-23 — Step 3.5b implemented per DEC-023 and the DEC-021 amendment of 2026-11-23.
+  - **Settings.** `Config` adds `GEMINI_DOMAIN_MODEL` and `GEMINI_SEGMENT_MODEL`. Each holds one model name or a comma-separated list tried in order; empty means use `GEMINI_MODEL`. `GEMINI_TIMEOUT_SECONDS` is now 60. `.env.example` documents the new settings. The project owner's `.env` sets `GEMINI_SEGMENT_MODEL=gemini-3.6-flash,gemini-3.5-flash-lite`, and the domain check keeps `GEMINI_MODEL=gemini-3.5-flash-lite`.
+  - **Client.**
+    - `GeminiClient` takes a list of `models`. `generate_json` moves to the next model only after a 429 or 503 `APIError`, and logs a warning when it does.
+    - Timeouts, connection failures, other API errors (such as 500 and 400), and badly shaped answers raise `AIServiceUnavailable` at once.
+    - It logs the model that answered, and raises `AIServiceUnavailable` when every model was busy or out of quota.
+    - `create_gemini_client(config, model_setting)` reads the task's setting (for example `"GEMINI_SEGMENT_MODEL"`).
+  - **Formatting.** With the project owner's approval, `ruff.toml` sets Ruff's line length to 100 to match the existing code. Lines that Ruff had wrapped at its default of 88 were unwrapped, including in `tests/test_segmentation.py` (formatting only). About 22 older files still differ from Ruff's formatting and will change as they are edited.
+  - **Verified.**
+    - `pytest` passes: 111 tests, 4 deselected. `tests/test_gemini_client.py` has 19 tests, covering moving on after 503 and 429, stopping after a timeout, 500, 400, or a bad answer, all models failing, the log message, reading the model list, and falling back to `GEMINI_MODEL`.
+    - `pytest -m gemini` passes 4 of 4 through the new client (domain setting falling back to `gemini-3.5-flash-lite`).
+    - Before handover, the same code was run against real Gemini with `gemini-3.8-flash,gemini-3.5-flash-lite`. `gemini-3.8-flash` returned 503, the client moved on, and `gemini-3.5-flash-lite` answered: 3.4 seconds in total.
+    - Ruff reports all changed Python files formatted, and `pip check` is clean.
+  - **Not yet used by a task:** the domain classifier and the segmenter are connected to their settings in steps 3.5c and 3.6.
+  - **Uncommitted** at verification time.
 
 ---
 
@@ -402,7 +417,7 @@ Coding agents must not mark tasks completed based solely on intended behavior.
 
 ## 4. Immediate Next Milestone
 
-**Current priority:** Phase 3 — Domain Validation and Module Persistence, per DEC-021 and DEC-022. Steps 3.0 (extractor improvements), 3.1 (offline keyword domain check), 3.2 (Gemini client), 3.3 (Gemini domain classifier, fallback, and `OFF_TOPIC` rejection), and 3.4 (`Concept` model, migration, and concepts in module retrieval) are complete; step 3.5 (grounded concept segmentation with the offline-draft fallback) is in progress: 3.5a (segmentation core) is complete, and next is 3.5b (per-task Gemini model settings and the backup model list). On 2026-11-23, after a real-Gemini experiment, the project owner amended DEC-021 (line numbers instead of quotes, merging above 30 concepts, bookmark rules, 60-second timeout) and accepted DEC-023 (per-task Gemini models with a backup model list). Both are built in step 3.5.
+**Current priority:** Phase 3 — Domain Validation and Module Persistence, per DEC-021 and DEC-022. Steps 3.0 (extractor improvements), 3.1 (offline keyword domain check), 3.2 (Gemini client), 3.3 (Gemini domain classifier, fallback, and `OFF_TOPIC` rejection), and 3.4 (`Concept` model, migration, and concepts in module retrieval) are complete; step 3.5 (grounded concept segmentation with the offline-draft fallback) is in progress: 3.5a (segmentation core) and 3.5b (per-task Gemini model settings and the backup model list) are complete, and next is 3.5c (the Gemini segmenter). On 2026-11-23, after a real-Gemini experiment, the project owner amended DEC-021 (line numbers instead of quotes, merging above 30 concepts, bookmark rules, 60-second timeout) and accepted DEC-023 (per-task Gemini models with a backup model list). Both are built in step 3.5.
 
 Phases 0, 1, and 2 are complete. Phase 2 delivered local PDF and pasted-text extraction with validation and a preview endpoint (DEC-018, DEC-020). Phase 1 delivered the application structure (DEC-012), environment-based configuration (DEC-013), MySQL connection (DEC-014), migrations (DEC-015), test-database strategy (DEC-016), and the `StudyModule` model with its create/retrieve/list API (DEC-017).
 

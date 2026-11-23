@@ -1,3 +1,4 @@
+import logging
 from types import SimpleNamespace
 
 import pytest
@@ -6,6 +7,8 @@ from pydantic import BaseModel
 
 from bybe.ai.exceptions import AIServiceUnavailable
 from bybe.ai.gemini_client import GeminiClient, create_gemini_client
+
+GOOD_REPLY = '{"is_cs_it": true, "reason": "It explains SQL."}'
 
 
 class Answer(BaseModel):
@@ -16,31 +19,44 @@ class Answer(BaseModel):
 
 
 class FakeModels:
-    """Stands in for the SDK's client.models, so tests never call the real Gemini."""
+    """Stands in for the SDK's client.models. results maps each model to a reply or an error."""
 
-    def __init__(self, reply=None, error=None):
-        self.reply = reply
-        self.error = error
+    def __init__(self, results):
+        self.results = results
         self.calls = []
 
     def generate_content(self, **request):
         self.calls.append(request)
-        if self.error:
-            raise self.error
-        return SimpleNamespace(text=self.reply)
+        result = self.results[request["model"]]
+        if isinstance(result, Exception):
+            raise result
+        return SimpleNamespace(text=result)
 
 
-def make_client(reply=None, error=None):
-    fake_sdk = SimpleNamespace(models=FakeModels(reply=reply, error=error))
-    return GeminiClient(sdk_client=fake_sdk, model="test-model")
+def make_client(results):
+    """A client whose models are the keys of results, tried in that order."""
+    fake_sdk = SimpleNamespace(models=FakeModels(results))
+    return GeminiClient(sdk_client=fake_sdk, models=list(results))
+
+
+def models_tried(client):
+    return [request["model"] for request in client.sdk_client.models.calls]
 
 
 def ask(client):
     return client.generate_json("Classify the text.", "Some study material.", Answer)
 
 
+def busy():
+    return errors.ServerError(503, {"error": {"message": "High demand"}})
+
+
+def out_of_quota():
+    return errors.ClientError(429, {"error": {"message": "Quota exceeded"}})
+
+
 def test_returns_checked_answer():
-    client = make_client(reply='{"is_cs_it": true, "reason": "It explains SQL."}')
+    client = make_client({"test-model": GOOD_REPLY})
 
     answer = ask(client)
 
@@ -49,7 +65,7 @@ def test_returns_checked_answer():
 
 
 def test_sends_model_instructions_and_json_request():
-    client = make_client(reply='{"is_cs_it": false, "reason": "Cooking."}')
+    client = make_client({"test-model": GOOD_REPLY})
 
     ask(client)
 
@@ -61,25 +77,47 @@ def test_sends_model_instructions_and_json_request():
 
 
 def test_unconfigured_client_is_unavailable():
-    client = GeminiClient(sdk_client=None, model=None)
+    client = GeminiClient(sdk_client=None, models=[])
 
     with pytest.raises(AIServiceUnavailable):
         ask(client)
 
 
-def test_rate_limit_is_unavailable():
-    quota_error = errors.ClientError(429, {"error": {"message": "Quota exceeded"}})
-    client = make_client(error=quota_error)
+@pytest.mark.parametrize("error", [busy(), out_of_quota()], ids=["503-busy", "429-quota"])
+def test_moves_to_the_next_model_when_one_is_busy_or_out_of_quota(error):
+    client = make_client({"first": error, "second": GOOD_REPLY})
+
+    answer = ask(client)
+
+    assert answer.is_cs_it is True
+    assert models_tried(client) == ["first", "second"]
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        TimeoutError("timed out"),
+        errors.ServerError(500, {"error": {"message": "Internal error"}}),
+        errors.ClientError(400, {"error": {"message": "Bad request"}}),
+    ],
+    ids=["timeout", "500-server-error", "400-bad-request"],
+)
+def test_other_failures_stop_without_trying_another_model(error):
+    client = make_client({"first": error, "second": GOOD_REPLY})
 
     with pytest.raises(AIServiceUnavailable):
         ask(client)
 
+    assert models_tried(client) == ["first"]
 
-def test_timeout_is_unavailable():
-    client = make_client(error=TimeoutError("timed out"))
+
+def test_unavailable_when_every_model_is_busy_or_out_of_quota():
+    client = make_client({"first": busy(), "second": out_of_quota()})
 
     with pytest.raises(AIServiceUnavailable):
         ask(client)
+
+    assert models_tried(client) == ["first", "second"]
 
 
 @pytest.mark.parametrize(
@@ -92,24 +130,63 @@ def test_timeout_is_unavailable():
     ],
 )
 def test_bad_answer_is_unavailable(reply):
-    client = make_client(reply=reply)
+    client = make_client({"test-model": reply})
 
     with pytest.raises(AIServiceUnavailable):
         ask(client)
 
 
-def test_create_without_key_is_unavailable():
-    settings = {"GEMINI_API_KEY": None, "GEMINI_MODEL": "test-model", "GEMINI_TIMEOUT_SECONDS": 30}
+def test_bad_answer_does_not_try_another_model():
+    client = make_client({"first": "not json at all", "second": GOOD_REPLY})
 
-    client = create_gemini_client(settings)
+    with pytest.raises(AIServiceUnavailable):
+        ask(client)
+
+    assert models_tried(client) == ["first"]
+
+
+def test_logs_which_model_answered(caplog):
+    client = make_client({"first": busy(), "second": GOOD_REPLY})
+
+    with caplog.at_level(logging.INFO, logger="bybe.ai.gemini_client"):
+        ask(client)
+
+    assert "first is busy or out of quota" in caplog.text
+    assert "second answered" in caplog.text
+
+
+def settings(**overrides):
+    values = {
+        "GEMINI_API_KEY": "fake-key",
+        "GEMINI_MODEL": "fallback-model",
+        "GEMINI_TIMEOUT_SECONDS": 60,
+    }
+    values.update(overrides)
+    return values
+
+
+def test_create_reads_the_task_model_list_in_order():
+    client = create_gemini_client(
+        settings(GEMINI_SEGMENT_MODEL="model-a, model-b"), "GEMINI_SEGMENT_MODEL"
+    )
+
+    assert client.sdk_client is not None
+    assert client.models == ["model-a", "model-b"]
+
+
+def test_create_uses_gemini_model_when_the_task_setting_is_empty():
+    client = create_gemini_client(settings(GEMINI_SEGMENT_MODEL=""), "GEMINI_SEGMENT_MODEL")
+
+    assert client.models == ["fallback-model"]
+
+
+def test_create_without_key_is_unavailable():
+    client = create_gemini_client(settings(GEMINI_API_KEY=None), "GEMINI_DOMAIN_MODEL")
 
     assert client.sdk_client is None
 
 
-def test_create_with_key_and_model_builds_sdk_client():
-    settings = {"GEMINI_API_KEY": "fake-key", "GEMINI_MODEL": "test-model", "GEMINI_TIMEOUT_SECONDS": 30}
+def test_create_without_any_model_is_unavailable():
+    client = create_gemini_client(settings(GEMINI_MODEL=None), "GEMINI_DOMAIN_MODEL")
 
-    client = create_gemini_client(settings)
-
-    assert client.sdk_client is not None
-    assert client.model == "test-model"
+    assert client.sdk_client is None

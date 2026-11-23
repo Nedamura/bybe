@@ -1,58 +1,94 @@
 import logging
 
 from google import genai
-from google.genai import types
+from google.genai import errors, types
 from pydantic import ValidationError
 
 from bybe.ai.exceptions import AIServiceUnavailable
 
 logger = logging.getLogger(__name__)
 
+# Out of quota (429) or overloaded (503): another model may still answer (DEC-023)
+TRY_NEXT_MODEL_CODES = (429, 503)
+
 
 class GeminiClient:
-    """Sends a request to Gemini and returns its answer, checked against an expected shape."""
+    """Sends a request to Gemini and returns its answer, checked against an expected shape.
 
-    def __init__(self, sdk_client, model):
+    models lists the models to try, in order. The next model is tried only when one is out of
+    quota (429) or overloaded (503); any other failure stops straight away (DEC-023).
+    """
+
+    def __init__(self, sdk_client, models):
         self.sdk_client = sdk_client  # None when Gemini is not set up
-        self.model = model
+        self.models = models
 
     def generate_json(self, instructions, content, answer_shape):
         """Return an answer_shape object, or raise AIServiceUnavailable."""
-        if self.sdk_client is None:
+        if self.sdk_client is None or not self.models:
             raise AIServiceUnavailable("Gemini is not set up.")
 
-        try:
-            response = self.sdk_client.models.generate_content(
-                model=self.model,
-                contents=content,
-                config=types.GenerateContentConfig(
-                    system_instruction=instructions,
-                    response_mime_type="application/json",
-                    response_schema=answer_shape,
-                    temperature=0,
-                ),
-            )
-        except Exception as error:
-            logger.warning("Gemini request failed: %s", error)
-            raise AIServiceUnavailable("Gemini request failed.") from error
+        for model in self.models:
+            try:
+                response = self.send(model, instructions, content, answer_shape)
+            except Exception as error:
+                if is_busy_or_out_of_quota(error):
+                    logger.warning("Gemini model %s is busy or out of quota: %s", model, error)
+                    continue
+                logger.warning("Gemini request to %s failed: %s", model, error)
+                raise AIServiceUnavailable("Gemini request failed.") from error
 
-        try:
-            return answer_shape.model_validate_json(response.text or "")
-        except ValidationError as error:
-            logger.warning("Gemini gave an answer in the wrong shape: %s", error)
-            raise AIServiceUnavailable("Gemini gave an answer in the wrong shape.") from error
+            logger.info("Gemini model %s answered.", model)
+            return read_answer(response, answer_shape)
+
+        raise AIServiceUnavailable("Every Gemini model was busy or out of quota.")
+
+    def send(self, model, instructions, content, answer_shape):
+        """Send one request to one model."""
+        return self.sdk_client.models.generate_content(
+            model=model,
+            contents=content,
+            config=types.GenerateContentConfig(
+                system_instruction=instructions,
+                response_mime_type="application/json",
+                response_schema=answer_shape,
+                temperature=0,
+            ),
+        )
 
 
-def create_gemini_client(config):
-    """Build a GeminiClient from the app settings. Without a key or model, Gemini is unavailable."""
+def is_busy_or_out_of_quota(error):
+    """Is this a failure where trying another model makes sense?"""
+    return isinstance(error, errors.APIError) and error.code in TRY_NEXT_MODEL_CODES
+
+
+def read_answer(response, answer_shape):
+    """Check Gemini's reply against the answer shape, or raise AIServiceUnavailable."""
+    try:
+        return answer_shape.model_validate_json(response.text or "")
+    except ValidationError as error:
+        logger.warning("Gemini gave an answer in the wrong shape: %s", error)
+        raise AIServiceUnavailable("Gemini gave an answer in the wrong shape.") from error
+
+
+def read_models(setting):
+    """Turn a setting like "model-a, model-b" into ["model-a", "model-b"]."""
+    return [name.strip() for name in (setting or "").split(",") if name.strip()]
+
+
+def create_gemini_client(config, model_setting):
+    """Build a GeminiClient for one task, such as model_setting="GEMINI_SEGMENT_MODEL".
+
+    A task whose setting is empty uses GEMINI_MODEL. Without a key or any model, Gemini is unavailable.
+    """
+    models = read_models(config.get(model_setting)) or read_models(config.get("GEMINI_MODEL"))
     api_key = config.get("GEMINI_API_KEY")
-    model = config.get("GEMINI_MODEL")
-    if not api_key or not model:
-        return GeminiClient(sdk_client=None, model=model)
+    if not api_key or not models:
+        return GeminiClient(sdk_client=None, models=models)
 
     timeout_ms = config["GEMINI_TIMEOUT_SECONDS"] * 1000
     sdk_client = genai.Client(
         api_key=api_key,
         http_options=types.HttpOptions(timeout=timeout_ms),
     )
-    return GeminiClient(sdk_client=sdk_client, model=model)
+    return GeminiClient(sdk_client=sdk_client, models=models)

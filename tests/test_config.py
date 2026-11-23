@@ -38,4 +38,4 @@ def test_import_limits_are_configured(app):
 
 def test_tests_never_use_a_real_gemini_key(app):
     assert app.config["GEMINI_API_KEY"] is None
-    assert app.config["GEMINI_TIMEOUT_SECONDS"] == 30
+    assert app.config["GEMINI_TIMEOUT_SECONDS"] == 60

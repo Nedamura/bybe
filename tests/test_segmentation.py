@@ -40,9 +40,7 @@ def test_lines_are_numbered_with_their_page_and_position():
         (3, 2, "Third line"),
     ]
     text = join_pages(pages)
-    assert all(
-        text[line.start : line.start + len(line.text)] == line.text for line in lines
-    )
+    assert all(text[line.start : line.start + len(line.text)] == line.text for line in lines)
 
 
 def test_concepts_are_exact_text_cut_at_the_marked_lines():
@@ -50,15 +48,10 @@ def test_concepts_are_exact_text_cut_at_the_marked_lines():
 
     first, second = result.concepts
     assert first.title == "Primary keys"
-    assert (
-        first.content
-        == "A primary key identifies each row.\nNo two rows share a primary key."
-    )
+    assert first.content == "A primary key identifies each row.\nNo two rows share a primary key."
     assert first.pages == [2]
     assert second.title == "Foreign keys"
-    assert second.content.startswith(
-        "A foreign key points to a primary key\nin another table."
-    )
+    assert second.content.startswith("A foreign key points to a primary key\nin another table.")
     assert all(concept.content in join_pages(PAGES) for concept in result.concepts)
 
 
@@ -127,9 +120,7 @@ def test_a_mark_that_goes_backwards_is_rejected():
 
 
 def test_with_no_usable_marks_everything_is_skipped():
-    result = segment(
-        PAGES, [mark(99, "Nothing", "Lost")], key_terms={}, max_concepts=30
-    )
+    result = segment(PAGES, [mark(99, "Nothing", "Lost")], key_terms={}, max_concepts=30)
 
     assert result.concepts == []
     assert result.skipped[0].content == join_pages(PAGES)
@@ -177,6 +168,5 @@ def test_merging_continues_until_the_limit_is_met():
 
     assert len(merged) == 2
     assert (
-        " ".join(c.content for c in merged).split()
-        == " ".join(c.content for c in concepts).split()
+        " ".join(c.content for c in merged).split() == " ".join(c.content for c in concepts).split()
     )

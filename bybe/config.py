@@ -22,8 +22,11 @@ class Config:
 
     # Gemini (DEC-021). Without a key or model, Gemini counts as unavailable and fallbacks run.
     GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
-    GEMINI_MODEL = os.environ.get("GEMINI_MODEL")
-    GEMINI_TIMEOUT_SECONDS = 30
+    GEMINI_MODEL = os.environ.get("GEMINI_MODEL")  # used by any task without its own setting
+    # Models per task (DEC-023): one name, or a comma-separated list tried in order
+    GEMINI_DOMAIN_MODEL = os.environ.get("GEMINI_DOMAIN_MODEL")
+    GEMINI_SEGMENT_MODEL = os.environ.get("GEMINI_SEGMENT_MODEL")
+    GEMINI_TIMEOUT_SECONDS = 60
 
 
 class DevelopmentConfig(Config):
