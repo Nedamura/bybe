@@ -539,6 +539,88 @@ Rive remains under consideration and is not an approved replacement.
 
 ## 4. Proposed Architectural Changes
 
+### DEC-023 — Per-Task Gemini Models and a Backup Model List
+**Classification:** Working decision
+
+**Decision status:** Proposed
+
+**Approval source:** None yet. Recorded on 2026-11-23 by the project owner's `RECORD PROPOSAL: per-task models and backup model list`, after a discussion the same day. The project owner raised both ideas.
+
+**Implementation status:** Not Started
+
+**Context:** DEC-021 sets a single `GEMINI_MODEL` for every Gemini task. Checks on 2026-11-22 and 2026-11-23 showed three things:
+
+- **Availability changes from hour to hour, and the newest models fail most.** On 2026-11-22, `gemini-3.8-flash`, `gemini-3.7-flash`, `gemini-3.6-flash`, and `gemini-3.5-flash` returned 503 "high demand", 504, or timed out, while `gemini-3.5-flash-lite` answered. On 2026-11-23, `gemini-3.8-flash` and `gemini-3.7-flash` returned 503, while `gemini-3.6-flash` (3.1 s), `gemini-3.5-flash` (3.6 s), and `gemini-3.5-flash-lite` (1.9 s) answered. `gemini-3.8-flash` also returned 429 (quota exceeded) once.
+- **Free-tier rate limits are set per model and are much lower for full Flash models.** The project owner's AI Studio rate limit page on 2026-11-23 showed:
+
+  | Model | Requests per minute | Tokens per minute | Requests per day |
+  |---|---|---|---|
+  | Gemini 3.8 Flash | 5 | 250K | 20 |
+  | Gemini 3.6 Flash | 5 | 250K | 20 |
+  | Gemini 3.5 Flash Lite | 15 | 250K | 500 |
+
+  - Peak use over the previous 28 days reached 7 of 5 requests per minute on 3.8 Flash, during a quick run of 8 test requests. This explains the 429 seen on 2026-11-22.
+  - Limits apply per Google Cloud project, not per API key, so all users of a deployment share them. The daily count resets at midnight Pacific time.
+  - Google can change free-tier limits.
+  - At 20 requests per day, a full Flash model supports about 10 imports a day and would not cover Phase 4 sessions even for one active user. Flash Lite's 500 per day fits a few test users.
+- **Tasks differ in difficulty.**
+  - The CS/IT domain check (step 3.3) is a yes/no question. `gemini-3.5-flash-lite` judged all real test materials correctly, usually in about 1 second.
+  - Grounded segmentation (step 3.5) and teaching sessions (Phase 4) are harder and may need a stronger model.
+- **The cost of Gemini being unavailable differs by task.**
+  - The domain check has a good offline backup (the keyword check).
+  - Segmentation has a weaker one (the offline draft).
+  - Phase 4 evaluation is not yet designed and may have no comparable backup.
+
+**Proposal:**
+
+1. **A model setting for each task.**
+   - Each Gemini task reads its own model setting: the domain check, segmentation, and later each Phase 4 task.
+   - A task without its own setting uses `GEMINI_MODEL`, so a single-model `.env` keeps working.
+   - Proposed timing: step 3.5, when a second Gemini task exists. The segmentation model is chosen by comparing candidate models on real PDFs, counting how many `starts_with` quotes are found in order.
+2. **A backup model list.**
+   - A task's setting can list models in order of preference.
+   - `GeminiClient.generate_json` tries the next model only after a fast "unavailable" error: 503 (overloaded) or 429 (quota exceeded).
+   - It does not move on after a timeout, a connection failure, or an invalid answer. Moving on after timeouts could keep the student waiting for several timeouts in a row (30 seconds each).
+   - When every listed model has failed, `AIServiceUnavailable` is raised as today, and the existing fallbacks run.
+   - The model that answered is logged.
+   - This is a loop inside `GeminiClient`, not a separate script, so every task gets it.
+   - Proposed timing: before Phase 4. It is optional for Phase 3, where both tasks have offline fallbacks.
+
+**Rationale:**
+
+- Cheap tasks use the fastest model, and harder tasks use a stronger one.
+- On the free tier, each model has its own quota (see the table above), so spreading tasks across models, and backing up to another model after a 429, also adds daily capacity.
+- The full Flash models' 20 requests per day mean a stronger model can only be used where it matters, such as segmentation, while frequent tasks use Flash Lite.
+- The backup list uses models that are often answering while the newest model is overloaded. That keeps Gemini features working more often without paid quota.
+- `GeminiClient` already takes the model as a parameter, so both parts are small changes.
+
+**Alternatives considered:**
+
+- **Keep one model for everything (DEC-021 as it stands).** Simplest, but every task depends on one model's availability and quality.
+- **A script that edits `.env` when a model is unavailable.** Changes configuration while the app is running, applies only after a restart, and affects every task at once.
+- **Retrying the same model with a delay.** The SDK has no retries by default. A retry adds waiting time and does not help during a long overload. It could be combined with the backup list later.
+- **Paid quota or credits.** Reduces 429 errors but not 503 overloads, and costs money. It remains an option for Phase 9 usability testing (DEC-021).
+
+**Consequences:**
+
+- When approved, this amends DEC-021 item 1, which names a single `GEMINI_MODEL`.
+- More configuration to document in `.env.example` and in `Config`.
+- **A backup model may give weaker answers than the preferred one.**
+  - For segmentation, the grounding checks (steps 3.5 and 3.7) still reject quotes not found in the material, but titles and section choices may be worse.
+  - For Phase 4 evaluation, different models could judge the same explanation differently. This needs a decision when Phase 4 is designed.
+- `GeminiClient` tests with the fake SDK client must cover moving on after 503 and 429, not moving on after a timeout or invalid answer, and every model failing.
+
+**Unresolved questions:**
+
+1. Setting format: one comma-separated list per task (for example, `GEMINI_SEGMENT_MODELS=gemini-3.6-flash,gemini-3.5-flash`), or a separate primary-model setting and backup-list setting.
+2. Should other server errors (500, 504) also move to the next model, or only 503 and 429?
+3. Should there be a total time limit across all models for one request?
+4. Should the response or preview record which model answered, or only the log?
+5. Which models each task uses. For segmentation, this is decided by the step 3.5 comparison; for Phase 4 tasks, when Phase 4 is designed.
+6. Should parts 1 and 2 be approved together or separately?
+
+**Required approvals:** Explicit `APPROVE:` from the project owner, for both parts or for each part separately. Any differences from research paper Draft v0.7 should be checked at approval time and listed under "Paper Revisions Needed".
+
 ## 5. Unresolved Decisions
 
 ## 6. Paper Revisions Needed
