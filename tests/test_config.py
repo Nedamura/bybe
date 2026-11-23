@@ -36,6 +36,7 @@ def test_import_limits_are_configured(app):
     assert app.config["DOMAIN_SAMPLE_WORDS"] == 1500
     assert app.config["MAX_CONCEPTS_PER_MODULE"] == 30
     assert app.config["SEGMENT_CACHE_SIZE"] == 50
+    assert app.config["OFFLINE_DRAFT_WORDS"] == 200
 
 
 def test_tests_never_use_a_real_gemini_key(app):

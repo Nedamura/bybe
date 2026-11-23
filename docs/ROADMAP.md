@@ -143,7 +143,7 @@ Design: DEC-021 (domain check, grounded concepts, analyse-then-save) and DEC-022
   - [x] 3.5a Segmentation core without AI: number lines, place sections (with the `first_words` cross-check), cut exact text, group revisits, keep only key terms found in the text, and merge down to 30 concepts.
   - [x] 3.5b Per-task model settings and the backup model list in `GeminiClient` (DEC-023): `GEMINI_DOMAIN_MODEL` and `GEMINI_SEGMENT_MODEL`, move on only after 503/429, 60-second timeout.
   - [x] 3.5c Gemini segmenter: instructions, answer shape, line-numbered material, and an in-memory cache of successful answers (DEC-024); a separate `gemini_segment` live-test marker.
-  - [ ] 3.5d Offline draft: meaningful bookmarks (the extractor also returns the PDF's bookmarks), otherwise page groups, otherwise paragraph groups.
+  - [x] 3.5d Offline draft (DEC-021 second amendment): about 200-word page groups (paragraph groups for pasted text) that break and take titles at meaningful bookmarks, otherwise heading-like titles or "Pages X-Y"; the extractor also returns the PDF's bookmarks.
   - [ ] 3.5e Fallback segmenter: Gemini first, offline draft when unavailable, `offline_mode` flag.
 - [ ] 3.6 Provide `POST /api/modules/analyze` through `ModuleImporter` (preview only; nothing saved).
 - [ ] 3.7 Save modules with concepts in one transaction, with the server-side grounding guard.
@@ -257,6 +257,22 @@ Design: DEC-021 (domain check, grounded concepts, analyse-then-save) and DEC-022
   - **Open point raised for the project owner:** while 3.6 Flash is degraded in this way, every split waits 60 seconds before the offline draft, even though Flash-Lite is answering.
   - **Resolved the same day:** the project owner reversed the development order to `GEMINI_SEGMENT_MODEL=gemini-3.5-flash-lite,gemini-3.6-flash`, recorded in DEC-023, to revisit before Phase 9. Moving on after a 504 was not adopted.
   - **Not yet connected to an endpoint** (steps 3.5e and 3.6).
+  - **Uncommitted** at verification time.
+- 2026-11-23 — Step 3.5d implemented per DEC-021 (second amendment, approved 2026-11-23).
+  - **Extractor.** `PdfExtractor` now also returns the PDF's bookmarks as `(title, page)` pairs (`ExtractionResult.bookmarks`, empty by default).
+  - **New module `bybe/importing/offline_draft.py`.** It uses no AI. `offline_draft(pages, bookmarks, max_concepts, target_words)`:
+    - cleans bookmarks: removes `Slide N:`, ignores names left empty or longer than 10 words, skips repeats and pages outside the material
+    - groups pages, or paragraphs for single-page and pasted text, into chunks of about `OFFLINE_DRAFT_WORDS = 200` words. A chunk breaks when full, or at a meaningful bookmark once half full, and a very small last chunk joins the previous one.
+    - titles each chunk from its bookmark, else the first heading-like line among its first three lines, else "Page N" or "Pages X-Y"
+    - adds key terms from the CS/IT dictionary that appear in the chunk
+    - cuts the exact text with the step 3.5a `cut_sections` and merges down to the concept limit
+    - skips nothing
+    - suggests the first heading-like line as the module title; for PDFs, step 3.6 will use the file name
+  - **Verified.**
+    - `pytest` passes: 134 tests, 5 deselected. This includes 13 offline-draft tests and 2 extractor bookmark tests.
+    - `pip check` is clean, and Ruff reports the changed files formatted.
+    - The project's code on the five real test documents gave 3, 7, 9, 27, and 18 concepts of 101–527 words (as in the approved prototype). Every concept was exact text, and the concepts together contain every word of the material in order.
+  - **Not yet used:** the switch from Gemini to the offline draft comes in step 3.5e.
   - **Uncommitted** at verification time.
 
 ---
@@ -441,7 +457,7 @@ Coding agents must not mark tasks completed based solely on intended behavior.
 
 ## 4. Immediate Next Milestone
 
-**Current priority:** Phase 3 — Domain Validation and Module Persistence, per DEC-021 and DEC-022. Steps 3.0 (extractor improvements), 3.1 (offline keyword domain check), 3.2 (Gemini client), 3.3 (Gemini domain classifier, fallback, and `OFF_TOPIC` rejection), and 3.4 (`Concept` model, migration, and concepts in module retrieval) are complete; step 3.5 (grounded concept segmentation with the offline-draft fallback) is in progress: 3.5a (segmentation core), 3.5b (per-task Gemini model settings and the backup model list), and 3.5c (the Gemini segmenter with its answer cache) are complete, and next is 3.5d (the offline draft). On 2026-11-23, after a real-Gemini experiment, the project owner amended DEC-021 (line numbers instead of quotes, merging above 30 concepts, bookmark rules, 60-second timeout) and accepted DEC-023 (per-task Gemini models with a backup model list). Both are built in step 3.5.
+**Current priority:** Phase 3 — Domain Validation and Module Persistence, per DEC-021 and DEC-022. Steps 3.0 (extractor improvements), 3.1 (offline keyword domain check), 3.2 (Gemini client), 3.3 (Gemini domain classifier, fallback, and `OFF_TOPIC` rejection), and 3.4 (`Concept` model, migration, and concepts in module retrieval) are complete; step 3.5 (grounded concept segmentation with the offline-draft fallback) is in progress: 3.5a (segmentation core), 3.5b (per-task Gemini model settings and the backup model list), 3.5c (the Gemini segmenter with its answer cache), and 3.5d (the offline draft) are complete, and next is 3.5e (the fallback segmenter that tries Gemini first and uses the offline draft when it is unavailable). On 2026-11-23, after a real-Gemini experiment, the project owner amended DEC-021 (line numbers instead of quotes, merging above 30 concepts, bookmark rules, 60-second timeout) and accepted DEC-023 (per-task Gemini models with a backup model list). Both are built in step 3.5.
 
 Phases 0, 1, and 2 are complete. Phase 2 delivered local PDF and pasted-text extraction with validation and a preview endpoint (DEC-018, DEC-020). Phase 1 delivered the application structure (DEC-012), environment-based configuration (DEC-013), MySQL connection (DEC-014), migrations (DEC-015), test-database strategy (DEC-016), and the `StudyModule` model with its create/retrieve/list API (DEC-017).
 

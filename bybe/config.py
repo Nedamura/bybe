@@ -23,6 +23,7 @@ class Config:
     # Concept splitting (DEC-021, DEC-024)
     MAX_CONCEPTS_PER_MODULE = 30  # above this, the smallest neighbouring concepts are merged
     SEGMENT_CACHE_SIZE = 50  # recent Gemini splitting answers kept in memory
+    OFFLINE_DRAFT_WORDS = 200  # target chunk size when splitting without Gemini
 
     # Gemini (DEC-021). Without a key or model, Gemini counts as unavailable and fallbacks run.
     GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")

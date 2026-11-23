@@ -5,12 +5,17 @@ from bybe.importing.exceptions import InvalidFileException, UnreadableDocumentEx
 from bybe.importing.pdf_extractor import PdfExtractor, remove_icon_characters
 
 
-def make_pdf(page_texts, **save_options):
-    """Build a PDF in memory, one page per text, and return its bytes."""
+def make_pdf(page_texts, bookmarks=None, **save_options):
+    """Build a PDF in memory, one page per text, and return its bytes.
+
+    bookmarks is an optional list of (title, page number) pairs.
+    """
     document = pymupdf.open()
     for text in page_texts:
         page = document.new_page()
         page.insert_text((72, 72), text)
+    if bookmarks:
+        document.set_toc([[1, title, page] for title, page in bookmarks])
     data = document.tobytes(**save_options)
     document.close()
     return data
@@ -171,3 +176,14 @@ def test_rejects_pdf_whose_pages_are_only_images(extractor):
 
     assert error.value.error_code == "IMAGE_ONLY_PDF"
 
+
+def test_returns_the_pdfs_bookmarks(extractor):
+    data = make_pdf(["Cover", "Keys", "Joins"], bookmarks=[("Keys", 2), ("Joins", 3)])
+
+    result = extractor.extract(data)
+
+    assert result.bookmarks == [("Keys", 2), ("Joins", 3)]
+
+
+def test_a_pdf_without_bookmarks_has_none(extractor):
+    assert extractor.extract(make_pdf(["Only page"])).bookmarks == []

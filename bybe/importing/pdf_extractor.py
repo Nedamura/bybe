@@ -1,6 +1,6 @@
 import re
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import pymupdf
 
@@ -23,6 +23,7 @@ class ExtractionResult:
     text: str
     pages: list[str]
     page_count: int
+    bookmarks: list[tuple[str, int]] = field(default_factory=list)  # (title, page number)
 
 
 class PdfExtractor:
@@ -47,15 +48,11 @@ class PdfExtractor:
         try:
             document = pymupdf.open(stream=data, filetype="pdf")
         except pymupdf.FileDataError:
-            raise InvalidFileException(
-                "CORRUPTED_PDF", "This PDF is damaged and can't be opened."
-            )
+            raise InvalidFileException("CORRUPTED_PDF", "This PDF is damaged and can't be opened.")
 
         with document:
             if document.needs_pass:
-                raise InvalidFileException(
-                    "ENCRYPTED_PDF", "This PDF is password-protected."
-                )
+                raise InvalidFileException("ENCRYPTED_PDF", "This PDF is password-protected.")
 
             if document.page_count > self.max_pages:
                 raise InvalidFileException(
@@ -65,6 +62,7 @@ class PdfExtractor:
 
             raw_pages = [read_page_lines(page) for page in document]
             has_images = any(page.get_images() for page in document)
+            bookmarks = [(title, page) for _, title, page in document.get_toc()]
 
         cleaned_pages = remove_repeated_lines(raw_pages, self.repeated_line_share)
         pages = ["\n".join(indent_lines(lines)) for lines in cleaned_pages]
@@ -77,7 +75,7 @@ class PdfExtractor:
                 "Try a text-based PDF, or copy and paste the text instead.",
             )
 
-        return ExtractionResult(text=text, pages=pages, page_count=len(pages))
+        return ExtractionResult(text=text, pages=pages, page_count=len(pages), bookmarks=bookmarks)
 
 
 def remove_icon_characters(text):

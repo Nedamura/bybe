@@ -445,9 +445,9 @@ Rive remains under consideration and is not an approved replacement.
 
 **Decision status:** Accepted
 
-**Approval source:** Project owner, explicit `APPROVE: DEC-021 and DEC-022`, 2026-11-22, following `PROPOSE: Phase 3` and a decision-by-decision discussion the same day. The project owner chose grounded concepts with labelled sections, no fixed concepts-per-module cap with a concept-level Active Pool, the offline draft, and the analyse-then-save flow, and accepted the recommendations on Gemini setup, the domain check, testing, the edit rules, rejecting off-topic material, and the save-bypass limitation. **Amended** by the project owner, explicit `APPROVE: DEC-021 amendment (line numbers, 30-concept merge, bookmark rules, 60 s timeout) and DEC-023 parts 1 and 2 (per-task models; backup model list moving on only after 503/429)`, 2026-11-23, after a real-Gemini experiment the same day (see "Amendment (2026-11-23)" below).
+**Approval source:** Project owner, explicit `APPROVE: DEC-021 and DEC-022`, 2026-11-22, following `PROPOSE: Phase 3` and a decision-by-decision discussion the same day. The project owner chose grounded concepts with labelled sections, no fixed concepts-per-module cap with a concept-level Active Pool, the offline draft, and the analyse-then-save flow, and accepted the recommendations on Gemini setup, the domain check, testing, the edit rules, rejecting off-topic material, and the save-bypass limitation. **Amended** by the project owner, explicit `APPROVE: DEC-021 amendment (line numbers, 30-concept merge, bookmark rules, 60 s timeout) and DEC-023 parts 1 and 2 (per-task models; backup model list moving on only after 503/429)`, 2026-11-23, after a real-Gemini experiment the same day (see "Amendment (2026-11-23)" below). **Amended again** by the project owner, explicit `APPROVE: DEC-021 offline draft amendment (200-word page groups that break and title at meaningful bookmarks, heading-like titles or "Pages X-Y", file name as module title for PDFs)`, 2026-11-23, after an offline-draft prototype on five real PDFs (see "Second amendment (2026-11-23)" below).
 
-**Implementation status:** In Progress (steps 3.1, the offline keyword domain check, and 3.2, the Gemini client, verified 2026-11-22; step 3.3, the Gemini domain classifier with keyword fallback and `OFF_TOPIC` rejection, step 3.4, the `Concept` model, migration, and concepts in module retrieval, verified 2026-11-23; step 3.5a, the segmentation core with line-number marks, step 3.5b, the 60-second timeout with per-task models, and step 3.5c, the Gemini segmenter with line-numbered material, verified 2026-11-23)
+**Implementation status:** In Progress (steps 3.1, the offline keyword domain check, and 3.2, the Gemini client, verified 2026-11-22; step 3.3, the Gemini domain classifier with keyword fallback and `OFF_TOPIC` rejection, step 3.4, the `Concept` model, migration, and concepts in module retrieval, verified 2026-11-23; step 3.5a, the segmentation core with line-number marks, step 3.5b, the 60-second timeout with per-task models, step 3.5c, the Gemini segmenter with line-numbered material, and step 3.5d, the offline draft, verified 2026-11-23)
 
 **Context:** Phase 3 turns extracted text (DEC-020) into a CS/IT-approved module split into concepts. The project owner requires that concepts stay strictly faithful to the student's material: Bybe uses the Feynman technique, so the student, not the AI, does the simplifying. A local experiment on 2026-11-22 (a 19-page, 776-word lecture deck, with Claude standing in for Gemini) confirmed the grounded design: naive quote matching found 0 of 20 section starts, normalised in-order matching found 19 of 20 with the one planted fake rejected, revisited topics were grouped, and the recap and references were skipped.
 
@@ -479,12 +479,17 @@ Rive remains under consideration and is not an approved replacement.
    - No fixed cap. Gemini follows the material's natural topics with size guidance (each concept explainable in one sitting). A safety limit of 30 concepts (configuration) guards against over-splitting. *(Amended 2026-11-23)* When Gemini returns more than 30 concepts, code repeatedly merges the smallest concept with its smaller neighbour until 30 remain. The merged content stays exact source text, and the student can rename the result in the preview.
    - Phase 5 direction (updates DEC-007): the Active Pool is the spaced-repetition review list of up to 15 individually chosen concepts. First lessons are open on any concept; a concept must be taught once before entering the pool; students swap concepts in and out.
 5. **When Gemini is unavailable during segmentation: offline draft**
-   - Split at the PDF's bookmarks when they are meaningful (generic names such as "Slide 1" are ignored); otherwise group pages into chunks of a few hundred words, titled from each chunk's first real line; for pasted text, group paragraphs.
-   - *(Added 2026-11-23)* Bookmark rules:
+   - *(Amended 2026-11-23, second amendment; replaces the rule below)* **Always group into chunks of about 200 words** (`OFFLINE_DRAFT_WORDS`):
+     - **Units:** pages for a PDF with more than one page; otherwise paragraphs (for example pasted text). A page or paragraph is never split. A very small last chunk (under half the target) joins the chunk before it.
+     - **Breaks at bookmarks:** a new chunk starts when the current one reaches the target, or at a page with a meaningful bookmark once the current chunk holds at least half the target.
+     - **Chunk titles:** a chunk that starts at a meaningful bookmark takes its name. Otherwise it takes the first heading-like line among its first three lines (at most 8 words, starting with a capital letter or digit, containing a real word). Otherwise it is titled "Page N" or "Pages X-Y".
+     - **Module title:** for PDFs, the suggested module title is the file name (set in step 3.6, where the file name is known). For pasted text, it is the first heading-like line.
+   - *(Original wording, replaced:)* split at the PDF's bookmarks when they are meaningful (generic names such as "Slide 1" are ignored); otherwise group pages into chunks of a few hundred words, titled from each chunk's first real line; for pasted text, group paragraphs.
+   - *(Added 2026-11-23, still applies)* Bookmark rules, deciding which bookmarks are meaningful:
      - Remove a leading `Slide N:` prefix.
      - Ignore a bookmark whose name is empty after that, or longer than 10 words.
      - Merge consecutive bookmarks with the same name.
-     - Use bookmarks only if at least 3 meaningful ones remain; otherwise group pages.
+     - *(Replaced by the second amendment)* ~~Use bookmarks only if at least 3 meaningful ones remain; otherwise group pages.~~
    - Content remains exact text; key terms come from the CS/IT dictionary and must appear in the chunk. The response is marked `offline_mode: true`.
    - The interface offers to organize again (which calls `/analyze` again). User-facing wording is plain, friendly UI text with no technical or AI jargon (preferred draft: "We couldn't organize this into topics right now, so we've grouped it by pages. You can edit it below, or try again." with an "Organize again" button), finalised in Phase 7.
 6. **Flow: analyse, then save**
@@ -556,6 +561,20 @@ Rive remains under consideration and is not an approved replacement.
   - the server-side grounding guard on save (step 3.7)
   - the offline draft as the last fallback
 - **Model choice (with DEC-023):** segmentation uses `gemini-3.6-flash`, with `gemini-3.5-flash-lite` as its backup. The domain check uses `gemini-3.5-flash-lite`.
+
+**Second amendment (2026-11-23): offline draft grouping and titles**
+
+- **Approval source:** the second `APPROVE:` quoted under "Approval source" above.
+- **Evidence:** a scratch-only prototype of the approved rules on the same five real documents as the first amendment, with no AI.
+  - **Database deck:** only 4 of its 31 bookmarks were meaningful ("Fundamentals of Database System", "Opening Prayer", "Closing Prayer", "THANK YOU!"), so all the DBMS content became one 1,522-word concept titled "Opening Prayer".
+  - **IT-and-society handout:** section-level bookmarks gave concepts of 12 to 1,768 words.
+  - **Inheritance deck:** 300-word page groups gave only 2 concepts.
+  - **C notes:** "first real line" titles were often mid-sentence fragments ("statements", "- subtraction").
+  - **Module title:** the first line gave titles such as "Fundamentals of", and in one case a person's name from a cover page.
+  - **The approved replacement:** across the five documents it gave 3 to 27 concepts of 101 to 527 words, titled from bookmarks or headings where possible and otherwise "Page N" or "Pages X-Y".
+  - Every concept was exact text in both versions.
+- **Why it matters:** the preview allows renaming and deleting concepts but not splitting or merging them (deferred to Phase 7), so oversized offline concepts could not be fixed by the student.
+- **Known rough edges:** some titles repeat (from a heading repeated on many slides), and lecture notes get several "Page N" titles. Students can rename them, and "Organize again" replaces the draft once Gemini answers.
 
 ### DEC-022 — PDF Extractor Improvements: Headers, Footers, and Code Indentation
 **Classification:** Working decision
@@ -743,7 +762,7 @@ Differences between the built application's design and research paper Draft v0.7
 | Caching AI answers | Not described | Recent successful Gemini splitting answers kept in memory (up to 50), keyed by a fingerprint of the prompt and material | DEC-024 (Accepted) |
 | Gemini failures | HTTP 429, connection timeout, or network failure routes straight to the local offline engine (circuit breaker) | After 503 or 429, the next model in the task's list is tried first. Timeouts, connection failures, and other errors go straight to the offline fallback | DEC-023 (Accepted) |
 | Active Pool | Spaced-repetition queue of 5 to 10 modules | Up to 15 individually chosen concepts (Phase 5 direction) | DEC-007, DEC-021 (Accepted) |
-| Gemini unavailable during import | Not described for segmentation | Offline draft from meaningful bookmarks (with filtering rules), page groups, or paragraph groups | DEC-021 (Accepted; amended 2026-11-23) |
+| Gemini unavailable during import | Not described for segmentation | Offline draft of about 200-word page or paragraph groups that break and take titles at meaningful bookmarks, otherwise heading-like lines or page numbers; the PDF file name is the module title | DEC-021 (Accepted; amended twice on 2026-11-23) |
 | PDF text extraction details | Not described | Repeated headers/footers stripped; code indentation preserved | DEC-022 (Accepted) |
 
 ---
