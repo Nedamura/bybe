@@ -146,7 +146,10 @@ Design: DEC-021 (domain check, grounded concepts, analyse-then-save) and DEC-022
   - [x] 3.5d Offline draft (DEC-021 second amendment): about 200-word page groups (paragraph groups for pasted text) that break and take titles at meaningful bookmarks, otherwise heading-like titles or "Pages X-Y"; the extractor also returns the PDF's bookmarks.
   - [x] 3.5e Fallback segmenter: Gemini first, offline draft when unavailable, `offline_mode` flag.
 - [x] 3.6 Provide `POST /api/modules/analyze` through `ModuleImporter` (preview only; nothing saved).
-- [ ] 3.7 Save modules with concepts in one transaction, with the server-side grounding guard.
+- [ ] 3.7 Save modules with concepts in one transaction, with the server-side grounding guard (per-passage, DEC-021 third amendment). Planned in three smaller steps:
+  - [ ] 3.7a Keep passages in source order: track section start positions in memory during splitting, so grouped and merged concepts join their passages in source order.
+  - [ ] 3.7b Grounding guard: split concept content at blank lines; every passage and key term must appear in the module content (normalised).
+  - [ ] 3.7c `POST /api/modules` accepts `concepts`, runs the guard, and saves the module and its concepts in one transaction.
 - [ ] Test API failures, invalid AI responses, and fallbacks using fake Gemini clients.
 
 ### Completion Criteria

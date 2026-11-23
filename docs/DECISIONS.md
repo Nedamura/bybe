@@ -445,7 +445,7 @@ Rive remains under consideration and is not an approved replacement.
 
 **Decision status:** Accepted
 
-**Approval source:** Project owner, explicit `APPROVE: DEC-021 and DEC-022`, 2026-11-22, following `PROPOSE: Phase 3` and a decision-by-decision discussion the same day. The project owner chose grounded concepts with labelled sections, no fixed concepts-per-module cap with a concept-level Active Pool, the offline draft, and the analyse-then-save flow, and accepted the recommendations on Gemini setup, the domain check, testing, the edit rules, rejecting off-topic material, and the save-bypass limitation. **Amended** by the project owner, explicit `APPROVE: DEC-021 amendment (line numbers, 30-concept merge, bookmark rules, 60 s timeout) and DEC-023 parts 1 and 2 (per-task models; backup model list moving on only after 503/429)`, 2026-11-23, after a real-Gemini experiment the same day (see "Amendment (2026-11-23)" below). **Amended again** by the project owner, explicit `APPROVE: DEC-021 offline draft amendment (200-word page groups that break and title at meaningful bookmarks, heading-like titles or "Pages X-Y", file name as module title for PDFs)`, 2026-11-23, after an offline-draft prototype on five real PDFs (see "Second amendment (2026-11-23)" below).
+**Approval source:** Project owner, explicit `APPROVE: DEC-021 and DEC-022`, 2026-11-22, following `PROPOSE: Phase 3` and a decision-by-decision discussion the same day. The project owner chose grounded concepts with labelled sections, no fixed concepts-per-module cap with a concept-level Active Pool, the offline draft, and the analyse-then-save flow, and accepted the recommendations on Gemini setup, the domain check, testing, the edit rules, rejecting off-topic material, and the save-bypass limitation. **Amended** by the project owner, explicit `APPROVE: DEC-021 amendment (line numbers, 30-concept merge, bookmark rules, 60 s timeout) and DEC-023 parts 1 and 2 (per-task models; backup model list moving on only after 503/429)`, 2026-11-23, after a real-Gemini experiment the same day (see "Amendment (2026-11-23)" below). **Amended again** by the project owner, explicit `APPROVE: DEC-021 offline draft amendment (200-word page groups that break and title at meaningful bookmarks, heading-like titles or "Pages X-Y", file name as module title for PDFs)`, 2026-11-23, after an offline-draft prototype on five real PDFs (see "Second amendment (2026-11-23)" below). **Amended a third time** by the project owner, explicit `APPROVE: DEC-021 amendment (concept content as ordered exact passages; per-passage grounding guard; option A′)`, 2026-11-23, following `PROPOSE: Refactor Bybe's concept grouping to use source references instead of concatenated text` the same day (see "Third amendment (2026-11-23)" below).
 
 **Implementation status:** In Progress (steps 3.1, the offline keyword domain check, and 3.2, the Gemini client, verified 2026-11-22; step 3.3, the Gemini domain classifier with keyword fallback and `OFF_TOPIC` rejection, step 3.4, the `Concept` model, migration, and concepts in module retrieval, verified 2026-11-23; step 3.5a, the segmentation core with line-number marks, step 3.5b, the 60-second timeout with per-task models, step 3.5c, the Gemini segmenter with line-numbered material, step 3.5d, the offline draft, step 3.5e, the fallback segmenter with `offline_mode`, verified 2026-11-23; step 3.5 complete; step 3.6, `POST /api/modules/analyze` through `ModuleImporter`, verified 2026-11-23)
 
@@ -474,6 +474,7 @@ Rive remains under consideration and is not an approved replacement.
    - Code then cuts the original text at the line starts and groups sections by concept, so a revisited topic collects all of its sections.
    - *(Original wording, replaced:)* each section had a verbatim `starts_with` quote (6+ words), and code searched for the normalised quote in order.
    - A concept's `content` is the exact source text. There is no AI-written summary. The concept `title` is the only AI-written field and is a short label.
+   - *(Amended 2026-11-23, third amendment)* Precisely, a concept's `content` is one or more exact passages of the module text, **in source order**, separated by a blank line. A revisited topic, and concepts merged to meet the concept limit, keep their passages in source order. Section positions are used only in memory while splitting; they are not stored or returned.
    - `key_terms` must be copied exactly from the concept's text; code drops any that do not appear in it.
 4. **Concepts per module**
    - No fixed cap. Gemini follows the material's natural topics with size guidance (each concept explainable in one sitting). A safety limit of 30 concepts (configuration) guards against over-splitting. *(Amended 2026-11-23)* When Gemini returns more than 30 concepts, code repeatedly merges the smallest concept with its smaller neighbour until 30 remain. The merged content stays exact source text, and the student can rename the result in the preview.
@@ -495,7 +496,7 @@ Rive remains under consideration and is not an approved replacement.
 6. **Flow: analyse, then save**
    - `POST /api/modules/analyze` accepts a PDF upload or pasted text and runs extract → domain check (stops if off-topic) → segmentation through `ModuleImporter`. It returns a preview (`source`, `filename`, `word_count`, `text`, `suggested_title`, `domain`, `offline_mode`, `concepts` with `position`, `title`, `content`, `key_terms`, `pages`, and `skipped`) and saves nothing. `suggested_title` is a short label; the description is optional and written by the student.
    - Allowed preview edits: rename the module or concepts, write a description, delete concepts, remove key terms, organize again. Merging and reordering are deferred to Phase 7. Concept text is never rewritten.
-   - `POST /api/modules` accepts an optional `concepts` list and saves the module and its concepts in one transaction. A server-side **grounding guard** rejects any concept whose content is not found in the module content, or any key term not found in its concept's content (normalised matching). Concept titles are required, at most 200 characters; at most 30 concepts.
+   - `POST /api/modules` accepts an optional `concepts` list and saves the module and its concepts in one transaction. A server-side **grounding guard** rejects any concept whose content is not found in the module content, or any key term not found in its concept's content (normalised matching). *(Amended 2026-11-23, third amendment:)* the content is split at blank lines, and every non-empty passage, after normalisation, must appear in the normalised module content. Passage order and repetition are not enforced. Concept titles are required, at most 200 characters; at most 30 concepts.
    - `GET /api/modules/<id>` returns the module with its ordered concepts; `GET /api/modules` includes a derived `concept_count`.
 7. **Testing:** Gemini clients are injected; tests use fake clients and never call the real API. An optional `gemini`-marked live test runs only when a key is set.
 
@@ -575,6 +576,26 @@ Rive remains under consideration and is not an approved replacement.
   - Every concept was exact text in both versions.
 - **Why it matters:** the preview allows renaming and deleting concepts but not splitting or merging them (deferred to Phase 7), so oversized offline concepts could not be fixed by the student.
 - **Known rough edges:** some titles repeat (from a heading repeated on many slides), and lecture notes get several "Page N" titles. Students can rename them, and "Organize again" replaces the draft once Gemini answers.
+
+**Third amendment (2026-11-23): concept content as ordered exact passages; per-passage grounding**
+
+- **Approval source:** the third `APPROVE:` quoted under "Approval source" above. The project owner chose option A′ from the `PROPOSE:` analysis.
+- **Findings** (an in-memory demonstration with the code as of commit `d64773b`):
+  1. A concept grouping a revisited topic (sections A and C, with B between them) is not one continuous slice of the module text, although each blank-line-separated part is exact text. A guard following item 6's original wording would have rejected valid concepts. One such concept appeared in the live step 3.6 check on a real PDF.
+  2. When `merge_down_to` merged a grouped concept (A + C) with the concept between its parts (B), the result read A, C, B: exact text, but out of source order.
+- **Decision (option A′):**
+  - Keep concept content as joined text, with no schema change.
+  - Track each section's start position in memory during splitting, so grouped and merged concepts join their passages in source order.
+  - The guard checks each passage.
+- **Alternatives considered:**
+  - **Stored source ranges** (character offsets into the module content, with concept text built from them). Not adopted:
+    - At save time the module text comes back from the client in the stateless analyse-then-save flow, so any change to it silently shifts every offset.
+    - Python counts code points while JavaScript counts UTF-16 units.
+    - Editable module text would invalidate the offsets.
+    - The guarantee is no stronger, because the saved module text is client-supplied either way.
+    - This may be revisited if a feature needs to point back into the module.
+  - **Storing both text and ranges.** Not adopted: two sources of truth that must agree, and more checks.
+- **Consequences:** no migration. The API shape is unchanged; the content format is documented. Merged concepts read in source order. The guard accepts passages from anywhere in the module, in any order, which is harmless for a private module (see the save-bypass limitation above) and leaves room for Phase 7 merging and reordering.
 
 ### DEC-022 — PDF Extractor Improvements: Headers, Footers, and Code Indentation
 **Classification:** Working decision
