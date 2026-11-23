@@ -17,3 +17,7 @@ class UnreadableDocumentException(StudyMaterialError):
 
 class OffTopicMaterialException(StudyMaterialError):
     """The material is not about computer science or IT."""
+
+
+class UngroundedConceptException(StudyMaterialError):
+    """A concept's text or key terms are not taken from the module's own text."""

@@ -147,8 +147,8 @@ Design: DEC-021 (domain check, grounded concepts, analyse-then-save) and DEC-022
   - [x] 3.5e Fallback segmenter: Gemini first, offline draft when unavailable, `offline_mode` flag.
 - [x] 3.6 Provide `POST /api/modules/analyze` through `ModuleImporter` (preview only; nothing saved).
 - [ ] 3.7 Save modules with concepts in one transaction, with the server-side grounding guard (per-passage, DEC-021 third amendment). Planned in three smaller steps:
-  - [ ] 3.7a Keep passages in source order: track section start positions in memory during splitting, so grouped and merged concepts join their passages in source order.
-  - [ ] 3.7b Grounding guard: split concept content at blank lines; every passage and key term must appear in the module content (normalised).
+  - [x] 3.7a Keep passages in source order: track section start positions in memory during splitting, so grouped and merged concepts join their passages in source order.
+  - [x] 3.7b Grounding guard: split concept content at blank lines; every passage and key term must appear in the module content (normalised).
   - [ ] 3.7c `POST /api/modules` accepts `concepts`, runs the guard, and saves the module and its concepts in one transaction.
 - [ ] Test API failures, invalid AI responses, and fallbacks using fake Gemini clients.
 
@@ -304,6 +304,36 @@ Design: DEC-021 (domain check, grounded concepts, analyse-then-save) and DEC-022
     - A repeat request was served from the cache in 1.0–1.3 seconds instead of 4.8–6.2 seconds.
     - Before handover, with identical code, Flash-Lite returned 503 and `gemini-3.6-flash` returned 504 at 60 seconds. The endpoint then returned the offline draft after about 72 seconds: the worst-case wait under DEC-023 as recorded.
   - **For step 3.7:** the grounding guard must check each section of a grouped concept, as the parts are separated by blank lines, rather than the whole concept as one slice.
+  - **Uncommitted** at verification time.
+- 2026-11-23 — Step 3.7a implemented by Claude Code at the project owner's request (`IMPLEMENT: 3.7a`), per the DEC-021 third amendment (option A′).
+  - **Changes in `bybe/importing/segmentation.py`:**
+    - `cut_sections` now returns `Section` objects with each piece's start position.
+    - `DraftConcept` gains `passages`, the `(start, text)` pairs of its passages, kept in memory only. They are not in the preview, the cache, or the database.
+    - `join_passages()` joins passages sorted by start, separated by a blank line.
+    - `group_concepts` and `combine` build content through `join_passages`, and `combine` stores the merged passages sorted.
+  - **Change in the offline draft:** each chunk records its single passage, so offline chunks also merge in order.
+  - **Fixed:** a grouped concept (A + C) merged with the concept between its parts (B) now reads A, B, C instead of A, C, B.
+  - No migration, and no change to the API or the preview shape.
+  - **Verified.**
+    - `pytest` passes: 150 tests, 5 deselected. The merge-test helper now gives positions, and the new `test_merging_keeps_passages_in_source_order` covers the A, C, B case.
+    - `pip check` is clean, and Ruff reports the changed files formatted.
+    - With the project's code and no Gemini requests: the offline draft on the five real test documents gave unchanged results (exact text, nothing lost).
+    - The 10 saved line-number answers from the 2026-11-23 experiment, at concept limits of 30, 5, and 3, gave 197 of 197 concepts whose passages are exact text, in source order, and equal to the content.
+  - **Uncommitted** at verification time.
+- 2026-11-23 — Step 3.7b implemented by Claude Code at the project owner's request (`IMPLEMENT: 3.7b`), per the DEC-021 third amendment.
+  - **New `bybe/importing/grounding.py`:**
+    - `passages_of(content)` splits concept content at blank lines (including blank lines with spaces and `
+
+` line endings) into non-empty passages.
+    - `check_grounding(module_content, concepts)` raises `UngroundedConceptException` (new in `bybe/importing/exceptions.py`, a `StudyMaterialError`) with code:
+      - `UNGROUNDED_CONCEPT` when a concept has no text, or any passage, normalised with the existing `squash`, is not in the normalised module text
+      - `UNGROUNDED_KEY_TERM` when a key term is empty or not in its own concept's text
+    - Messages name the concept's position. Passage order and repetition are not checked.
+  - **Verified.**
+    - `pytest` passes: 159 tests, 5 deselected, including 9 grounding tests (splitting, exact and grouped concepts accepted, case, spacing, line-ending and curly-quote differences tolerated, invented passages and empty content rejected, key terms from elsewhere in the module and empty key terms rejected).
+    - `pip check` is clean, and Ruff reports the files formatted.
+    - With the project's code and no Gemini requests, the guard accepted all 35 of Bybe's own splits: the 10 saved line-number answers at concept limits of 30, 5, and 3, and the offline drafts of the five real documents, including all key terms. It rejected all 35 copies with one invented sentence added.
+  - **Not yet used:** it is called when saving in step 3.7c.
   - **Uncommitted** at verification time.
 
 ---
@@ -488,7 +518,7 @@ Coding agents must not mark tasks completed based solely on intended behavior.
 
 ## 4. Immediate Next Milestone
 
-**Current priority:** Phase 3 — Domain Validation and Module Persistence, per DEC-021 and DEC-022. Steps 3.0 (extractor improvements), 3.1 (offline keyword domain check), 3.2 (Gemini client), 3.3 (Gemini domain classifier, fallback, and `OFF_TOPIC` rejection), and 3.4 (`Concept` model, migration, and concepts in module retrieval) are complete; step 3.5 (grounded concept segmentation with the offline-draft fallback, sub-steps 3.5a–3.5e) is complete, and step 3.6 (`POST /api/modules/analyze` through `ModuleImporter`, preview only) is complete; next is step 3.7 (saving a module with its concepts in one transaction, with the server-side grounding guard). On 2026-11-23, after a real-Gemini experiment, the project owner amended DEC-021 (line numbers instead of quotes, merging above 30 concepts, bookmark rules, 60-second timeout) and accepted DEC-023 (per-task Gemini models with a backup model list). Both are built in step 3.5.
+**Current priority:** Phase 3 — Domain Validation and Module Persistence, per DEC-021 and DEC-022. Steps 3.0 (extractor improvements), 3.1 (offline keyword domain check), 3.2 (Gemini client), 3.3 (Gemini domain classifier, fallback, and `OFF_TOPIC` rejection), and 3.4 (`Concept` model, migration, and concepts in module retrieval) are complete; step 3.5 (grounded concept segmentation with the offline-draft fallback, sub-steps 3.5a–3.5e) is complete, and step 3.6 (`POST /api/modules/analyze` through `ModuleImporter`, preview only) is complete; step 3.7 (saving a module with its concepts in one transaction, with the server-side grounding guard) is in progress: 3.7a (passages kept in source order) and 3.7b (the per-passage grounding guard) are complete, and next is 3.7c (`POST /api/modules` saving the module and its concepts in one transaction, with the guard). On 2026-11-23, after a real-Gemini experiment, the project owner amended DEC-021 (line numbers instead of quotes, merging above 30 concepts, bookmark rules, 60-second timeout) and accepted DEC-023 (per-task Gemini models with a backup model list). Both are built in step 3.5.
 
 Phases 0, 1, and 2 are complete. Phase 2 delivered local PDF and pasted-text extraction with validation and a preview endpoint (DEC-018, DEC-020). Phase 1 delivered the application structure (DEC-012), environment-based configuration (DEC-013), MySQL connection (DEC-014), migrations (DEC-015), test-database strategy (DEC-016), and the `StudyModule` model with its create/retrieve/list API (DEC-017).
 
