@@ -445,7 +445,7 @@ Rive remains under consideration and is not an approved replacement.
 
 **Decision status:** Accepted
 
-**Approval source:** Project owner, explicit `APPROVE: DEC-021 and DEC-022`, 2026-11-22, following `PROPOSE: Phase 3` and a decision-by-decision discussion the same day. The project owner chose grounded concepts with labelled sections, no fixed concepts-per-module cap with a concept-level Active Pool, the offline draft, and the analyse-then-save flow, and accepted the recommendations on Gemini setup, the domain check, testing, the edit rules, rejecting off-topic material, and the save-bypass limitation.
+**Approval source:** Project owner, explicit `APPROVE: DEC-021 and DEC-022`, 2026-11-22, following `PROPOSE: Phase 3` and a decision-by-decision discussion the same day. The project owner chose grounded concepts with labelled sections, no fixed concepts-per-module cap with a concept-level Active Pool, the offline draft, and the analyse-then-save flow, and accepted the recommendations on Gemini setup, the domain check, testing, the edit rules, rejecting off-topic material, and the save-bypass limitation. **Amended** by the project owner, explicit `APPROVE: DEC-021 amendment (line numbers, 30-concept merge, bookmark rules, 60 s timeout) and DEC-023 parts 1 and 2 (per-task models; backup model list moving on only after 503/429)`, 2026-11-23, after a real-Gemini experiment the same day (see "Amendment (2026-11-23)" below).
 
 **Implementation status:** In Progress (steps 3.1, the offline keyword domain check, and 3.2, the Gemini client, verified 2026-11-22; step 3.3, the Gemini domain classifier with keyword fallback and `OFF_TOPIC` rejection, and step 3.4, the `Concept` model, migration, and concepts in module retrieval, verified 2026-11-23)
 
@@ -454,9 +454,10 @@ Rive remains under consideration and is not an approved replacement.
 **Decision:**
 
 1. **Gemini setup**
-   - The `google-genai` SDK; `GEMINI_API_KEY` (in `.env`) and `GEMINI_MODEL` (a Flash model) in configuration. The model name is chosen when the key is created, not hardcoded.
+   - The `google-genai` SDK; `GEMINI_API_KEY` (in `.env`) and `GEMINI_MODEL` (a Flash model) in configuration. The model name is chosen when the key is created, not hardcoded. *(Amended 2026-11-23: each task may have its own model setting, which can list backup models; see DEC-023.)*
    - The application starts without a key; Gemini is then treated as unavailable and fallbacks run.
-   - Structured JSON output is requested and always validated. A 429 response, a timeout, invalid or schema-violating JSON, or a missing key raises a single `AIServiceUnavailable` error.
+   - Structured JSON output is requested and always validated. A 429 response, a timeout, invalid or schema-violating JSON, or a missing key raises a single `AIServiceUnavailable` error. *(Amended 2026-11-23: after a 503 or 429, the next model in the task's list is tried first; `AIServiceUnavailable` is raised once no model can answer. See DEC-023.)*
+   - *(Added 2026-11-23)* The request timeout is 60 seconds. Segmentation with `gemini-3.6-flash` took 13–24 seconds in the experiment, too close to the original 30.
    - Code lives in a new `bybe/ai/` package.
 2. **Domain check** (adopted from the research paper)
    - `DomainClassifier` with `GeminiDomainClassifier` and `KeywordDomainClassifier`, wrapped by `FallbackDomainClassifier`, which uses the keyword version when Gemini is unavailable.
@@ -464,15 +465,26 @@ Rive remains under consideration and is not an approved replacement.
    - The keyword fallback uses a CS/IT term dictionary (including multi-word terms) with lenient thresholds in configuration.
    - Off-topic material is rejected with error code `OFF_TOPIC`; no override.
 3. **Concept content: grounded, with labelled sections**
-   - Gemini walks the text in order and returns sections, each with a verbatim `starts_with` quote (6+ words) and either a concept title or `skip` (for covers, recaps, references, and similar filler). Each section ends where the next begins.
-   - Code normalises both sides (whitespace, hyphenated line breaks, curly quotes, dashes, ligatures, case), searches in order, cuts the original text, and groups sections by concept, so a revisited topic collects all of its sections. Quotes not found in order are rejected.
+   - *(Amended 2026-11-23: line numbers instead of quotes.)* Gemini receives the text with every non-empty line numbered (for example `L12: ...`). It walks the text in order and returns sections. Each section has:
+     - `start_line`, the number of the line where it begins
+     - `first_words`, the first few words of that line, used as a cross-check
+     - either a concept title or `skip` (for covers, recaps, references, and similar filler)
+   - Each section ends where the next begins.
+   - Code checks each section's `first_words` against its line, after normalising both. A line number off by up to 3 lines is corrected by finding the line that matches `first_words`. Sections that cannot be matched, or that are out of order, are rejected.
+   - Code then cuts the original text at the line starts and groups sections by concept, so a revisited topic collects all of its sections.
+   - *(Original wording, replaced:)* each section had a verbatim `starts_with` quote (6+ words), and code searched for the normalised quote in order.
    - A concept's `content` is the exact source text. There is no AI-written summary. The concept `title` is the only AI-written field and is a short label.
    - `key_terms` must be copied exactly from the concept's text; code drops any that do not appear in it.
 4. **Concepts per module**
-   - No fixed cap. Gemini follows the material's natural topics with size guidance (each concept explainable in one sitting). A safety limit of 30 concepts (configuration) guards against over-splitting.
+   - No fixed cap. Gemini follows the material's natural topics with size guidance (each concept explainable in one sitting). A safety limit of 30 concepts (configuration) guards against over-splitting. *(Amended 2026-11-23)* When Gemini returns more than 30 concepts, code repeatedly merges the smallest concept with its smaller neighbour until 30 remain. The merged content stays exact source text, and the student can rename the result in the preview.
    - Phase 5 direction (updates DEC-007): the Active Pool is the spaced-repetition review list of up to 15 individually chosen concepts. First lessons are open on any concept; a concept must be taught once before entering the pool; students swap concepts in and out.
 5. **When Gemini is unavailable during segmentation: offline draft**
    - Split at the PDF's bookmarks when they are meaningful (generic names such as "Slide 1" are ignored); otherwise group pages into chunks of a few hundred words, titled from each chunk's first real line; for pasted text, group paragraphs.
+   - *(Added 2026-11-23)* Bookmark rules:
+     - Remove a leading `Slide N:` prefix.
+     - Ignore a bookmark whose name is empty after that, or longer than 10 words.
+     - Merge consecutive bookmarks with the same name.
+     - Use bookmarks only if at least 3 meaningful ones remain; otherwise group pages.
    - Content remains exact text; key terms come from the CS/IT dictionary and must appear in the chunk. The response is marked `offline_mode: true`.
    - The interface offers to organize again (which calls `/analyze` again). User-facing wording is plain, friendly UI text with no technical or AI jargon (preferred draft: "We couldn't organize this into topics right now, so we've grouped it by pages. You can edit it below, or try again." with an "Organize again" button), finalised in Phase 7.
 6. **Flow: analyse, then save**
@@ -523,6 +535,28 @@ Rive remains under consideration and is not an approved replacement.
 - **Response shape:** the `POST /api/modules` response matches `GET /api/modules/<id>` and includes `concepts`.
 - **Migration:** `f0276b1ccf34`.
 
+**Amendment (2026-11-23): segmentation mechanism, concept limit, bookmarks, timeout**
+
+- **Approval source:** project owner, explicit `APPROVE:` (quoted under "Approval source" above), 2026-11-23. It followed a scratch-only experiment with real Gemini, run by Claude Code at the project owner's request, and the project owner's choices in chat the same day.
+- **Experiment.**
+  - **Material:** five real documents, extracted with the step 3.0 extractor:
+    - three lecture slide decks (704, 1,542, and 1,712 words)
+    - the first 7,966 words of a set of C lecture notes
+    - the IT-and-society handout (3,837 words)
+  - **Method:** both mechanisms ran on `gemini-3.5-flash-lite` for all five documents. Line numbers also ran on `gemini-3.6-flash` for all five, and quotes on `gemini-3.6-flash` for two.
+  - **Quotes:** 157 sections returned and 13 lost (5 on Flash-Lite, 8 on 3.6 Flash). A further 7 were found only by a space-ignoring retry. Models "tidied" quotes: they dropped bullet symbols, shortened quotes to a single word, and skipped odd characters. Each lost section was silently filed under the previous concept.
+  - **Line numbers:** 139 sections returned and 0 lost. 8 line numbers were off by 1–3 lines and were corrected by the `first_words` check.
+  - **Grounding:** every concept's content was an exact slice of the extracted text in every run.
+  - **3.6 Flash** gave consistently sensible splits, taking 13.5–24.0 seconds.
+  - **Flash-Lite** took 2.9–8.0 seconds but was less consistent. It once merged six DBMS types into one 758-word concept, and once split the handout into 39 concepts (over the limit of 30).
+- **Changes:** items 1, 3, 4, and 5 above, each marked "Amended" or "Added" with its date.
+- **Unchanged:**
+  - a concept's content is exact source text, and titles are the only AI-written field
+  - `key_terms` must appear in the concept's text
+  - the server-side grounding guard on save (step 3.7)
+  - the offline draft as the last fallback
+- **Model choice (with DEC-023):** segmentation uses `gemini-3.6-flash`, with `gemini-3.5-flash-lite` as its backup. The domain check uses `gemini-3.5-flash-lite`.
+
 ### DEC-022 — PDF Extractor Improvements: Headers, Footers, and Code Indentation
 **Classification:** Working decision
 
@@ -556,16 +590,12 @@ Rive remains under consideration and is not an approved replacement.
 - Indentation is rebuilt only after a line ending in `:` or `{`. Indenting by position alone also indented centred subtitles and two-column slides. Treating `)` as a block opener indented prose and was rejected. This updates the consequence above: most bullet points are no longer indented. Lines that follow prose ending in ":", such as "...are:" followed by a list, are still indented (a minor, accepted quirk).
 - Two additions, approved by the project owner in chat on 2026-11-22: icon-font (Unicode private-use) characters and the unknown-character symbol are removed, after one PDF's bullet icons appeared as garbage characters; and a PDF with no extractable text but with images is rejected as `IMAGE_ONLY_PDF`, with a friendly message suggesting a text-based PDF or pasted text. OCR was not added, because it needs Tesseract installed.
 
----
-
-## 4. Proposed Architectural Changes
-
 ### DEC-023 — Per-Task Gemini Models and a Backup Model List
 **Classification:** Working decision
 
-**Decision status:** Proposed
+**Decision status:** Accepted (parts 1 and 2)
 
-**Approval source:** None yet. Recorded on 2026-11-23 by the project owner's `RECORD PROPOSAL: per-task models and backup model list`, after a discussion the same day. The project owner raised both ideas.
+**Approval source:** Project owner, explicit `APPROVE: DEC-021 amendment (line numbers, 30-concept merge, bookmark rules, 60 s timeout) and DEC-023 parts 1 and 2 (per-task models; backup model list moving on only after 503/429)`, 2026-11-23. First recorded as a proposal on 2026-11-23 (`RECORD PROPOSAL: per-task models and backup model list`); the project owner raised both ideas. Part 2 was brought forward from "before Phase 4" to step 3.5 at the project owner's request, because 3.6 Flash allows only 20 requests a day.
 
 **Implementation status:** Not Started
 
@@ -592,7 +622,7 @@ Rive remains under consideration and is not an approved replacement.
   - Segmentation has a weaker one (the offline draft).
   - Phase 4 evaluation is not yet designed and may have no comparable backup.
 
-**Proposal:**
+**Decision** (as proposed; the answers to the open questions follow under "Resolved at approval"):
 
 1. **A model setting for each task.**
    - Each Gemini task reads its own model setting: the domain check, segmentation, and later each Phase 4 task.
@@ -631,16 +661,27 @@ Rive remains under consideration and is not an approved replacement.
   - For Phase 4 evaluation, different models could judge the same explanation differently. This needs a decision when Phase 4 is designed.
 - `GeminiClient` tests with the fake SDK client must cover moving on after 503 and 429, not moving on after a timeout or invalid answer, and every model failing.
 
-**Unresolved questions:**
+**Resolved at approval (2026-11-23):**
 
-1. Setting format: one comma-separated list per task (for example, `GEMINI_SEGMENT_MODELS=gemini-3.6-flash,gemini-3.5-flash`), or a separate primary-model setting and backup-list setting.
-2. Should other server errors (500, 504) also move to the next model, or only 503 and 429?
-3. Should there be a total time limit across all models for one request?
-4. Should the response or preview record which model answered, or only the log?
-5. Which models each task uses. For segmentation, this is decided by the step 3.5 comparison; for Phase 4 tasks, when Phase 4 is designed.
-6. Should parts 1 and 2 be approved together or separately?
+1. **Setting format:**
+   - One setting per task: `GEMINI_DOMAIN_MODEL` (domain check) and `GEMINI_SEGMENT_MODEL` (segmentation).
+   - Each holds one model name or a comma-separated list in order of preference, for example `GEMINI_SEGMENT_MODEL=gemini-3.6-flash,gemini-3.5-flash-lite`.
+   - A task whose setting is empty uses `GEMINI_MODEL`.
+   - Model names stay in `.env`, not in code.
+2. **Errors that move to the next model:** only 503 and 429, as approved. Other errors, including 500, 504, timeouts, connection failures, and invalid answers, raise `AIServiceUnavailable` without trying another model.
+3. **Total time limit:** none added. Moving on happens only after fast errors, so the worst case is about one 60-second timeout.
+4. **Recording which model answered:** the log only. It is not added to the response or the preview.
+5. **Models per task:**
+   - Segmentation: `gemini-3.6-flash`, then `gemini-3.5-flash-lite`. Chosen by the 2026-11-23 experiment (see the DEC-021 amendment). The step 3.5 comparison used line numbers rather than the `starts_with` quotes mentioned in part 1's proposed timing.
+   - Domain check: `gemini-3.5-flash-lite`.
+   - Phase 4 tasks: decided when Phase 4 is designed.
+6. **Parts 1 and 2:** approved together and implemented in step 3.5.
 
-**Required approvals:** Explicit `APPROVE:` from the project owner, for both parts or for each part separately. Any differences from research paper Draft v0.7 should be checked at approval time and listed under "Paper Revisions Needed".
+**Paper differences:** listed under "Paper Revisions Needed" (Gemini models; handling of Gemini failures).
+
+---
+
+## 4. Proposed Architectural Changes
 
 ## 5. Unresolved Decisions
 
@@ -653,10 +694,12 @@ Differences between the built application's design and research paper Draft v0.7
 | Extracted-text maximum | 8,000 words | 10,000 words | DEC-018 (Accepted) |
 | PDF page limit | 20 pages | 100 pages | DEC-020 (Accepted) |
 | PDF library | pypdf (given as an example in Operation 4; listed in the tools table) | pymupdf | DEC-001 (Not recorded) |
-| PDF processing pipeline | Extract text, validate, Tier-2 domain check, create module | Adds grounded concept segmentation (labelled sections; content is exact source text) and an analyse → preview/edit → save flow | DEC-004, DEC-021 (Accepted) |
-| Concepts | Not described | `Concept` entity per module; no fixed concepts-per-module cap (safety limit 30) | DEC-021 (Accepted) |
+| PDF processing pipeline | Extract text, validate, Tier-2 domain check, create module | Adds grounded concept segmentation (labelled sections marked by line numbers; content is exact source text) and an analyse → preview/edit → save flow | DEC-004, DEC-021 (Accepted; amended 2026-11-23) |
+| Concepts | Not described | `Concept` entity per module; no fixed concepts-per-module cap (safety limit 30; above it, the smallest neighbouring concepts are merged) | DEC-021 (Accepted; amended 2026-11-23) |
+| Gemini models | "Gemini Flash" | A model setting per task: Flash-Lite for the CS/IT check; `gemini-3.6-flash` with a Flash-Lite backup for segmentation | DEC-023 (Accepted) |
+| Gemini failures | HTTP 429, connection timeout, or network failure routes straight to the local offline engine (circuit breaker) | After 503 or 429, the next model in the task's list is tried first. Timeouts, connection failures, and other errors go straight to the offline fallback | DEC-023 (Accepted) |
 | Active Pool | Spaced-repetition queue of 5 to 10 modules | Up to 15 individually chosen concepts (Phase 5 direction) | DEC-007, DEC-021 (Accepted) |
-| Gemini unavailable during import | Not described for segmentation | Offline draft from bookmarks, page groups, or paragraph groups | DEC-021 (Accepted) |
+| Gemini unavailable during import | Not described for segmentation | Offline draft from meaningful bookmarks (with filtering rules), page groups, or paragraph groups | DEC-021 (Accepted; amended 2026-11-23) |
 | PDF text extraction details | Not described | Repeated headers/footers stripped; code indentation preserved | DEC-022 (Accepted) |
 
 ---
