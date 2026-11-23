@@ -4,8 +4,10 @@ Pages (or, for pasted text, paragraphs) are grouped into chunks of about 200 wor
 and take their titles at the PDF's meaningful bookmarks. The text is cut exactly, as with Gemini.
 """
 
+import logging
 import re
 
+from bybe.ai.exceptions import AIServiceUnavailable
 from bybe.importing.domain_classifier import find_cs_it_terms
 from bybe.importing.segmentation import (
     DraftConcept,
@@ -23,6 +25,8 @@ HEADING_MAX_WORDS = 8
 LINES_TO_SEARCH_FOR_A_HEADING = 3
 KEY_TERMS_PER_CONCEPT = 6
 REAL_WORD = re.compile(r"[^\W\d_]{3}")  # three letters in a row
+
+logger = logging.getLogger(__name__)
 
 
 def clean_bookmark_title(title):
@@ -124,7 +128,7 @@ def offline_draft(pages, bookmarks, max_concepts, target_words):
     """Split pages into rough concepts of exact text, without AI. bookmarks are (title, page)."""
     lines = number_lines(pages)
     if not lines:
-        return Segmentation(concepts=[], skipped=[], rejected_marks=0)
+        return Segmentation(concepts=[], skipped=[], rejected_marks=0, offline_mode=True)
 
     page_count = len(pages)
     marks = meaningful_bookmarks(bookmarks, page_count) if page_count > 1 else {}
@@ -144,4 +148,22 @@ def offline_draft(pages, bookmarks, max_concepts, target_words):
         skipped=[],
         rejected_marks=0,
         suggested_title=first_heading(lines),
+        offline_mode=True,
     )
+
+
+class FallbackSegmenter:
+    """Splits with Gemini when it can, and with the offline draft when Gemini is unavailable."""
+
+    def __init__(self, gemini_segmenter, max_concepts, offline_words):
+        self.gemini_segmenter = gemini_segmenter
+        self.max_concepts = max_concepts
+        self.offline_words = offline_words
+
+    def split(self, pages, bookmarks):
+        """Return a Segmentation; its offline_mode is True when the offline draft was used."""
+        try:
+            return self.gemini_segmenter.split(pages)
+        except AIServiceUnavailable:
+            logger.info("Gemini could not split the material, so the offline draft is used.")
+            return offline_draft(pages, bookmarks, self.max_concepts, self.offline_words)

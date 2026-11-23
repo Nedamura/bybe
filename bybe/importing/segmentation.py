@@ -73,6 +73,7 @@ class Segmentation:
     skipped: list[SkippedPart]
     rejected_marks: int  # marks that could not be placed; their text joins the previous section
     suggested_title: str = ""  # a short title for the whole module, when one is known
+    offline_mode: bool = False  # True when made without Gemini (the offline draft)
 
 
 def join_pages(pages):

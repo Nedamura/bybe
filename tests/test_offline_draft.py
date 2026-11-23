@@ -62,6 +62,7 @@ def test_concepts_are_exact_text_and_nothing_is_left_out():
     assert all(concept.content in text for concept in result.concepts)
     assert "\n\n".join(concept.content for concept in result.concepts) == text
     assert result.skipped == []
+    assert result.offline_mode is True
 
 
 def test_a_chunk_breaks_and_takes_its_title_at_a_bookmark_once_half_full():

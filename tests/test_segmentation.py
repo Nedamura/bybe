@@ -53,6 +53,7 @@ def test_concepts_are_exact_text_cut_at_the_marked_lines():
     assert second.title == "Foreign keys"
     assert second.content.startswith("A foreign key points to a primary key\nin another table.")
     assert all(concept.content in join_pages(PAGES) for concept in result.concepts)
+    assert result.offline_mode is False
 
 
 def test_a_revisited_topic_is_grouped_with_its_earlier_section():
