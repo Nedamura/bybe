@@ -2,7 +2,8 @@ from flask import Blueprint, current_app, request
 from sqlalchemy import func
 
 from bybe.extensions import db
-from bybe.importing.exceptions import StudyMaterialError
+from bybe.importing.exceptions import StudyMaterialError, UngroundedConceptException
+from bybe.importing.grounding import check_grounding
 from bybe.importing.module_importer import StudyMaterial
 from bybe.importing.pdf_extractor import PdfExtractor
 from bybe.importing.text_validator import validate_word_count
@@ -31,6 +32,10 @@ def create_module():
     if not isinstance(content, str) or not content.strip():
         errors["content"] = "Content is required."
 
+    concepts, concepts_error = read_concepts(data.get("concepts"), content)
+    if concepts_error:
+        errors["concepts"] = concepts_error
+
     if errors:
         return {"errors": errors}, 400
 
@@ -39,10 +44,64 @@ def create_module():
         description=description,
         content=content,
     )
+    for position, concept in enumerate(concepts, start=1):
+        module.concepts.append(Concept(position=position, **concept))
     db.session.add(module)
-    db.session.commit()
+    db.session.commit()  # one transaction: the module and all its concepts, or nothing
 
     return module.to_dict(include_concepts=True), 201
+
+
+def read_concepts(raw_concepts, module_content):
+    """Return (concepts, error message) for the optional concepts in a save request (DEC-021).
+
+    Concepts are checked for shape, then by the grounding guard against the module content.
+    """
+    if raw_concepts is None:
+        return [], None
+
+    problem = concept_shape_problem(raw_concepts)
+    if problem:
+        return [], problem
+
+    concepts = [
+        {
+            "title": raw["title"].strip(),
+            "content": raw["content"],
+            "key_terms": [term.strip() for term in raw.get("key_terms", [])],
+        }
+        for raw in raw_concepts
+    ]
+    if isinstance(module_content, str):
+        try:
+            check_grounding(module_content, concepts)
+        except UngroundedConceptException as error:
+            return [], error.message
+    return concepts, None
+
+
+def concept_shape_problem(raw_concepts):
+    """Describe what is wrong with the shape of the concepts list, or return None."""
+    limit = current_app.config["MAX_CONCEPTS_PER_MODULE"]
+    if not isinstance(raw_concepts, list):
+        return "Concepts must be a list."
+    if len(raw_concepts) > limit:
+        return f"A module can have at most {limit} concepts."
+
+    for position, raw in enumerate(raw_concepts, start=1):
+        if not isinstance(raw, dict):
+            return f"Concept {position} must be an object."
+        title = raw.get("title")
+        if not isinstance(title, str) or not title.strip():
+            return f"Concept {position} needs a title."
+        if len(title.strip()) > TITLE_MAX_LENGTH:
+            return f"Concept {position}'s title must be {TITLE_MAX_LENGTH} characters or fewer."
+        if not isinstance(raw.get("content"), str):
+            return f"Concept {position} needs content."
+        key_terms = raw.get("key_terms", [])
+        if not isinstance(key_terms, list) or not all(isinstance(term, str) for term in key_terms):
+            return f"Concept {position}'s key terms must be a list of text."
+    return None
 
 
 @bp.get("/<int:module_id>")

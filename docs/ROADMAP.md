@@ -3,7 +3,7 @@
 **Project:** Bybe  
 **Reference material:** Bybe Research Paper, Draft v0.7 (not binding; see DEC-019)  
 **Development approach:** Incremental, test-driven where practical  
-**Current phase:** Phase 3 — Domain Validation and Module Persistence (in progress; steps 3.0–3.2 completed 2026-11-22, steps 3.3–3.6 completed 2026-11-23)
+**Current phase:** Phase 3 — Domain Validation and Module Persistence completed 2026-11-23 (steps 3.0–3.2 on 2026-11-22, steps 3.3–3.7 on 2026-11-23); next is Phase 4 — First Learning Experience: Feynman Essay
 
 ## 1. Purpose
 
@@ -146,11 +146,11 @@ Design: DEC-021 (domain check, grounded concepts, analyse-then-save) and DEC-022
   - [x] 3.5d Offline draft (DEC-021 second amendment): about 200-word page groups (paragraph groups for pasted text) that break and take titles at meaningful bookmarks, otherwise heading-like titles or "Pages X-Y"; the extractor also returns the PDF's bookmarks.
   - [x] 3.5e Fallback segmenter: Gemini first, offline draft when unavailable, `offline_mode` flag.
 - [x] 3.6 Provide `POST /api/modules/analyze` through `ModuleImporter` (preview only; nothing saved).
-- [ ] 3.7 Save modules with concepts in one transaction, with the server-side grounding guard (per-passage, DEC-021 third amendment). Planned in three smaller steps:
+- [x] 3.7 Save modules with concepts in one transaction, with the server-side grounding guard (per-passage, DEC-021 third amendment). Planned in three smaller steps:
   - [x] 3.7a Keep passages in source order: track section start positions in memory during splitting, so grouped and merged concepts join their passages in source order.
   - [x] 3.7b Grounding guard: split concept content at blank lines; every passage and key term must appear in the module content (normalised).
-  - [ ] 3.7c `POST /api/modules` accepts `concepts`, runs the guard, and saves the module and its concepts in one transaction.
-- [ ] Test API failures, invalid AI responses, and fallbacks using fake Gemini clients.
+  - [x] 3.7c `POST /api/modules` accepts `concepts`, runs the guard, and saves the module and its concepts in one transaction.
+- [x] Test API failures, invalid AI responses, and fallbacks using fake Gemini clients.
 
 ### Completion Criteria
 
@@ -159,7 +159,7 @@ Design: DEC-021 (domain check, grounded concepts, analyse-then-save) and DEC-022
 - The domain check and segmentation fallbacks work when Gemini is unavailable.
 - Tests pass without calling the real Gemini API.
 
-**Status:** In Progress
+**Status:** Completed — verified 2026-11-23.
 
 **Progress:**
 
@@ -335,6 +335,37 @@ Design: DEC-021 (domain check, grounded concepts, analyse-then-save) and DEC-022
     - With the project's code and no Gemini requests, the guard accepted all 35 of Bybe's own splits: the 10 saved line-number answers at concept limits of 30, 5, and 3, and the offline drafts of the five real documents, including all key terms. It rejected all 35 copies with one invented sentence added.
   - **Not yet used:** it is called when saving in step 3.7c.
   - **Uncommitted** at verification time.
+- 2026-11-23 — Step 3.7c implemented by Claude Code at the project owner's request (`IMPLEMENT: 3.7c`), per DEC-021 (third amendment). This completes step 3.7 and Phase 3.
+  - **Change in `POST /api/modules`.** It accepts an optional `concepts` list:
+    - `concept_shape_problem()` enforces a list of at most `MAX_CONCEPTS_PER_MODULE`, where each item is an object with a title (non-empty, at most 200 characters), text content, and key terms as a list of text.
+    - `read_concepts()` trims titles and key terms and runs `check_grounding` against the module content.
+    - Any problem returns 400 `{"errors": {"concepts": "<message naming the concept>"}}` and saves nothing.
+    - Otherwise the module and its concepts (positions 1..n in request order) are written in a single commit.
+    - Without `concepts`, behaviour is unchanged.
+  - **Verified.**
+    - `pytest` passes: 173 tests, 5 deselected, including 14 save tests:
+      - saving in order (including a grouped concept) and reading back identically
+      - trimming of titles and key terms
+      - saving without concepts
+      - invented text and wrong key terms rejected with nothing saved
+      - seven shape rules
+      - the full analyse-then-save round trip
+      - a MySQL save
+    - `pytest -m mysql` passes 4 tests on `bybe_test`.
+    - `flask db current` shows `f0276b1ccf34 (head)`, and `flask db check` reports no pending changes; no migration was needed.
+    - `flask routes` lists the five module routes, `pip check` is clean, and Ruff reports the files formatted.
+    - **Live, before handover:** with the project's code and real Gemini, saved to an in-memory database, the database lecture PDF was analysed into 13 concepts (50 key terms) and the relational lecture PDF into 12 concepts (43 key terms). Both saved with 201 and all concepts stored. During the run, Flash-Lite returned 503 and the backup list moved on to `gemini-3.6-flash`, which answered.
+    - **Live on the development server, run by the project owner:**
+      - `flask run` on port 5001; the database lecture PDF was posted to `/api/modules/analyze` with `curl.exe` (real Gemini, `offline_mode` false), and the preview was saved with `POST /api/modules`.
+      - The project owner confirmed the rows in MySQL with a SELECT query.
+      - Claude Code then read `bybe_dev` without changes: module 2, "Fundamentals of Database Systems", has 14 concepts in positions 1..14, and every passage is exact text of the module content.
+  - **Uncommitted** at verification time.
+- 2026-11-23 — **Phase 3 completed.** All four completion criteria were verified:
+  - **Analysed and saved:** accepted material is analysed into concepts of exact source text and saved as a `StudyModule` with its concepts. Shown by the tests and by the live development-server run above.
+  - **Off-topic rejected:** off-topic material returns `OFF_TOPIC` from `/analyze`, before any splitting, and `/analyze` never saves.
+  - **Fallbacks work:** when Gemini is unavailable, the keyword check and the offline draft take over. Shown by the tests, which run without a key, and by live runs in steps 3.5c and 3.6, including an offline draft after 503 and 504 responses.
+  - **No real Gemini in tests:** the suite never calls the real API (`TestingConfig` has no key; live tests are marked `gemini` or `gemini_segment` and left out by default).
+  - The remaining task, "Test API failures, invalid AI responses, and fallbacks using fake Gemini clients", is covered by the client, domain-classifier, segmenter, fallback, importer, and endpoint tests.
 
 ---
 
@@ -518,8 +549,8 @@ Coding agents must not mark tasks completed based solely on intended behavior.
 
 ## 4. Immediate Next Milestone
 
-**Current priority:** Phase 3 — Domain Validation and Module Persistence, per DEC-021 and DEC-022. Steps 3.0 (extractor improvements), 3.1 (offline keyword domain check), 3.2 (Gemini client), 3.3 (Gemini domain classifier, fallback, and `OFF_TOPIC` rejection), and 3.4 (`Concept` model, migration, and concepts in module retrieval) are complete; step 3.5 (grounded concept segmentation with the offline-draft fallback, sub-steps 3.5a–3.5e) is complete, and step 3.6 (`POST /api/modules/analyze` through `ModuleImporter`, preview only) is complete; step 3.7 (saving a module with its concepts in one transaction, with the server-side grounding guard) is in progress: 3.7a (passages kept in source order) and 3.7b (the per-passage grounding guard) are complete, and next is 3.7c (`POST /api/modules` saving the module and its concepts in one transaction, with the guard). On 2026-11-23, after a real-Gemini experiment, the project owner amended DEC-021 (line numbers instead of quotes, merging above 30 concepts, bookmark rules, 60-second timeout) and accepted DEC-023 (per-task Gemini models with a backup model list). Both are built in step 3.5.
+**Current priority:** Phase 4 — First Learning Experience: Feynman Essay. Phase 3 (Domain Validation and Module Persistence) was completed on 2026-11-23: PDF or pasted material is checked for CS/IT, split into concepts of exact source text (Gemini with a backup model list and an answer cache, or the offline draft), previewed through `POST /api/modules/analyze`, and saved with its concepts behind the per-passage grounding guard (DEC-021 with three amendments, DEC-022, DEC-023, DEC-024). Phase 4 starts with `PROPOSE: Phase 4`. DEC-005 (submission validation) and DEC-006 (AI evaluation and fallback) are from the research paper and their decision status is "Not recorded", so they need the project owner's decision before implementation.
 
-Phases 0, 1, and 2 are complete. Phase 2 delivered local PDF and pasted-text extraction with validation and a preview endpoint (DEC-018, DEC-020). Phase 1 delivered the application structure (DEC-012), environment-based configuration (DEC-013), MySQL connection (DEC-014), migrations (DEC-015), test-database strategy (DEC-016), and the `StudyModule` model with its create/retrieve/list API (DEC-017).
+Phases 0, 1, 2, and 3 are complete. Phase 3 delivered the CS/IT domain check, grounded concept segmentation with its fallbacks, the `Concept` table, the analyse endpoint, and saving with concepts (DEC-021 to DEC-024). Phase 2 delivered local PDF and pasted-text extraction with validation and a preview endpoint (DEC-018, DEC-020). Phase 1 delivered the application structure (DEC-012), environment-based configuration (DEC-013), MySQL connection (DEC-014), migrations (DEC-015), test-database strategy (DEC-016), and the `StudyModule` model with its create/retrieve/list API (DEC-017).
 
 Do not begin complex AI functionality before the backend foundation has been tested.
