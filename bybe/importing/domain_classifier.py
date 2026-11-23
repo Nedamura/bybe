@@ -1,17 +1,38 @@
+import logging
 import re
+from abc import ABC, abstractmethod
 from collections import Counter
 from dataclasses import dataclass
 
+from bybe.ai.exceptions import AIServiceUnavailable
 from bybe.importing.cs_it_terms import CS_IT_TERMS
+from bybe.importing.exceptions import OffTopicMaterialException
 from bybe.importing.text_validator import count_words
+
+
+logger = logging.getLogger(__name__)
+
+OFF_TOPIC_MESSAGE = (
+    "This doesn't look like computer science or IT material. "
+    "Bybe works with CS and IT topics, so please try a different file or text."
+)
 
 
 @dataclass
 class DomainResult:
-    """Whether study material belongs to CS/IT, and why."""
+    """Whether study material belongs to CS/IT, why, and which check decided."""
 
     is_cs_it: bool
     reason: str
+    checked_by: str  # "gemini" or "keyword"
+
+
+class DomainClassifier(ABC):
+    """The shape every domain classifier shares: classify(text) returns a DomainResult."""
+
+    @abstractmethod
+    def classify(self, text):
+        """Return a DomainResult for the text."""
 
 
 def build_term_pattern(terms):
@@ -34,7 +55,7 @@ def find_cs_it_terms(text):
     return Counter(TERM_PATTERN.findall(normalize_for_matching(text)))
 
 
-class KeywordDomainClassifier:
+class KeywordDomainClassifier(DomainClassifier):
     """Decides whether text is CS/IT by counting dictionary terms. Works offline."""
 
     def __init__(self, min_distinct_terms, min_term_share):
@@ -55,4 +76,29 @@ class KeywordDomainClassifier:
             f"CS/IT terms found: {distinct_terms} different, "
             f"making up {term_share:.1%} of the words."
         )
-        return DomainResult(is_cs_it=is_cs_it, reason=reason)
+        return DomainResult(is_cs_it=is_cs_it, reason=reason, checked_by="keyword")
+
+
+class FallbackDomainClassifier(DomainClassifier):
+    """Asks the main classifier (Gemini) first, and the backup (keywords) if Gemini is unavailable."""
+
+    def __init__(self, main, backup):
+        self.main = main
+        self.backup = backup
+
+    def classify(self, text):
+        """Return the main classifier's result, or the backup's when the main one can't answer."""
+        try:
+            return self.main.classify(text)
+        except AIServiceUnavailable:
+            logger.info("Gemini is unavailable for the domain check, so the keyword check is used.")
+            return self.backup.classify(text)
+
+
+def check_domain(classifier, text):
+    """Return the DomainResult, or raise OffTopicMaterialException if the text is not CS/IT."""
+    result = classifier.classify(text)
+    if not result.is_cs_it:
+        logger.info("Material rejected as off-topic (%s): %s", result.checked_by, result.reason)
+        raise OffTopicMaterialException("OFF_TOPIC", OFF_TOPIC_MESSAGE)
+    return result

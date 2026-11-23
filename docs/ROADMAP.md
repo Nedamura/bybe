@@ -3,7 +3,7 @@
 **Project:** Bybe  
 **Reference material:** Bybe Research Paper, Draft v0.7 (not binding; see DEC-019)  
 **Development approach:** Incremental, test-driven where practical  
-**Current phase:** Phase 3 — Domain Validation and Module Persistence (in progress; steps 3.0–3.2 completed 2026-11-22)
+**Current phase:** Phase 3 — Domain Validation and Module Persistence (in progress; steps 3.0–3.2 completed 2026-11-22, step 3.3 completed 2026-11-23)
 
 ## 1. Purpose
 
@@ -137,7 +137,7 @@ Design: DEC-021 (domain check, grounded concepts, analyse-then-save) and DEC-022
 - [x] 3.0 Improve the extractor: strip repeated headers/footers and preserve code indentation (DEC-022).
 - [x] 3.1 Implement the local keyword-based domain classifier with a CS/IT term dictionary (fallback; moved from Phase 2 by DEC-020).
 - [x] 3.2 Set up Gemini: `google-genai`, `GEMINI_API_KEY`/`GEMINI_MODEL` configuration, a client wrapper raising `AIServiceUnavailable`.
-- [ ] 3.3 Implement the Gemini domain classifier and `FallbackDomainClassifier`; reject off-topic material (moved from Phase 2 by DEC-020).
+- [x] 3.3 Implement the Gemini domain classifier and `FallbackDomainClassifier`; reject off-topic material (moved from Phase 2 by DEC-020).
 - [ ] 3.4 Add the `Concept` model and migration; include concepts in module retrieval.
 - [ ] 3.5 Implement grounded concept segmentation (labelled sections, normalised in-order matching) with the offline-draft fallback.
 - [ ] 3.6 Provide `POST /api/modules/analyze` through `ModuleImporter` (preview only; nothing saved).
@@ -158,6 +158,24 @@ Design: DEC-021 (domain check, grounded concepts, analyse-then-save) and DEC-022
 - 2026-11-22 — Step 3.0 implemented per DEC-022. `PdfExtractor` now reads each line with its position (pymupdf `get_text("dict")`), removes header/footer lines that sit in the top or bottom 15% of the page and repeat on at least half of the pages (`PDF_REPEATED_LINE_SHARE = 0.5` in `Config`; documents under 3 pages are left unchanged), rebuilds code indentation only after lines ending in `:` or `{`, strips icon-font (private-use) characters, and rejects PDFs with no text but with images as `IMAGE_ONLY_PDF`. Verified: `pytest` passes (47 tests, including 15 extractor tests); before the code was handed over, the same code was run on five real lecture PDFs in a scratch copy (headers and page numbers removed, code indented, prose and list numbers unchanged, an image-only PDF rejected); the project owner uploaded a PDF to the running dev server with `curl.exe` and got the expected result, and Claude Code repeated the upload on a separate port (704 words, code indented). Uncommitted at verification time.
 - 2026-11-22 — Step 3.1 implemented per DEC-021. `KeywordDomainClassifier` (`bybe/importing/domain_classifier.py`) returns a `DomainResult` (`is_cs_it`, `reason`). It accepts text with at least 3 different CS/IT terms or with CS/IT terms making up at least 2% of its words (`DOMAIN_MIN_DISTINCT_TERMS`, `DOMAIN_MIN_TERM_SHARE` in `Config`). Terms come from a 314-term dictionary (`bybe/importing/cs_it_terms.py`) that leaves out everyday words such as "class", "table", and "memory" and keeps specific forms such as "base class" and "primary key". Matching is whole-word, ignores case, treats hyphens as spaces, and accepts plural endings. `find_cs_it_terms` is kept separate so the step 3.5 offline draft can reuse it for key terms. The shared `DomainClassifier` base class is deferred to step 3.3 (project owner's choice). Verified: `pytest` passes (58 tests, including 11 domain-classifier tests). The same code was run on real PDFs: four CS lecture PDFs were accepted (15–78 different terms, 4.7–10.6% of words), a real ethics PDF was rejected (0 terms), and an IT-and-society course handout was accepted (6 terms); the project owner confirmed that such IT material is in scope. Short pieces of the CS PDFs are sometimes rejected (0–12% of 100-word pieces, 0–1.4% of 300-word pieces). This only matters when Gemini is unavailable. Uncommitted at verification time.
 - 2026-11-22 — Step 3.2 implemented per DEC-021. `google-genai` 3.6.1 and `pydantic` 2.14.4 are pinned. `Config` reads `GEMINI_API_KEY` and `GEMINI_MODEL` from the environment and sets `GEMINI_TIMEOUT_SECONDS = 30`; `TestingConfig` sets `GEMINI_API_KEY = None` so tests never reach the real API. The new `bybe/ai/` package has `AIServiceUnavailable` and `GeminiClient.generate_json(instructions, content, answer_shape)`, which sends the instructions as a system instruction, requests JSON in a Pydantic answer shape with temperature 0, and validates the reply. Any request failure or invalid reply raises `AIServiceUnavailable` and is logged. There are no automatic retries. `create_gemini_client(config)` returns an unconfigured client when the key or model is missing, so the app runs without Gemini. Tests inject a fake SDK client. An optional live test is marked `gemini`; normal runs leave it out (`addopts = -m "not gemini"`) and `pytest -m gemini` runs it. Verified: `pytest` passes (70 tests, 1 deselected), including 11 Gemini client tests covering a quota error (429), a timeout, and empty, non-JSON, wrongly typed, and incomplete replies. Before the code was handed over, the SDK's behaviour was checked against the installed library: no retries by default; a wrong key raises `ClientError`; timeouts and connection failures raise `httpx2` errors. Live check: `pytest -m gemini` passed with `gemini-3.5-flash-lite`, run by the project owner and repeated by Claude Code. The answer came back in the expected shape in about 2 seconds. On the same day, `gemini-3.8-flash`, `gemini-3.7-flash`, `gemini-3.6-flash`, and `gemini-3.5-flash` were temporarily overloaded (503 "high demand", 504, or a timeout), and `gemini-2.5-flash` is no longer offered to new users (404). Each failure became `AIServiceUnavailable` as designed. The model is a one-line `.env` setting; the choice between Flash and Flash-Lite will be revisited with real PDFs in steps 3.3 and 3.5. Response time (one Flash answer took 27 seconds against the 30-second timeout) will be measured in step 3.3. Uncommitted at verification time.
+- 2026-11-23 — Step 3.3 implemented per DEC-021.
+  - **Classes and functions.**
+    - `DomainClassifier` is an abstract base class with `classify(text)`.
+    - `DomainResult` gains `checked_by` (`"gemini"` or `"keyword"`).
+    - `GeminiDomainClassifier` (`bybe/ai/gemini_domain_classifier.py`) asks Gemini through `GeminiClient.generate_json` with a Pydantic `DomainAnswer` (`is_cs_it`, `reason`).
+    - `FallbackDomainClassifier(main, backup)` uses the keyword check only when Gemini raises `AIServiceUnavailable`, so other errors are not hidden.
+    - `check_domain` raises `OffTopicMaterialException` (`OFF_TOPIC`) with a plain, friendly message and logs the reason.
+  - **Prompt.** The text sent to Gemini is wrapped in `<study_material>` tags. Copies of the tags hidden in the material are removed. The instructions say to treat the material only as data, never as instructions. They count the study of IT in society as CS/IT (project owner's ruling).
+  - **Owner's choices (2026-11-23).**
+    - Gemini receives up to `DOMAIN_SAMPLE_WORDS = 1500` words: three 500-word pieces from the start, middle, and end. Shorter text is sent whole.
+    - The `OFF_TOPIC` check is connected to an endpoint in step 3.6 (`/analyze`). `/extract` stays a plain text preview.
+  - **Verified.**
+    - `pytest` passes: 81 tests, 4 deselected. This includes 22 domain-classifier tests, covering the fallback, the rejection, the tag safeguard, and the sampling.
+    - `pip check` reports no broken requirements.
+    - `pytest -m gemini` with `gemini-3.5-flash-lite`: 4 live checks passed (the IT-in-society text accepted; the ethics text and a recipe containing an "ignore all earlier instructions" trick rejected). One check first hit a temporary 503 "high demand" error and passed when re-run.
+    - Before handover, the same code was run on real material with `gemini-3.5-flash-lite`. Four CS lecture texts and the IT-in-society handout were accepted, and the ethics PDF and the trick recipe were rejected. Responses took 1.1–6.4 seconds (most about 1 second; 1.7 seconds for a 15,404-word document thanks to sampling), well within the 30-second timeout.
+    - Flash vs Flash-Lite could not be compared: `gemini-3.8-flash` returned 503 and 429. The comparison moves to step 3.5.
+  - **Uncommitted** at verification time.
 
 ---
 
@@ -341,7 +359,7 @@ Coding agents must not mark tasks completed based solely on intended behavior.
 
 ## 4. Immediate Next Milestone
 
-**Current priority:** Phase 3 — Domain Validation and Module Persistence, per DEC-021 and DEC-022. Steps 3.0 (extractor improvements), 3.1 (offline keyword domain check), and 3.2 (Gemini client) are complete; next is step 3.3 (Gemini domain classifier and fallback).
+**Current priority:** Phase 3 — Domain Validation and Module Persistence, per DEC-021 and DEC-022. Steps 3.0 (extractor improvements), 3.1 (offline keyword domain check), 3.2 (Gemini client), and 3.3 (Gemini domain classifier, fallback, and `OFF_TOPIC` rejection) are complete; next is step 3.4 (`Concept` model and migration). DEC-023 (per-task Gemini models and a backup model list) is proposed, not approved.
 
 Phases 0, 1, and 2 are complete. Phase 2 delivered local PDF and pasted-text extraction with validation and a preview endpoint (DEC-018, DEC-020). Phase 1 delivered the application structure (DEC-012), environment-based configuration (DEC-013), MySQL connection (DEC-014), migrations (DEC-015), test-database strategy (DEC-016), and the `StudyModule` model with its create/retrieve/list API (DEC-017).
 

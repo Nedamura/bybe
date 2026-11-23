@@ -18,6 +18,7 @@ class Config:
     # Offline CS/IT check (DEC-021): accept if either threshold is met
     DOMAIN_MIN_DISTINCT_TERMS = 3  # different CS/IT terms found
     DOMAIN_MIN_TERM_SHARE = 0.02  # CS/IT terms as a share of all words (2%)
+    DOMAIN_SAMPLE_WORDS = 1500  # words sent to Gemini for the CS/IT check: start, middle, end
 
     # Gemini (DEC-021). Without a key or model, Gemini counts as unavailable and fallbacks run.
     GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")

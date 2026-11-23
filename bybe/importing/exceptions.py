@@ -1,7 +1,6 @@
 class StudyMaterialError(Exception):
     """Base class for problems with uploaded or pasted study material."""
 
-
     def __init__(self, error_code, message):
         super().__init__(message)
         self.error_code = error_code
@@ -12,7 +11,9 @@ class InvalidFileException(StudyMaterialError):
     """The file can't be used: not a PDF, too big, encrypted, corrupted, or too many pages."""
 
 
-
 class UnreadableDocumentException(StudyMaterialError):
     """The text can't be used: too few or too many words."""
-    
+
+
+class OffTopicMaterialException(StudyMaterialError):
+    """The material is not about computer science or IT."""

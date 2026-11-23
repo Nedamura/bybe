@@ -447,7 +447,7 @@ Rive remains under consideration and is not an approved replacement.
 
 **Approval source:** Project owner, explicit `APPROVE: DEC-021 and DEC-022`, 2026-11-22, following `PROPOSE: Phase 3` and a decision-by-decision discussion the same day. The project owner chose grounded concepts with labelled sections, no fixed concepts-per-module cap with a concept-level Active Pool, the offline draft, and the analyse-then-save flow, and accepted the recommendations on Gemini setup, the domain check, testing, the edit rules, rejecting off-topic material, and the save-bypass limitation.
 
-**Implementation status:** In Progress (steps 3.1, the offline keyword domain check, and 3.2, the Gemini client, verified 2026-11-22)
+**Implementation status:** In Progress (steps 3.1, the offline keyword domain check, and 3.2, the Gemini client, verified 2026-11-22; step 3.3, the Gemini domain classifier with keyword fallback and `OFF_TOPIC` rejection, verified 2026-11-23)
 
 **Context:** Phase 3 turns extracted text (DEC-020) into a CS/IT-approved module split into concepts. The project owner requires that concepts stay strictly faithful to the student's material: Bybe uses the Feynman technique, so the student, not the AI, does the simplifying. A local experiment on 2026-11-22 (a 19-page, 776-word lecture deck, with Claude standing in for Gemini) confirmed the grounded design: naive quote matching found 0 of 20 section starts, normalised in-order matching found 19 of 20 with the one planted fake rejected, revisited topics were grouped, and the recap and references were skipped.
 
@@ -501,6 +501,15 @@ Rive remains under consideration and is not an approved replacement.
 - The roadmap's Phase 3 tasks are replaced with steps 3.0–3.7, including the `Concept` table and segmentation.
 - A Gemini API key is needed from step 3.2. Solo development is expected to fit the free tier; many concurrent users (Phase 9 usability testing) may need billing or credits.
 - Research-paper differences are listed under "Paper Revisions Needed".
+
+**Implementation notes (domain check, steps 3.1 and 3.3):**
+
+- **Scope of CS/IT** (project owner's ruling in chat, 2026-11-22): material about information technology in society counts as CS/IT. The example was an IT-and-society course handout ("Living in the IT Era"). The Gemini instructions say so, and a live test covers it. Material that only mentions computers in passing does not count.
+- **Gemini sample** (project owner's choice in chat, 2026-11-23): Gemini receives up to 1,500 words (`DOMAIN_SAMPLE_WORDS`), taken as three 500-word pieces from the start, middle, and end. Shorter text is sent whole.
+- **Prompt-injection safeguard:** the sample is placed between `<study_material>` tags, any copies of those tags inside the material are removed, and the instructions say the material is never instructions.
+- **Where the rejection happens** (project owner's choice in chat, 2026-11-23): step 3.3 provides `check_domain`, which raises `OffTopicMaterialException` with code `OFF_TOPIC`. It is connected to `POST /api/modules/analyze` in step 3.6. `POST /api/modules/extract` stays a plain text preview.
+- **Messages and logging:** the user sees a plain, friendly message. Gemini's or the keyword check's reason is logged, not shown.
+- **Addition:** `DomainResult` records which check decided (`checked_by`: `"gemini"` or `"keyword"`), for logging, tests, and the preview's `domain` field.
 
 ### DEC-022 — PDF Extractor Improvements: Headers, Footers, and Code Indentation
 **Classification:** Working decision
