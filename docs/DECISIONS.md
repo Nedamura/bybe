@@ -132,6 +132,8 @@ Google Gemini performs semantic evaluation and generates feedback.
 
 When the AI service is unavailable, Bybe uses a local heuristic evaluator.
 
+**Proposed change (DEC-026, Proposed 2026-11-25):** keep Gemini with a local fallback, but replace per-submission scoring with Lino listening after each lesson and grading Lino's seatwork at the end of each session. Not accepted.
+
 ### DEC-007 — Active Pool
 **Classification:** From research paper
 
@@ -143,7 +145,7 @@ A module must be successfully taught at least once before entering the Active Po
 
 **Direction update (DEC-021, Accepted 2026-11-22):** the Active Pool is the spaced-repetition review list and holds up to 15 **individually chosen concepts** rather than whole modules. A student may take a first lesson on any concept at any time; a concept must be taught once before it can enter the pool; students swap concepts in and out. Details are finalized in Phase 5.
 
-**Proposed change (DEC-025, Proposed 2026-11-23):** a module-based Active Pool, with a session builder introducing new concepts in module order instead of a manual first-teach step. Not accepted; the direction above stands until it is.
+**Proposed change (DEC-025, Proposed 2026-11-23):** a module-based Active Pool, with a session builder introducing new concepts in module order instead of a manual first-teach step, and choosing a varied, suitable lesson type for each lesson. Not accepted; the direction above stands until it is.
 
 ### DEC-008 — Non-Punitive Progression
 **Classification:** From research paper
@@ -769,9 +771,9 @@ Rive remains under consideration and is not an approved replacement.
 
 **Decision status:** Proposed
 
-**Proposal source:** Project owner, in a discussion on 2026-11-23 after `PROPOSE: Phase 4`; recorded by `RECORD PROPOSAL: module-based Active Pool and session builder` the same day.
+**Proposal source:** Project owner, in a discussion on 2026-11-23 after `PROPOSE: Phase 4`; recorded by `RECORD PROPOSAL: module-based Active Pool and session builder` the same day. Lesson-type selection (item 6) added by the project owner on 2026-11-24 and recorded by `RECORD PROPOSAL: add lesson-type selection to DEC-025`.
 
-**Implementation status:** Not Started (Phase 5)
+**Implementation status:** Not Started (Phase 5; lesson-type selection in Phase 6)
 
 **Context:**
 
@@ -781,6 +783,7 @@ Rive remains under consideration and is not an approved replacement.
 - DEC-021 has no fixed concepts-per-module cap (safety limit 30), so a single module may not fit a 15-concept pool. This was one reason for choosing a concept-level pool.
 - Concepts are saved in source order (`Concept.position`), so a module already has a natural teaching order.
 - The roadmap has no task that builds a session (a set of lessons chosen for the student, in the style of Duolingo). Phase 5 builds the Active Pool and spaced repetition; Phase 6 adds the other modes; Phase 7 builds session screens.
+- `PROJECT_CONTEXT.md` §7 item 6 says to "vary the lesson type while maintaining consistency on what is currently being taught", but nothing decides **who or what chooses** the lesson type (DEC-002's five modes) for each lesson.
 
 **Proposal:**
 
@@ -797,8 +800,22 @@ Rive remains under consideration and is not an approved replacement.
    - It mixes **reviews that are due** with **new concepts**.
    - New concepts are always offered, but limited so that the student (and Lino) are not flooded with new topics, and reviews of concepts Lino has already been taught keep their place.
 5. **Manual teaching stays open.** A student can open their library and teach any concept, whether or not its module is in the pool. A concept taught this way counts as taught: if its module is later added to the pool, the concept goes straight into review.
+6. **The session builder chooses the lesson type** (Feynman Essay, Socratic Back-and-Forth, Lino's Mind Trace, Analogy Craft, Jargon Flashcards; DEC-002) for each lesson:
+   - The choice is **varied with some randomness**, so sessions do not repeat the same type over and over.
+   - It is also **appropriate to the lesson**: only types that suit the concept and the situation are candidates. Example rules (not decided):
 
-Example: a student imports an OOP module, confirms the preview, and adds the module to the Active Pool. A session starts with the module's first concepts ("What is OOP?", …), each labelled new. Those concepts then enter spaced repetition. Later sessions mix due reviews with the next new concepts.
+     | Situation | Suitable lesson types |
+     |---|---|
+     | A new concept (first lesson) | Feynman Essay or Socratic Back-and-Forth: a full explanation first |
+     | A review | Quicker recall types, such as Jargon Flashcards or Analogy Craft, as well as the full types |
+     | A concept with several key terms | Jargon Flashcards |
+     | A process, algorithm, or sequence of steps | Lino's Mind Trace |
+
+   - Among the suitable types, one is picked at random, avoiding the type used just before.
+   - Until Phase 6 adds the other modes, the only type is the Feynman Essay.
+   - **Proposed refinement (DEC-026, 2026-11-25):** the lesson type follows from **Lino's needs** (what he did not understand, got wrong, or is forgetting), recorded from earlier lessons. The rules above then apply only when Lino has no specific need, and randomness only breaks ties and varies wording.
+
+Example: a student imports an OOP module, confirms the preview, and adds the module to the Active Pool. A session starts with the module's first concepts ("What is OOP?", …), each labelled new and taught with a full-explanation lesson type. Those concepts then enter spaced repetition. Later sessions mix due reviews, in varied lesson types, with the next new concepts.
 
 **Rationale:**
 
@@ -807,18 +824,25 @@ Example: a student imports an OOP module, confirms the preview, and adds the mod
 - Pausing a whole module is a single, clear action.
 - Concepts enter review gradually as they are taught, not all at once, so large modules (up to 30 concepts) fit without a concept cap. The daily workload is controlled by the session builder's limit on new concepts and by reviews due, not by pool size.
 - Closer to the research paper's module queue and to `PROJECT_CONTEXT.md`.
+- Choosing the lesson type automatically keeps sessions varied without the student having to decide, and matching types to the situation (full explanations for new concepts, quicker recall for reviews) fits how each mode teaches. It carries out `PROJECT_CONTEXT.md` §7 item 6.
 
 **Alternatives considered:**
 
 - **Keep DEC-021's direction** (up to 15 individually chosen concepts, each taught once before entering the pool). Finer control over exactly what is reviewed, but more bookkeeping for the student, and no natural order for first lessons.
 - **Module pool with a concept cap** (`PROJECT_CONTEXT.md`'s "7/15"). A module with more than 15 concepts would not fit.
 - **No session builder** (students pick each lesson themselves). Simpler to build, but students must decide what is due and what is new on their own.
+- **Lesson type chosen by the student** for each lesson. Gives control, but adds a decision to every lesson, and students may stick to one type.
+- **Purely random lesson type.** Simplest, but could give a new concept a quick-recall type before it has ever been explained, or a flowchart lesson for a concept with no steps.
+- **A fixed rotation of lesson types** (Feynman, then Socratic, then …). Predictable, but ignores whether a type suits the concept.
 
 **Consequences:**
 
 - **When accepted, this amends DEC-021** (the Phase 5 Active Pool direction) and **replaces DEC-007's first-teach rule** with the session builder introducing new concepts. `PROJECT_CONTEXT.md` and the Phase 5 roadmap tasks need updating to match.
 - The session builder becomes part of Phase 5 rather than a later addition. Until Phase 6 adds the other modes, every lesson in a session is a Feynman Essay.
 - Phase 4 is unaffected: it still builds one lesson on one concept and saves the attempt. The saved attempts (with scores) are what the session builder and the review schedule later read.
+- For lesson-type selection to work, each saved attempt needs to record its **lesson type**, and each lesson type should be callable by the session builder as well as from the library. Discussed on 2026-11-24 as part of the Phase 4 design (a reusable lesson service, a `lesson_type` on each attempt, and an endpoint that takes the lesson type); to be decided in the Phase 4 decision record (DEC-027), not by this proposal.
+- Lesson-type selection is only meaningful once Phase 6 adds the other modes. Its rules belong to Phase 6; Phase 5's session builder uses the Feynman Essay for every lesson.
+- "Suitable for the concept" (for example, "has steps" for Lino's Mind Trace) may need information about each concept that is not stored today, such as a flag set during segmentation or a check made when the session is built.
 - Students lose the ability to keep only some of a module's concepts under review, unless "skip this concept" (open question 4) is added.
 - A student can pause a module to avoid reviews that are due. This is acceptable under DEC-008 (non-punitive progression); no XP is lost.
 
@@ -830,10 +854,150 @@ Example: a student imports an OOP module, confirms the preview, and adds the mod
 4. **Skipping a concept** within a module (for example, a non-teaching section from an offline draft, or a topic the student already knows). Claude Code's leaning: allow it.
 5. **A module returned after a long pause.** Resume exactly; make its concepts due now while keeping progress; or start over. Claude Code's leaning: due now, keeping progress.
 6. **The scheduling rule** for spaced repetition: a fixed ladder of intervals (for example 1 → 3 → 7 → 14 → 30 days) or a formula such as SM-2. Claude Code's leaning: the fixed ladder.
+7. **Lesson-type rules** (settled in Phase 6): which types suit new concepts, reviews, and kinds of concepts; how much randomness; whether to avoid repeating the previous type or the type last used for the same concept; and how a concept's suitability (for example, "has steps") is determined. See DEC-026 for the proposed needs-based approach.
+8. **Varying types for the same concept.** `PROJECT_CONTEXT.md` §7 item 6 can be read as varying the lesson type **while staying on the same concept** within a session (for example, a Feynman Essay on primary keys followed by Jargon Flashcards on the same concept). Should a session teach one concept in several types, or one type per concept? *DEC-026 proposes an answer: yes, a concept can get several lessons in one session when Lino has an open need about it.*
 
 **Required approvals:** acceptance of this proposal by the project owner (`APPROVE:`), as an amendment to DEC-021 and DEC-007. The open questions can be settled at that time or in `PROPOSE: Phase 5`.
 
-**Paper differences (if accepted):** the module-based pool matches the paper's module queue; the session builder's mix of new concepts and reviews, and the removal of the first-teach requirement, would be added under "Paper Revisions Needed", and the "Active Pool" row there would change.
+**Paper differences (if accepted):** the module-based pool matches the paper's module queue; the session builder's mix of new concepts and reviews, its choice of lesson type, and the removal of the first-teach requirement, would be added under "Paper Revisions Needed", and the "Active Pool" row there would change.
+
+### DEC-026 — Lino's Curiosity, the Correction Ladder, and the Teach → Seatwork → Grade Session
+**Classification:** Working design direction
+
+**Decision status:** Proposed
+
+**Proposal source:** Project owner, in discussions on 2026-11-24 and 2026-11-25. The project owner asked for sessions that feel like teaching "a real curious human", with lesson types that follow from Lino's state (wanting to learn more, wanting to clarify, being confused, not understanding a jargon word). The project owner proposed the three-part session (teaching, Lino's seatwork, grading), with seatwork and grading at the end of the session and progression based on grading. The project owner described this as one of the most important systems in Bybe. Claude Code contributed the needs-based design, the correction ladder, and the honesty mechanism for seatwork. Recorded by `RECORD PROPOSAL: Lino's curiosity, correction ladder, and seatwork session shape`, 2026-11-25.
+
+**Implementation status:** Not Started (foundations in Phase 4; session builder in Phase 5; other lesson types and multi-turn teaching in Phase 6; screens in Phase 7)
+
+**Context:**
+
+- DEC-025 (Proposed) has a session builder choose concepts from a module-based Active Pool, and a lesson type for each lesson. Its rule table chooses types from the kind of concept and whether it is new or a review, not from what happened in earlier lessons.
+- `PROJECT_CONTEXT.md` §7 lists Gemini evaluation, Socratic follow-ups, varied lesson types, and "structured accuracy feedback and Lino's dialogue", but does not say how these fit together into a session.
+- The research paper's evaluation returns an `accuracy_score`, feedback, and Lino's dialogue for each submission. Scores such as "accuracy 0.7" tell the student little about what to improve.
+- Learning-by-teaching research with "teachable agents" (for example, Betty's Brain, in which the student's agent takes quizzes on what it was taught) reports that students work harder when teaching an agent than when studying for themselves (the "protégé effect").
+- Gemini models already know most CS/IT topics, so a model playing Lino could answer correctly about things the student never taught.
+- Free-tier quota is limited mainly by requests per day (DEC-023: Flash-Lite 500 per day per project), not by tokens.
+
+**Proposal:**
+
+1. **Lino has a memory of each concept, built from what the student taught him.**
+   - For each concept: how well Lino understands it, when it was last taught, and his **open needs**:
+     - **wrong ideas** (misconceptions) the student taught him;
+     - **missing points** (things in the material that he was never told, or seatwork questions he could not answer);
+     - **unexplained words** (jargon the student used without explaining);
+     - **"too complicated"** (an explanation that was hard to follow).
+   - Needs come from Gemini's answers about the student's explanations (item 4) and are stored with each attempt.
+2. **Lino's needs drive what he asks next.** The session builder (DEC-025) asks "what does Lino most want to know now?", and the lesson type follows from the need:
+
+   | Lino's need | Example line | Lesson type |
+   |---|---|---|
+   | A wrong idea | "So a table can have lots of primary keys, right?" | Socratic Back-and-Forth (the student corrects him) |
+   | A missing point | "You never told me if it can be empty…" | Socratic Back-and-Forth |
+   | An unexplained word | "You keep saying 'unique'. What does that mean?" | Jargon Flashcards |
+   | Still confused / too complicated | "I still don't get it… is it like something in real life?" | Analogy Craft |
+   | Lost the steps of a process | "Let me draw what you said… is this right?" | Lino's Mind Trace |
+   | Memory fading (review due) | "I remember you told me about indexes… something about a book? Remind me?" | A type suited to what he forgot |
+   | Two known concepts that may be related | "Is a foreign key kind of like a primary key's cousin?" | Socratic Back-and-Forth |
+   | No open needs | "I peeked at your notes. What's 'Normalization'?" | Feynman Essay (next new concept, in module order) |
+
+   - **Code decides; Gemini understands.** Gemini reads explanations and reports needs. The session builder picks the next need and lesson type by rules in code: predictable, testable, free, and usable offline.
+   - Randomness only breaks ties between equally important needs and varies Lino's wording.
+   - A concept can get several lessons in one session when Lino has an open need about it (answers DEC-025 open question 8).
+   - Spaced repetition is presented as **Lino forgetting** ("I *think* you told me about…") rather than "review due"; the schedule itself is unchanged.
+3. **A session has three parts:**
+   1. **Teaching.** Several lessons (for example, 2 Feynman Essays, 1 Jargon Flashcards, 1 Analogy Craft), chosen as the session goes, up to a per-session cap.
+      - **Lino listens after each lesson (adaptive):** one Gemini request per lesson returns Lino's reaction and his needs at that moment, so the next lesson can follow from what the student actually said.
+   2. **Lino's seatwork.** At the end of the session, Lino answers a few questions on **every concept taught in the session**.
+      - **The student does not do the seatwork; Lino does.** It is quick and adds no work for the student.
+   3. **Grading.** The system grades Lino's seatwork. It shows the student what Lino understood, what he got wrong and why, and what he was never taught. **XP and progression are based on grading** (DEC-008 rules apply; see open questions). Lino's needs are saved for the next session.
+4. **Seatwork is honest: Lino only knows what he was taught.**
+   - Gemini is **not** asked to play Lino answering the questions (it would use its own knowledge). It is asked to **judge** each question: does what the student told Lino about this concept give the correct answer, a wrong answer, or no answer? It must **quote the student's words** it based the judgement on.
+   - **Code checks that each quote exists** in the student's explanations (the grounding-guard idea from DEC-021, applied to the student's text). A judgement whose quote is not found is treated as "not taught".
+   - Lino's seatwork answers are built from those quotes: the student's words for a correct or wrong answer, "You didn't tell me 😅" for not taught.
+   - Grading uses **everything the student told Lino about a concept during the session** (for example, a Feynman Essay improved by a later Analogy Craft), not each lesson on its own.
+   - If Lino missed a question in an earlier session and answers it now, grading shows the improvement.
+5. **Seatwork questions belong to the concept.**
+   - Each concept has a small set of questions (for example 5) **generated from its exact text**. Each question records the passage that answers it, and code checks that the passage exists in the concept, as with the grounding guard.
+   - Questions cover the concept's core idea, its key terms, and its steps when it has any, so every lesson type has something to show in seatwork.
+   - Questions are **generated once and stored**. Each session uses a few of them (for example 3), rotated, so students cannot learn the test and teach only to it.
+6. **The correction ladder** (when the student teaches Lino something wrong without realising):
+   1. **Lino is puzzled.** He asks a question that brings out the problem, so the student can catch it themselves.
+   2. **Lino checks the notes.** If the student does not see it, Lino quotes the student's own material: "Your notes say '…'. Did I mix something up?"
+   3. **The mistake is marked.** Lino gets the related seatwork question wrong, and grading shows the mistake beside the quoted passage. **No wrong idea leaves a session unmarked.**
+   4. **Lino remembers.** The misconception becomes a priority for an early review ("Last time we got mixed up about…").
+   - Steps 1–2 need back-and-forth (Socratic, Phase 6). Until then, Lino's single reply can ask the step 1 question.
+7. **No false accusations.**
+   - Gemini may call something a misconception **only if it quotes the passage of the concept text that contradicts it**. Code checks the quote exists. Otherwise the item becomes "Lino is unsure": he asks curiously but never says it is wrong.
+   - Lino says **"your notes say"**, never "the truth is". The student's study material is the authority.
+   - Correct ideas that are not in the material are never marked wrong.
+8. **Two channels.** Lino's dialogue stays in character (a curious novice, never the teacher). Grading and feedback are shown separately and plainly, so his playfulness never hides a mistake.
+9. **Feeling natural.**
+   - Lino quotes the student's own words back ("You said 'a function that calls itself'…").
+   - New concepts appear as Lino's curiosity ("I peeked at your notes…").
+   - Sessions end warmly when the lesson cap is reached ("My brain is FULL. Here's what I learned today…"), followed by seatwork. The student is never blocked from studying more (DEC-008).
+   - The grading request also writes Lino's opening line for the next session, so the opener costs no request.
+   - Offline (Gemini unavailable): several template phrasings per situation, filled with the concept's key terms, so Lino does not sound repetitive.
+10. **Gemini request budget.** Free checks (Tier 1) run first, so rejected submissions cost nothing.
+
+    | Part of a session | Requests |
+    |---|---|
+    | Building the session, Lino's opener, showing seatwork and grades | 0 |
+    | Each teaching lesson (listening) | 1 |
+    | Each Socratic turn (Phase 6), capped at about 3 per lesson | 1 per turn |
+    | Seatwork questions for a concept, first time only | 1 (then stored) |
+    | Grading the whole session | 1 |
+    | Example: 4 lessons, 2 of them on new concepts | about 5–7 |
+
+    - At about 5–7 requests per session, Flash-Lite's 500 per day covers about 70–100 sessions a day for the whole project. Tokens (about 25K per session, against 250K per minute) are not the limit.
+    - Listening requests should stay small so Lino reacts quickly; grading can be larger.
+11. **Offline mode** (DEC-006): Lino's reactions use templates; unexplained words are spotted with the concept's key terms; seatwork uses the stored questions and is graded by key terms per question, marked "graded offline"; misconceptions cannot be detected offline, and the feedback says so. Practice is never blocked.
+
+**Rationale:**
+
+- Lessons follow from what happened, so Lino feels like a curious listener rather than a script. This is the project owner's central goal for the session builder.
+- Seatwork turns vague scores into specific, actionable feedback ("Lino couldn't answer Q3 because you never told him…"), and makes feedback about the student's *friend*, which is less personal and more motivating.
+- Progression rewards how well Lino learned, which is what learning by teaching aims for, and draws on the protégé effect.
+- Quote checks keep Gemini honest in both directions: Lino cannot know what he was not taught, and the student is not accused of mistakes the material does not contradict.
+- The correction ladder lets students discover their own errors first (stronger learning) while guaranteeing that every error is marked before the session ends.
+- Code-based decisions keep sessions predictable, testable, and working offline, and keep requests low.
+
+**Alternatives considered:**
+
+- **Rule table by concept kind only** (DEC-025 item 6 as first recorded). Simpler, but lessons would not follow from what the student said.
+- **Gemini plays Lino taking the seatwork.** Natural-sounding, but Lino would answer from Gemini's own knowledge, so seatwork would not reflect what the student taught.
+- **Score each submission** (the research paper's `accuracy_score` with feedback). Simpler, but less specific and less motivating.
+- **Seatwork and grading after every lesson.** Gives feedback sooner, but costs a request per lesson for grading and breaks the flow of teaching; grading at the end also sees all of a session's explanations of a concept together.
+- **A planned session** (all lessons chosen at the start from saved needs, with template reactions). One request per session, but Lino cannot respond to what the student just said. Kept as the offline behaviour.
+- **Correct mistakes immediately.** Clear and safe, but makes Lino the teacher and gives the student no chance to discover the error.
+- **Let Lino believe mistakes until he fails later** (days later). Powerful discovery, but the wrong idea is reinforced in the meantime.
+
+**Consequences:**
+
+- **Replaces the research paper's per-submission evaluation** (`EvaluationResult` with `accuracy_score`, feedback, Lino's dialogue) with listening per lesson and grading per session, and adds stored seatwork questions. DEC-006's Gemini-plus-fallback structure is kept.
+- **Phase 4** builds the foundations in their smallest form, as decided in the Phase 4 decision record (DEC-027), for example: a listening request after a Feynman Essay (Lino's reaction and needs, stored with the attempt); seatwork question generation with the passage check, stored per concept; grading that reads all saved explanations of the concepts taught. Attempts record their lesson type (DEC-025). The step 4.0 experiment should test question generation, honest "not taught" grading, and misconception quotes.
+- **Phase 5** chains these into sessions (DEC-025's session builder): pick needs and concepts, teach, then seatwork and grading; XP from grading.
+- **Phase 6** adds the other lesson types, multi-turn Socratic teaching, and steps 1–2 of the correction ladder.
+- **Phase 7** presents the three parts (and, later, a "Lino's notebook" of what he learned in the student's words, a UI idea).
+- New stored data: Lino's needs per attempt, seatwork questions per concept (with their passages), and seatwork results per session.
+- If the grading request fails at the end of a session, the whole session's seatwork is graded offline (after the backup model list, DEC-023). The student still gets results, marked "graded offline".
+- Gemini's judgements may still differ between models and runs. Quote checks limit the damage to "not taught" or "unsure", never a false accusation.
+- `PROJECT_CONTEXT.md` §7 and the Phase 4–6 roadmap tasks need updating when accepted.
+
+**Open questions:**
+
+1. **Simplicity.** Seatwork measures *what* Lino learned, not *how clearly* he was taught. Keep simplicity as a separate note (and perhaps a small XP bonus) while seatwork drives progression? Claude Code's leaning: yes.
+2. **XP fairness (DEC-008).** How XP is split: for teaching at all, for Lino's seatwork score, and for improvement over earlier sessions. Claude Code's leaning: all three, so a low seatwork score never feels like failure.
+3. **Retry loop.** After grading, offer "teach Lino what he missed": a short re-teach of the missed questions, then Lino retakes them. Claude Code's leaning: yes, as an optional step (about 1 extra request).
+4. **Sizes and caps:** questions per concept (about 5), questions per concept per session (about 3), lessons per session (about 3–5), Socratic turns per lesson (about 3).
+5. **When questions are generated:** the first time a concept is taught (cheaper overall), or for all concepts when the module is saved (no question cost during sessions). Claude Code's leaning: first time taught.
+6. **Priority order of Lino's needs** (for example: wrong ideas, then missing points, then unexplained words, then "too complicated", then reviews due, then new concepts), tuned by playtesting.
+7. **Offline-draft concepts** (made without Gemini) have no questions until Gemini is available. Fallback: simple questions from key terms ("What is *term*?").
+8. **Lino's tone and forgetting:** how playful Lino is, and how strongly "forgetting" is shown.
+
+**Required approvals:** acceptance by the project owner (`APPROVE:`). It depends on DEC-025 for the session builder and the module-based pool, and can be accepted with or separately from it. The open questions can be settled at approval or in the Phase 4–6 proposals that implement each part.
+
+**Paper differences (if accepted):** per-session seatwork and grading instead of a per-submission `accuracy_score`; Lino's needs choosing lesson types; the correction ladder and quote checks; progression based on grading. These would be added under "Paper Revisions Needed".
 
 ---
 
