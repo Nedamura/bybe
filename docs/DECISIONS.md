@@ -73,6 +73,8 @@ Bybe supports five learning modes:
 4. Analogy Craft
 5. Jargon Flashcards
 
+**Proposed change (DEC-027, Proposed 2026-11-25):** confirm the five types with refinements: rename Jargon Flashcards to "Jargon Buster" (explaining, not rote recall), broaden Lino's Mind Trace to "Lino tries it" (applying what he was taught), and add "where does it break?" to Analogy Craft. Not accepted.
+
 ### DEC-003 — PDF Import Restrictions
 **Classification:** From research paper
 
@@ -840,7 +842,7 @@ Example: a student imports an OOP module, confirms the preview, and adds the mod
 - **When accepted, this amends DEC-021** (the Phase 5 Active Pool direction) and **replaces DEC-007's first-teach rule** with the session builder introducing new concepts. `PROJECT_CONTEXT.md` and the Phase 5 roadmap tasks need updating to match.
 - The session builder becomes part of Phase 5 rather than a later addition. Until Phase 6 adds the other modes, every lesson in a session is a Feynman Essay.
 - Phase 4 is unaffected: it still builds one lesson on one concept and saves the attempt. The saved attempts (with scores) are what the session builder and the review schedule later read.
-- For lesson-type selection to work, each saved attempt needs to record its **lesson type**, and each lesson type should be callable by the session builder as well as from the library. Discussed on 2026-11-24 as part of the Phase 4 design (a reusable lesson service, a `lesson_type` on each attempt, and an endpoint that takes the lesson type); to be decided in the Phase 4 decision record (DEC-027), not by this proposal.
+- For lesson-type selection to work, each saved attempt needs to record its **lesson type**, and each lesson type should be callable by the session builder as well as from the library. Discussed on 2026-11-24 as part of the Phase 4 design (a reusable lesson service, a `lesson_type` on each attempt, and an endpoint that takes the lesson type); to be decided in the Phase 4 decision record (DEC-028), not by this proposal.
 - Lesson-type selection is only meaningful once Phase 6 adds the other modes. Its rules belong to Phase 6; Phase 5's session builder uses the Feynman Essay for every lesson.
 - "Suitable for the concept" (for example, "has steps" for Lino's Mind Trace) may need information about each concept that is not stored today, such as a flag set during segmentation or a check made when the session is built.
 - Students lose the ability to keep only some of a module's concepts under review, unless "skip this concept" (open question 4) is added.
@@ -975,7 +977,7 @@ Example: a student imports an OOP module, confirms the preview, and adds the mod
 **Consequences:**
 
 - **Replaces the research paper's per-submission evaluation** (`EvaluationResult` with `accuracy_score`, feedback, Lino's dialogue) with listening per lesson and grading per session, and adds stored seatwork questions. DEC-006's Gemini-plus-fallback structure is kept.
-- **Phase 4** builds the foundations in their smallest form, as decided in the Phase 4 decision record (DEC-027), for example: a listening request after a Feynman Essay (Lino's reaction and needs, stored with the attempt); seatwork question generation with the passage check, stored per concept; grading that reads all saved explanations of the concepts taught. Attempts record their lesson type (DEC-025). The step 4.0 experiment should test question generation, honest "not taught" grading, and misconception quotes.
+- **Phase 4** builds the foundations in their smallest form, as decided in the Phase 4 decision record (DEC-028), for example: a listening request after a Feynman Essay (Lino's reaction and needs, stored with the attempt); seatwork question generation with the passage check, stored per concept; grading that reads all saved explanations of the concepts taught. Attempts record their lesson type (DEC-025). The step 4.0 experiment should test question generation, honest "not taught" grading, and misconception quotes.
 - **Phase 5** chains these into sessions (DEC-025's session builder): pick needs and concepts, teach, then seatwork and grading; XP from grading.
 - **Phase 6** adds the other lesson types, multi-turn Socratic teaching, and steps 1–2 of the correction ladder.
 - **Phase 7** presents the three parts (and, later, a "Lino's notebook" of what he learned in the student's words, a UI idea).
@@ -998,6 +1000,95 @@ Example: a student imports an OOP module, confirms the preview, and adds the mod
 **Required approvals:** acceptance by the project owner (`APPROVE:`). It depends on DEC-025 for the session builder and the module-based pool, and can be accepted with or separately from it. The open questions can be settled at approval or in the Phase 4–6 proposals that implement each part.
 
 **Paper differences (if accepted):** per-session seatwork and grading instead of a per-submission `accuracy_score`; Lino's needs choosing lesson types; the correction ladder and quote checks; progression based on grading. These would be added under "Paper Revisions Needed".
+
+### DEC-027 — Refining the Five Lesson Types
+**Classification:** Working design direction
+
+**Decision status:** Proposed
+
+**Proposal source:** Project owner asked on 2026-11-25 whether the five lesson types are a good selection for Bybe, each with its own benefit while staying focused on learning by teaching. Claude Code reviewed them and suggested three refinements. Recorded by `RECORD PROPOSAL: refine the five lesson types`, 2026-11-25.
+
+**Implementation status:** Not Started (Feynman Essay in Phase 4; the others in Phase 6)
+
+**Context:**
+
+- DEC-002 lists the research paper's five learning modes (Feynman Essay, Socratic Back-and-Forth, Lino's Mind Trace, Analogy Craft, Jargon Flashcards). Its decision status is "Not recorded": the set has never been confirmed by the project owner.
+- `PROJECT_CONTEXT.md` §4 describes each mode briefly. Lino's Mind Trace: "Students inspect a visual representation of Lino's reasoning steps and identify or correct logical mistakes." Analogy Craft: "Students explain computing concepts through real-world analogies and demonstrate whether the comparisons are accurate." Jargon Flashcards: "Students translate complex technical terminology into understandable explanations."
+- DEC-026 (Proposed) makes each lesson type answer one of Lino's needs, and requires that Lino only knows what the student taught him.
+- Research on learning by teaching describes several separate ways that teaching helps the teacher:
+  1. explaining a topic from scratch, which forces the teacher to organise what they know;
+  2. answering the learner's questions (peer-tutoring research, for example Roscoe and Chi, found that the learner's deep "why" and "what if" questions do the most for the tutor);
+  3. spotting and fixing the learner's mistakes;
+  4. simplifying and translating into plain language;
+  5. connecting the topic to something familiar (analogies), which shows understanding of its structure.
+
+**Review of the five types:**
+
+| Lesson type | Lino's need (DEC-026) | Teaching mechanism | Unique benefit | Weakness |
+|---|---|---|---|---|
+| Feynman Essay | Has never heard of the concept | 1, 4 | Organising a whole concept in the student's own words | Long typing; best for new concepts rather than every review |
+| Socratic Back-and-Forth | Gaps and wrong ideas | 2, 3 | Answering a curious learner's questions, the deepest mechanism; home of the correction ladder | Most requests (one per turn); needs a turn cap |
+| Lino's Mind Trace | Lost the steps | 3 | The only type where the student finds Lino's mistake instead of explaining, and the only one that is not mainly typing | Suits only concepts with steps; hardest to build (flowcharts) |
+| Analogy Craft | Confused; explanation too complicated | 5, 4 | Shows structural understanding; strong for memory | Hardest to grade fairly ("is this a good analogy?" is subjective) |
+| Jargon Flashcards | Did not understand a word | 4 | Quick, short, and cheap; suits reviews and vocabulary | The name suggests rote flashcards, the opposite of teaching |
+
+Each type answers a different need and relies on a different mechanism, so the set has no redundant type and covers all five mechanisms.
+
+**Proposal:**
+
+1. **Confirm the five lesson types** as Bybe's set (DEC-002), with the refinements below. No sixth type.
+2. **Rename "Jargon Flashcards" to "Jargon Buster", and keep it a teaching activity.**
+   - Lino holds up a card with a term ("normalization?") and the student explains it in a sentence or two.
+   - The student explains the term to Lino; they never flip a card to recall a stored definition.
+3. **Broaden Lino's Mind Trace into "Lino tries it" (applying what he was taught).**
+   - Lino applies what the student taught him to something concrete, and the student finds and fixes where he went wrong. Depending on the concept, he might:
+     - draw a flowchart of a process (Mermaid.js, as planned);
+     - trace a small piece of code;
+     - work through a short example.
+   - Lino's mistakes come from what the student taught him or left out (DEC-026's honesty rule), so the student is in effect debugging their own teaching.
+   - Offered only for concepts that suit it (DEC-025 open question 7).
+   - The name ("Lino's Mind Trace" or "Lino Tries It") is to be decided.
+4. **Add "where does it break?" to Analogy Craft.**
+   - After the student's analogy, Lino asks where the comparison stops working: "So is a foreign key *exactly* like a library card? Where's it different?"
+   - The student is judged on understanding the analogy's limits, not on how clever it is. This makes grading fairer and carries out the "demonstrate whether the comparisons are accurate" part of the mode's description.
+5. **Feynman Essay and Socratic Back-and-Forth stay as described.** Seatwork (DEC-026) remains a check after teaching, not a lesson type.
+6. **Proposed Phase 6 build order:**
+   1. Socratic Back-and-Forth (central to Lino feeling natural and to the correction ladder);
+   2. Jargon Buster (simplest; makes reviews quick);
+   3. Analogy Craft;
+   4. Lino's Mind Trace / Lino Tries It (hardest: flowcharts and code tracing).
+
+**Rationale:**
+
+- One type per need and per mechanism keeps every type useful and the set easy to explain.
+- "Lino tries it" fills the set's main gap: computing is about applying ideas, and the other four types are all forms of explaining.
+- The renaming and the "where does it break?" step keep every type a teaching activity and make Analogy Craft fairer to grade.
+- Building Socratic first makes sessions feel natural soonest.
+
+**Alternatives considered:**
+
+- **Keep DEC-002 exactly as in the research paper.** No changes needed, but "flashcards" invites rote recall, Mind Trace stays limited to inspecting reasoning, and analogies are hard to grade fairly.
+- **Add a sixth type** (for example, a separate "apply it" or "compare two concepts" type). More variety, but more to build, test, and balance. Applying is covered by broadening Mind Trace, and comparing concepts by Socratic questions (DEC-026).
+- **Drop a type** (for example, Jargon Flashcards, as a smaller version of the Feynman Essay). Simpler, but loses the quickest type, which suits reviews and unexplained-word needs.
+- **Paper's build order** (no order given beyond Feynman first). Building the cheapest types first would be quicker, but sessions would stay less natural until Socratic exists.
+
+**Consequences:**
+
+- When accepted, DEC-002 is confirmed with these refinements. `PROJECT_CONTEXT.md` §4 and the Phase 6 roadmap tasks need updating (names, "Lino tries it", the build order). DEC-026's tables use the current names until then.
+- "Lino tries it" needs to know whether a concept has steps, code, or a workable example. This is the same open question as DEC-025 open question 7.
+- Tracing code needs care: Lino's trace must be checked against the material, and code tracing may need its own grounding rules.
+- Phase 4 is unaffected (Feynman Essay only).
+
+**Open questions (to be settled in `PROPOSE: Phase 6`):**
+
+1. Name for the broadened Mind Trace: keep "Lino's Mind Trace" or rename to "Lino Tries It".
+2. How "Lino tries it" decides between a flowchart, a code trace, and a worked example for a concept.
+3. How many terms one Jargon Buster lesson covers (one, or a short set of 3–5), and whether several terms can be judged in one request.
+4. Whether Analogy Craft lets Lino suggest an analogy for the student to judge, as well as the student creating one.
+
+**Required approvals:** acceptance by the project owner (`APPROVE:`), which would also record DEC-002 as Accepted with these refinements.
+
+**Paper differences (if accepted):** "Jargon Flashcards" renamed "Jargon Buster" and framed as explaining; Lino's Mind Trace broadened to applying (flowcharts, code traces, worked examples); Analogy Craft adds "where does it break?"; a Phase 6 build order. These would be added under "Paper Revisions Needed".
 
 ---
 
