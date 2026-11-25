@@ -5,7 +5,6 @@ import pytest
 from google.genai import errors
 from pydantic import BaseModel
 
-from bybe.ai import gemini_client
 from bybe.ai.exceptions import AIServiceUnavailable
 from bybe.ai.gemini_client import GeminiClient, create_gemini_client
 
@@ -234,19 +233,6 @@ def settings(**overrides):
     }
     values.update(overrides)
     return values
-
-
-@pytest.fixture
-def sdk_options(monkeypatch):
-    """Replace the real SDK client so the options it is created with can be checked."""
-    created = []
-
-    def fake_sdk_client(**options):
-        created.append(options)
-        return SimpleNamespace(models=None)
-
-    monkeypatch.setattr(gemini_client.genai, "Client", fake_sdk_client)
-    return created
 
 
 def test_importing_tasks_use_the_default_timeout(sdk_options):

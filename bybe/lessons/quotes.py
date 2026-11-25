@@ -18,3 +18,11 @@ def quote_found(quote, text):
     """Does the quote appear in the text?"""
     wanted = letters_and_digits(quote)
     return len(wanted) >= MIN_QUOTE_CHARACTERS and wanted in letters_and_digits(text)
+
+
+def passages_overlap(first, second):
+    """Is one passage contained in the other? Used to match questions to Lino's wrong ideas."""
+    a, b = letters_and_digits(first), letters_and_digits(second)
+    if len(a) < MIN_QUOTE_CHARACTERS or len(b) < MIN_QUOTE_CHARACTERS:
+        return False
+    return a in b or b in a

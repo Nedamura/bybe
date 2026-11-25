@@ -1,12 +1,13 @@
 import os
 from pathlib import Path
-
+from types import SimpleNamespace
 
 import pytest
 from dotenv import dotenv_values
 from sqlalchemy.engine import make_url
 
 from bybe import create_app
+from bybe.ai import gemini_client
 from bybe.config import TestingConfig
 from bybe.extensions import db
 
@@ -56,3 +57,16 @@ def mysql_app():
         yield app
         db.session.remove()
         db.drop_all()
+
+
+@pytest.fixture
+def sdk_options(monkeypatch):
+    """Replace the real Gemini SDK client, so the options it is created with can be checked."""
+    created = []
+
+    def fake_sdk_client(**options):
+        created.append(options)
+        return SimpleNamespace(models=None)
+
+    monkeypatch.setattr(gemini_client.genai, "Client", fake_sdk_client)
+    return created
