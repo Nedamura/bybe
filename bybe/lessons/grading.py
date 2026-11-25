@@ -3,14 +3,16 @@
 One Gemini request grades every concept taught in the session. Code then checks each verdict:
 - "correct" needs the student's quote to be found in that concept's explanations; otherwise the
   question counts as "not_taught"
-- "wrong" needs the student's quote to be found; otherwise it becomes "unsure" (never "wrong")
+- "wrong" needs the student's quote to be found AND listening to have found the same mistake (a
+  verified wrong idea about the same part of the notes): two checks must agree before Lino is
+  marked wrong. Otherwise it becomes "unsure" (DEC-028, added after the step 4.6 live run)
 - a question Gemini skipped makes the whole answer unusable (AIServiceUnavailable)
 Lino's score is counted here, by code, never taken from Gemini.
 """
 
 from bybe.ai.exceptions import AIServiceUnavailable
 from bybe.ai.gemini_seatwork import ConceptToGrade
-from bybe.lessons.quotes import quote_found
+from bybe.lessons.quotes import passages_overlap, quote_found
 from bybe.lessons.seatwork import ensure_seatwork_questions, pick_questions
 
 NOT_TAUGHT_ANSWER = "You didn't tell me about this one yet!"
@@ -30,11 +32,13 @@ def grade_session(attempts, question_writer, grader, times_graded_before):
 
     # 1. Questions: stored ones, or written now (one request per new concept). Questions about a
     #    wrong idea Lino picked up while listening come first, so the mistake shows in his seatwork
-    picked = {}
+    picked, mistakes = {}, {}
     for concept in taught:
         questions = ensure_seatwork_questions(concept, question_writer)
-        mistakes = [idea["notes_quote"] for idea in lino_believes(concept, attempts)]
-        picked[concept.id] = pick_questions(questions, times_graded_before(concept), mistakes)
+        mistakes[concept.id] = [idea["notes_quote"] for idea in lino_believes(concept, attempts)]
+        picked[concept.id] = pick_questions(
+            questions, times_graded_before(concept), mistakes[concept.id]
+        )
 
     # 2. One grading request for the whole session, with question ids q1, q2, ... across concepts
     to_grade, question_ids = [], {}
@@ -60,7 +64,7 @@ def grade_session(attempts, question_writer, grader, times_graded_before):
     for concept in taught:
         explained = "\n".join(explanations_of(concept, attempts))
         seatwork = [
-            checked_answer(question, verdicts[question_id], explained)
+            checked_answer(question, verdicts[question_id], explained, mistakes[concept.id])
             for question_id, (owner, question) in question_ids.items()
             if owner is concept
         ]
@@ -112,8 +116,11 @@ def first_verdict_per_question(verdicts, question_ids):
     return found
 
 
-def checked_answer(question, verdict, explained):
-    """One seatwork item, after checking the student's quote."""
+def checked_answer(question, verdict, explained, mistake_passages):
+    """One seatwork item, after checking the student's quote.
+
+    mistake_passages: the notes passages behind wrong ideas listening verified for this concept.
+    """
     result = verdict.verdict
     quote = verdict.student_quote.strip()
     lino_answer = verdict.lino_answer.strip()
@@ -122,6 +129,11 @@ def checked_answer(question, verdict, explained):
         # Gemini says the student said something we can't find: don't trust its answer
         result = "not_taught" if result == "correct" else "unsure"
         lino_answer = ""
+    if result == "wrong" and not any(
+        passages_overlap(question["answer_quote"], passage) for passage in mistake_passages
+    ):
+        # Listening didn't find this mistake: two checks must agree before Lino is marked wrong
+        result, lino_answer = "unsure", ""
     if result in ("not_taught", "unsure"):
         quote = ""
 

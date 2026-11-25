@@ -1,0 +1,106 @@
+"""Teaching session endpoints (DEC-028).
+
+POST /api/sessions                 start a session
+GET  /api/sessions/<id>            the session, its lessons, and its results
+POST /api/sessions/<id>/lessons    teach Lino a concept (Feynman Essay)
+POST /api/sessions/<id>/finish     Lino's seatwork and grading
+"""
+
+from flask import Blueprint, current_app, request
+
+from bybe.ai.exceptions import AIServiceUnavailable
+from bybe.extensions import db
+from bybe.lessons.exceptions import LessonError
+from bybe.lessons.teaching import (
+    LESSON_TYPES,
+    SessionFinished,
+    finish_session,
+    teach_lesson,
+)
+from bybe.models import Concept, TeachingSession
+
+bp = Blueprint("sessions", __name__, url_prefix="/api/sessions")
+
+LINO_UNAVAILABLE = (
+    {
+        "error_code": "LINO_UNAVAILABLE",
+        "error": "Lino is taking a nap. Please try again in a few minutes.",
+    },
+    503,
+)
+
+
+def error(error_code, message, status):
+    return {"error_code": error_code, "error": message}, status
+
+
+def session_not_found():
+    return error("SESSION_NOT_FOUND", "Teaching session not found.", 404)
+
+
+@bp.post("")
+def start_session():
+    teaching_session = TeachingSession()
+    db.session.add(teaching_session)
+    db.session.commit()
+    return teaching_session.to_dict(), 201
+
+
+@bp.get("/<int:session_id>")
+def get_session(session_id):
+    teaching_session = db.session.get(TeachingSession, session_id)
+    if teaching_session is None:
+        return session_not_found()
+    return teaching_session.to_dict()
+
+
+@bp.post("/<int:session_id>/lessons")
+def add_lesson(session_id):
+    teaching_session = db.session.get(TeachingSession, session_id)
+    if teaching_session is None:
+        return session_not_found()
+
+    data = request.get_json(silent=True) or {}
+    concept_id = data.get("concept_id")
+    lesson_type = data.get("lesson_type", "feynman")
+    explanation = data.get("explanation")
+
+    if not isinstance(concept_id, int) or isinstance(concept_id, bool):
+        return error("NO_CONCEPT", "Choose a concept to teach Lino.", 400)
+    if lesson_type not in LESSON_TYPES:
+        return error("UNKNOWN_LESSON_TYPE", "That lesson type isn't available yet.", 400)
+    if not isinstance(explanation, str) or not explanation.strip():
+        return error("NO_EXPLANATION", "Please write an explanation for Lino.", 400)
+
+    concept = db.session.get(Concept, concept_id)
+    if concept is None:
+        return error("CONCEPT_NOT_FOUND", "Concept not found.", 404)
+
+    services = current_app.extensions["lesson_services"]
+    try:
+        attempt = teach_lesson(teaching_session, concept, explanation, services, current_app.config)
+    except SessionFinished as problem:
+        return error(problem.error_code, problem.message, 409)
+    except LessonError as problem:
+        return error(problem.error_code, problem.message, 400)
+    except AIServiceUnavailable:
+        return LINO_UNAVAILABLE
+
+    return attempt.to_dict(), 201
+
+
+@bp.post("/<int:session_id>/finish")
+def finish(session_id):
+    teaching_session = db.session.get(TeachingSession, session_id)
+    if teaching_session is None:
+        return session_not_found()
+
+    services = current_app.extensions["lesson_services"]
+    try:
+        finish_session(teaching_session, services)
+    except LessonError as problem:
+        return error(problem.error_code, problem.message, 400)
+    except AIServiceUnavailable:
+        return LINO_UNAVAILABLE
+
+    return teaching_session.to_dict()

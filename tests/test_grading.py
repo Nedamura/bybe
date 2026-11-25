@@ -285,7 +285,37 @@ def test_a_correct_answer_without_the_students_words_is_not_taught(stacks):
     assert item["student_quote"] == ""
 
 
-def test_a_wrong_answer_shows_what_the_notes_say(stacks):
+POP_BELIEF = {
+    "student_quote": "Pop takes the bottom plate out",
+    "notes_quote": "Pop removes the item at the top of the stack.",
+}
+
+
+def test_a_wrong_answer_that_listening_also_found_shows_what_the_notes_say(stacks):
+    explanation = f"{PLATES} Pop takes the bottom plate out."
+    grader = FakeGrader(
+        [
+            # the question about the wrong idea is asked first
+            verdict("q1", "wrong", "Pop takes the bottom plate out", "Pop takes the bottom plate!"),
+            verdict("q2", "not_taught"),
+            verdict("q3", "not_taught"),
+        ]
+    )
+
+    seatwork = grade([lesson(stacks, explanation, [POP_BELIEF])], grader)["concepts"][0]["seatwork"]
+    item = seatwork[0]
+
+    assert item == {
+        "question": "What does pop do?",
+        "verdict": "wrong",
+        "lino_answer": "Pop takes the bottom plate!",
+        "student_quote": "Pop takes the bottom plate out",
+        "notes_quote": "Pop removes the item at the top of the stack.",
+    }
+
+
+def test_a_wrong_answer_that_listening_did_not_find_is_only_unsure(stacks):
+    # As in the step 4.6 live run: a correct sentence graded "wrong", with a real student quote
     explanation = f"{PLATES} Pop takes the bottom plate out."
     grader = FakeGrader(
         [
@@ -299,11 +329,37 @@ def test_a_wrong_answer_shows_what_the_notes_say(stacks):
 
     assert item == {
         "question": "What does pop do?",
-        "verdict": "wrong",
-        "lino_answer": "Pop takes the bottom plate!",
-        "student_quote": "Pop takes the bottom plate out",
-        "notes_quote": "Pop removes the item at the top of the stack.",
+        "verdict": "unsure",  # two checks must agree before Lino is marked wrong
+        "lino_answer": UNSURE_ANSWER,
+        "student_quote": "",
+        "notes_quote": "",
     }
+
+
+def test_a_wrong_idea_about_a_different_passage_does_not_confirm_a_wrong_answer(stacks):
+    push_belief = {
+        "student_quote": "Push puts a plate on top",
+        "notes_quote": "Push adds an item to the top of the stack.",
+    }
+    explanation = f"{PLATES} Pop takes the bottom plate out."
+    grader = FakeGrader(
+        [
+            verdict("q1", "not_taught"),  # push, asked first because of the belief
+            verdict("q2", "not_taught"),  # what is a stack
+            verdict("q3", "wrong", "Pop takes the bottom plate out"),  # pop
+        ]
+    )
+
+    seatwork = grade([lesson(stacks, explanation, [push_belief])], grader)["concepts"][0][
+        "seatwork"
+    ]
+
+    assert [item["question"] for item in seatwork] == [
+        "What does push do?",
+        "What is a stack?",
+        "What does pop do?",
+    ]
+    assert seatwork[2]["verdict"] == "unsure"  # listening found a mistake about push, not pop
 
 
 def test_a_wrong_answer_without_the_students_words_is_only_unsure(stacks):

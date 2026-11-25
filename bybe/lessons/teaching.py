@@ -1,0 +1,110 @@
+"""Teaching sessions: teach Lino lessons, then finish with his seatwork and grading (DEC-028).
+
+The routes in bybe/routes/sessions.py call these functions and turn their errors into replies.
+"""
+
+from dataclasses import dataclass
+
+from sqlalchemy import func
+
+from bybe.ai.exceptions import AIServiceUnavailable
+from bybe.ai.gemini_listener import create_lino_listener
+from bybe.ai.gemini_seatwork import create_grader, create_question_writer
+from bybe.extensions import db
+from bybe.lessons.exceptions import LessonError
+from bybe.lessons.free_checks import check_explanation
+from bybe.lessons.grading import grade_session
+from bybe.lessons.listening import listen_to_explanation
+from bybe.models import TeachingAttempt, TeachingSession, utc_now
+
+LESSON_TYPES = ("feynman",)  # the other lesson types come in Phase 6 (DEC-027)
+
+
+class SessionFinished(LessonError):
+    """The session has already been graded, so no more lessons can be added."""
+
+
+@dataclass
+class LessonServices:
+    """The Gemini helpers lessons need, built once when the app starts."""
+
+    listener: object  # GeminiListener
+    question_writer: object  # GeminiQuestionWriter
+    grader: object  # GeminiGrader
+
+
+def create_lesson_services(config):
+    return LessonServices(
+        listener=create_lino_listener(config),
+        question_writer=create_question_writer(config),
+        grader=create_grader(config),
+    )
+
+
+def teach_lesson(teaching_session, concept, explanation, services, config):
+    """Run the free checks, let Lino listen, and save the lesson. Returns the TeachingAttempt.
+
+    Raises ExplanationRejected (nothing saved), SessionFinished, or AIServiceUnavailable
+    (nothing saved; the student can try again).
+    """
+    if teaching_session.is_finished:
+        raise SessionFinished(
+            "SESSION_FINISHED",
+            "This session is already finished. Start a new session to keep teaching Lino.",
+        )
+
+    checked = check_explanation(explanation, concept.content, config)
+    heard = listen_to_explanation(services.listener, concept, checked.text)
+
+    attempt = TeachingAttempt(
+        teaching_session=teaching_session,
+        concept=concept,
+        lesson_type="feynman",
+        explanation=checked.text,
+        lino_reaction=heard.reaction,
+        needs=heard.needs,
+        simplicity=heard.simplicity,
+    )
+    db.session.add(attempt)
+    db.session.commit()
+    return attempt
+
+
+def finish_session(teaching_session, services):
+    """Grade Lino's seatwork and save the results. A finished session is returned as it is.
+
+    Raises LessonError (NO_LESSONS) or AIServiceUnavailable. If grading fails, the session stays
+    open, but any seatwork questions written on the way are saved, so they are not written again.
+    """
+    if teaching_session.is_finished:
+        return teaching_session
+    if not teaching_session.attempts:
+        raise LessonError("NO_LESSONS", "Teach Lino at least one concept before finishing.")
+
+    try:
+        results = grade_session(
+            teaching_session.attempts,
+            services.question_writer,
+            services.grader,
+            times_graded_before,
+        )
+    except AIServiceUnavailable:
+        db.session.commit()  # keep any new seatwork questions
+        raise
+
+    teaching_session.results = results
+    teaching_session.finished_at = utc_now()
+    db.session.commit()
+    return teaching_session
+
+
+def times_graded_before(concept):
+    """How many finished sessions taught this concept, so its seatwork questions rotate."""
+    return db.session.scalar(
+        db.select(func.count(func.distinct(TeachingSession.id)))
+        .join(TeachingSession.attempts)
+        .where(
+            TeachingAttempt.concept_id == concept.id,
+            TeachingSession.finished_at.is_not(None),
+        )
+    )
