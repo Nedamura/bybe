@@ -1126,7 +1126,7 @@ Each type answers a different need and relies on a different mechanism, so the s
 - Model for listening and grading: **Flash-Lite with backup models and one retry after a 503**, as recommended.
 - Model for seatwork questions: **Flash-Lite first, 3.6 Flash as backup** (option B of three), choosing reliability and simplicity over 3.6 Flash's better questions.
 
-**Implementation status:** Not Started
+**Implementation status:** In Progress (step 4.1, free checks, verified 2026-11-25: sanitising, 25–600 words, starter not-allowed words list, 3-word-phrase copy check at 0.40, run in that order by `check_explanation`; 35 tests. Steps 4.2–4.6 not started.)
 
 **Context:**
 
