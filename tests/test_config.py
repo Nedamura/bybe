@@ -39,6 +39,13 @@ def test_import_limits_are_configured(app):
     assert app.config["OFFLINE_DRAFT_WORDS"] == 200
 
 
+def test_lesson_free_check_limits_are_configured(app):
+    assert app.config["LESSON_MIN_WORDS"] == 25
+    assert app.config["LESSON_MAX_WORDS"] == 600
+    assert app.config["COPY_PHRASE_WORDS"] == 3
+    assert app.config["COPY_MAX_SHARE"] == 0.40
+
+
 def test_tests_never_use_a_real_gemini_key(app):
     assert app.config["GEMINI_API_KEY"] is None
     assert app.config["GEMINI_TIMEOUT_SECONDS"] == 60

@@ -25,6 +25,12 @@ class Config:
     SEGMENT_CACHE_SIZE = 50  # recent Gemini splitting answers kept in memory
     OFFLINE_DRAFT_WORDS = 200  # target chunk size when splitting without Gemini
 
+    # Free checks on a student's explanation, before Gemini (DEC-028)
+    LESSON_MIN_WORDS = 25
+    LESSON_MAX_WORDS = 600
+    COPY_PHRASE_WORDS = 3  # the copy check compares 3-word phrases
+    COPY_MAX_SHARE = 0.40  # 40% or more of the phrases found in the concept's text = copied
+
     # Gemini (DEC-021). Without a key or model, Gemini counts as unavailable and fallbacks run.
     GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
     GEMINI_MODEL = os.environ.get("GEMINI_MODEL")  # used by any task without its own setting

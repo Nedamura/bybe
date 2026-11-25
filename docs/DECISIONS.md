@@ -113,7 +113,7 @@ The final converted User-uploaded PDF to Bybe Module is then shown to the user f
 ### DEC-005 — Submission Validation
 **Classification:** From research paper
 
-**Decision status:** Not recorded
+**Decision status:** Superseded by DEC-028 (Accepted 2026-11-25, project owner's `APPROVE: dec 26 and dec 28`). The text below is kept as the research paper's original requirement.
 
 Tier 1 uses deterministic local validation:
 
@@ -125,20 +125,20 @@ For Feynman Essay, the minimum is 25 words.
 
 Tier 2 uses an AI (Gemini) to check whether the explanation or answer of the user correctly answers the current question.
 
-**Proposed change (DEC-028, Proposed 2026-11-25):** Tier 1 of 25–600 words, a profanity list, and a 3-word-phrase copy check (0.40); Tier 2 as "on topic and in English", judged in Lino's listening request. Not accepted.
+**Replaced by DEC-028 (Accepted 2026-11-25):** Tier 1 of 25–600 words, a profanity list, and a 3-word-phrase copy check (0.40); Tier 2 as "on topic and in English", judged in Lino's listening request.
 
 ### DEC-006 — AI Evaluation and Fallback
 **Classification:** From research paper
 
-**Decision status:** Not recorded
+**Decision status:** Superseded by DEC-026 and DEC-028 (both Accepted 2026-11-25, project owner's `APPROVE: dec 26 and dec 28`). The text below is kept as the research paper's original requirement.
 
 Google Gemini performs semantic evaluation and generates feedback.
 
 When the AI service is unavailable, Bybe uses a local heuristic evaluator.
 
-**Proposed change (DEC-026, Proposed 2026-11-25):** keep Gemini with a local fallback, but replace per-submission scoring with Lino listening after each lesson and grading Lino's seatwork at the end of each session. Not accepted.
+**Replaced by DEC-026 (Accepted 2026-11-25):** per-submission scoring becomes Lino listening after each lesson and grading Lino's seatwork at the end of each session.
 
-**Proposed change (DEC-028, Proposed 2026-11-25):** for Phase 4 lessons, no local heuristic evaluator: lessons are unavailable while Gemini is unavailable, and finished work is never lost. Not accepted.
+**Replaced by DEC-028 (Accepted 2026-11-25):** for Phase 4 lessons, no local heuristic evaluator: lessons are unavailable while Gemini is unavailable, and finished work is never lost. Importing keeps its offline fallbacks (DEC-021).
 
 ### DEC-007 — Active Pool
 **Classification:** From research paper
@@ -649,7 +649,7 @@ Rive remains under consideration and is not an approved replacement.
 
 **Implementation status:** Implemented (step 3.5b, verified 2026-11-23: `GEMINI_DOMAIN_MODEL` and `GEMINI_SEGMENT_MODEL` with fallback to `GEMINI_MODEL`; `GeminiClient` tries a model list in order, moving on only after 429 or 503, and logs the model that answered. Verified by 19 client tests and a live check in which `gemini-3.8-flash` returned 503 and `gemini-3.5-flash-lite` answered. Step 3.6, verified 2026-11-23: `create_module_importer` gives the domain check `GEMINI_DOMAIN_MODEL` (falling back to `GEMINI_MODEL`) and splitting `GEMINI_SEGMENT_MODEL`. Live `/analyze` runs answered with Flash-Lite for both, and when Flash-Lite returned 503 the splitter moved on to `gemini-3.6-flash`, which answered.)
 
-**Proposed change (DEC-028, Proposed 2026-11-25):** three new task settings (`GEMINI_LISTEN_MODEL`, `GEMINI_QUESTION_MODEL`, `GEMINI_GRADE_MODEL`), one retry of the same model after a 503 for every task, and per-task timeouts. Not accepted.
+**Amended by DEC-028 (Accepted 2026-11-25, project owner's `APPROVE: dec 26 and dec 28`):** three new task settings (`GEMINI_LISTEN_MODEL`, `GEMINI_QUESTION_MODEL`, `GEMINI_GRADE_MODEL`); `GeminiClient` retries the same model once after a 503, after a short pause, before moving to the next model, for every task (DEC-023 had no retries; see "Retrying the same model with a delay" under its alternatives); per-task timeouts (importing keeps 60 seconds). Implementation status of the amendment: Not Started (step 4.3).
 
 **Context:** DEC-021 sets a single `GEMINI_MODEL` for every Gemini task. Checks on 2026-11-22 and 2026-11-23 showed three things:
 
@@ -872,11 +872,13 @@ Example: a student imports an OOP module, confirms the preview, and adds the mod
 ### DEC-026 — Lino's Curiosity, the Correction Ladder, and the Teach → Seatwork → Grade Session
 **Classification:** Working design direction
 
-**Decision status:** Proposed
+**Decision status:** Accepted
+
+**Approval source:** Project owner, explicit `APPROVE: dec 26 and dec 28`, 2026-11-25, after the step 4.0 experiment confirmed the design on real concepts (see DEC-028). Approved scope: the whole proposal below. Its open questions stay open, to be settled in the proposals for the phases that build each part, except open question 1 (simplicity), which DEC-028 settles: simplicity is shown as a note only and never used for rewards. Item 11 (offline mode) does not apply to Phase 4 lessons, which are unavailable while Gemini is unavailable (DEC-028 item 8); whether later phases get an offline mode is to be decided then. Parts that need the session builder or the module-based Active Pool also depend on DEC-025, which is still Proposed.
 
 **Proposal source:** Project owner, in discussions on 2026-11-24 and 2026-11-25. The project owner asked for sessions that feel like teaching "a real curious human", with lesson types that follow from Lino's state (wanting to learn more, wanting to clarify, being confused, not understanding a jargon word). The project owner proposed the three-part session (teaching, Lino's seatwork, grading), with seatwork and grading at the end of the session and progression based on grading. The project owner described this as one of the most important systems in Bybe. Claude Code contributed the needs-based design, the correction ladder, and the honesty mechanism for seatwork. Recorded by `RECORD PROPOSAL: Lino's curiosity, correction ladder, and seatwork session shape`, 2026-11-25.
 
-**Implementation status:** Not Started (foundations in Phase 4; session builder in Phase 5; other lesson types and multi-turn teaching in Phase 6; screens in Phase 7)
+**Implementation status:** Not Started (foundations in Phase 4 under DEC-028; session builder in Phase 5; other lesson types and multi-turn teaching in Phase 6; screens in Phase 7)
 
 **Context:**
 
@@ -994,7 +996,7 @@ Example: a student imports an OOP module, confirms the preview, and adds the mod
 
 **Open questions:**
 
-1. **Simplicity.** Seatwork measures *what* Lino learned, not *how clearly* he was taught. Keep simplicity as a separate note (and perhaps a small XP bonus) while seatwork drives progression? Claude Code's leaning: yes.
+1. **Simplicity.** Seatwork measures *what* Lino learned, not *how clearly* he was taught. Keep simplicity as a separate note (and perhaps a small XP bonus) while seatwork drives progression? Claude Code's leaning: yes. *Settled by DEC-028 (Accepted 2026-11-25): a note only, never used for rewards, because the student's text could influence it.*
 2. **XP fairness (DEC-008).** How XP is split: for teaching at all, for Lino's seatwork score, and for improvement over earlier sessions. Claude Code's leaning: all three, so a low seatwork score never feels like failure.
 3. **Retry loop.** After grading, offer "teach Lino what he missed": a short re-teach of the missed questions, then Lino retakes them. Claude Code's leaning: yes, as an optional step (about 1 extra request).
 4. **Sizes and caps:** questions per concept (about 5), questions per concept per session (about 3), lessons per session (about 3–5), Socratic turns per lesson (about 3).
@@ -1005,7 +1007,7 @@ Example: a student imports an OOP module, confirms the preview, and adds the mod
 
 **Required approvals:** acceptance by the project owner (`APPROVE:`). It depends on DEC-025 for the session builder and the module-based pool, and can be accepted with or separately from it. The open questions can be settled at approval or in the Phase 4–6 proposals that implement each part.
 
-**Paper differences (if accepted):** per-session seatwork and grading instead of a per-submission `accuracy_score`; Lino's needs choosing lesson types; the correction ladder and quote checks; progression based on grading. These would be added under "Paper Revisions Needed".
+**Paper differences:** per-session seatwork and grading instead of a per-submission `accuracy_score`; Lino's needs choosing lesson types; the correction ladder and quote checks; progression based on grading. Listed under "Paper Revisions Needed".
 
 ### DEC-027 — Refining the Five Lesson Types
 **Classification:** Working design direction
@@ -1111,7 +1113,9 @@ Each type answers a different need and relies on a different mechanism, so the s
 ### DEC-028 — Phase 4: Feynman Lesson, Lino's Listening, Seatwork, and Grading
 **Classification:** Working decision
 
-**Decision status:** Proposed
+**Decision status:** Accepted
+
+**Approval source:** Project owner, explicit `APPROVE: dec 26 and dec 28`, 2026-11-25. Approved scope: the whole decision below, including the project owner's choices listed under "Proposal source". Its three open questions (question rotation, timeout values and retry pause, the starter profanity list) are settled during implementation. It supersedes DEC-005 and DEC-006 and amends DEC-023, as described under "Consequences".
 
 **Proposal source:** `PROPOSE: Phase 4` (revised, 2026-11-25), the project owner's choices in the following discussion, and the step 4.0 experiment (two rounds on 2026-11-25). Recorded by `RECORD PROPOSAL: Phase 4 (DEC-028)`, 2026-11-25. Project owner's choices so far:
 
@@ -1253,9 +1257,7 @@ Each type answers a different need and relies on a different mechanism, so the s
 2. Timeout values (20 s and 45 s proposed) and the retry pause (3 s proposed).
 3. The starter profanity word list.
 
-**Required approvals:** acceptance by the project owner (`APPROVE:`), together with or after DEC-026.
-
-**Paper differences (if accepted):** per-session seatwork and grading instead of a per-submission `accuracy_score`; a phrase-overlap copy check (3-word phrases, 0.40) instead of SequenceMatcher above 0.80; Tier 2 as "on topic and in English" inside the listening request instead of a CS/IT check; no heuristic evaluator or circuit breaker for lessons (unavailable instead); one retry after a 503; a 600-word essay maximum; no `raw_xp`; English only. These would be added under "Paper Revisions Needed".
+**Paper differences:** per-session seatwork and grading instead of a per-submission `accuracy_score`; a phrase-overlap copy check (3-word phrases, 0.40) instead of SequenceMatcher above 0.80; Tier 2 as "on topic and in English" inside the listening request instead of a CS/IT check; no heuristic evaluator or circuit breaker for lessons (unavailable instead); one retry after a 503; a 600-word essay maximum; no `raw_xp`; English only. Listed under "Paper Revisions Needed".
 
 ---
 
@@ -1280,6 +1282,14 @@ Differences between the built application's design and research paper Draft v0.7
 | Active Pool | Spaced-repetition queue of 5 to 10 modules | Up to 15 individually chosen concepts (Phase 5 direction) | DEC-007, DEC-021 (Accepted) |
 | Gemini unavailable during import | Not described for segmentation | Offline draft of about 200-word page or paragraph groups that break and take titles at meaningful bookmarks, otherwise heading-like lines or page numbers; the PDF file name is the module title | DEC-021 (Accepted; amended twice on 2026-11-23) |
 | PDF text extraction details | Not described | Repeated headers/footers stripped; code indentation preserved | DEC-022 (Accepted) |
+| Evaluation of explanations | Per-submission `EvaluationResult` with an `accuracy_score`, feedback, and Lino's dialogue | Lino listens after each lesson (reaction and needs); at the end of a session Lino does seatwork on stored questions, graded with code-checked quotes; Lino's score is counted by code; Lino's needs choose later lessons; correction ladder for wrong ideas | DEC-026, DEC-028 (Accepted) |
+| Copy-paste check | `difflib.SequenceMatcher` above 0.80 against segments of the reference text | Share of the explanation's 3-word phrases found in the concept's text; 0.40 or more is rejected | DEC-028 (Accepted) |
+| Tier 2 for submissions | Relevance check | "On topic" and "in English", judged inside Lino's listening request (no separate request) | DEC-028 (Accepted) |
+| Explanation length | Minimum 25 words (Feynman Essay) | 25–600 words | DEC-028 (Accepted) |
+| Gemini unavailable during lessons | Local heuristic evaluator (circuit breaker) | No offline lesson evaluator: lessons are unavailable, sessions stay open, finished work is never lost | DEC-028 (Accepted) |
+| Gemini retries | Not described | One retry of the same model after a 503, then the backup model list | DEC-028 (Accepted; amends DEC-023) |
+| XP from evaluation | `raw_xp` returned with each evaluation | No XP in Phase 4; progression is to be based on Lino's code-counted seatwork score, never on Gemini-reported numbers | DEC-026, DEC-028 (Accepted) |
+| Language | Not described | English only for explanations and Lino's replies (for now) | DEC-028 (Accepted) |
 
 ---
 

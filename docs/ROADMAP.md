@@ -375,24 +375,23 @@ Design: DEC-021 (domain check, grounded concepts, analyse-then-save) and DEC-022
 
 ### Tasks
 
-- [ ] Implement the Feynman Essay lesson session.
-- [ ] Integrate Tier-1 submission validation.
-- [ ] Enforce the 25-word minimum.
-- [ ] Implement profanity and anti-copy checks.
-- [ ] Follow the documented Tier-2 validation workflow unless an approved revision supersedes it.
-- [ ] Build the Gemini evaluation service.
-- [ ] Validate structured AI responses.
-- [ ] Implement heuristic evaluation fallback.
-- [ ] Return accuracy feedback and Lino dialogue.
-- [ ] Add tests using mocked Gemini responses.
+Plan: DEC-028 (Accepted 2026-11-25), building the foundations of DEC-026 (Accepted 2026-11-25). Step 4.0 (experiment on real concepts) was run on 2026-11-25 before approval.
+
+- [ ] 4.1 Free checks (Tier 1): sanitising, 25–600 words, starter profanity list, 3-word-phrase copy check (0.40).
+- [ ] 4.2 Storage: `teaching_session` and `teaching_attempt` tables and the `concept.seatwork_questions` column, with a migration.
+- [ ] 4.3 `GeminiClient`: one retry after a 503, per-task timeouts, and the `GEMINI_LISTEN_MODEL`, `GEMINI_QUESTION_MODEL`, and `GEMINI_GRADE_MODEL` settings (amends DEC-023).
+- [ ] 4.4 Lino listens after a Feynman Essay: reaction and needs, "in English" and "on topic" checks (Tier 2), quote-checked wrong ideas.
+- [ ] 4.5 Seatwork questions (once per concept, passage-checked, stored) and grading (quote-checked verdicts, "what Lino believes", score counted by code).
+- [ ] 4.6 Session endpoints (`/api/sessions`, `/lessons`, `/finish`), "Lino is taking a nap" when Gemini is unavailable, and a live run on saved concepts.
+- [ ] Tests with a fake Gemini for every step.
 
 ### Completion Criteria
 
-A student can submit an explanation about an imported study module and receive structured feedback from Lino.
+A student can teach Lino one or more concepts of an imported study module in a session, and then see Lino's seatwork, graded with Lino's score, what he got wrong, and what he was never taught.
 
-Invalid submissions are rejected appropriately.
+Invalid submissions (too short or long, not allowed words, copied, not in English, off topic) are rejected with plain messages.
 
-Gemini failures do not prevent supported offline practice.
+Gemini failures never lose a student's work: lessons say Lino is unavailable, sessions stay open, and lessons resume when Gemini is available.
 
 **Status:** Not Started
 
@@ -549,7 +548,7 @@ Coding agents must not mark tasks completed based solely on intended behavior.
 
 ## 4. Immediate Next Milestone
 
-**Current priority:** Phase 4 — First Learning Experience: Feynman Essay. Phase 3 (Domain Validation and Module Persistence) was completed on 2026-11-23: PDF or pasted material is checked for CS/IT, split into concepts of exact source text (Gemini with a backup model list and an answer cache, or the offline draft), previewed through `POST /api/modules/analyze`, and saved with its concepts behind the per-passage grounding guard (DEC-021 with three amendments, DEC-022, DEC-023, DEC-024). Phase 4 starts with `PROPOSE: Phase 4`. DEC-005 (submission validation) and DEC-006 (AI evaluation and fallback) are from the research paper and their decision status is "Not recorded", so they need the project owner's decision before implementation.
+**Current priority:** Phase 4 — First Learning Experience: Feynman Essay. Phase 3 (Domain Validation and Module Persistence) was completed on 2026-11-23: PDF or pasted material is checked for CS/IT, split into concepts of exact source text (Gemini with a backup model list and an answer cache, or the offline draft), previewed through `POST /api/modules/analyze`, and saved with its concepts behind the per-passage grounding guard (DEC-021 with three amendments, DEC-022, DEC-023, DEC-024). Phase 4 is planned by DEC-028 (Accepted 2026-11-25), which builds the foundations of DEC-026 (Lino's curiosity and the teach → seatwork → grade session, Accepted 2026-11-25) and supersedes DEC-005 and DEC-006. Step 4.0 (an experiment on real concepts) was run on 2026-11-25; the next step is 4.1 (free checks). The demo is about two weeks away (as of 2026-11-25) and will show the backend working through requests, plus slides. DEC-025 (module-based Active Pool and session builder) and DEC-027 (refining the five lesson types) are Proposed, for Phases 5 and 6.
 
 Phases 0, 1, 2, and 3 are complete. Phase 3 delivered the CS/IT domain check, grounded concept segmentation with its fallbacks, the `Concept` table, the analyse endpoint, and saving with concepts (DEC-021 to DEC-024). Phase 2 delivered local PDF and pasted-text extraction with validation and a preview endpoint (DEC-018, DEC-020). Phase 1 delivered the application structure (DEC-012), environment-based configuration (DEC-013), MySQL connection (DEC-014), migrations (DEC-015), test-database strategy (DEC-016), and the `StudyModule` model with its create/retrieve/list API (DEC-017).
 

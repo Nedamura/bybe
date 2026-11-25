@@ -1,0 +1,55 @@
+"""A short starter list of words an explanation may not contain (DEC-028).
+
+Words are matched as whole words only, so ordinary words that contain one of them, such as
+"class", "assessment", or "Dickens", are fine. Add new words in lowercase.
+"""
+
+NOT_ALLOWED_WORDS = frozenset(
+    {
+        "arse",
+        "ass",
+        "asshole",
+        "assholes",
+        "bastard",
+        "bastards",
+        "bitch",
+        "bitches",
+        "bitchy",
+        "bullshit",
+        "cock",
+        "cocksucker",
+        "cunt",
+        "cunts",
+        "dick",
+        "dickhead",
+        "dumbass",
+        "fag",
+        "faggot",
+        "fuck",
+        "fucked",
+        "fucker",
+        "fuckers",
+        "fuckin",
+        "fucking",
+        "fucks",
+        "jackass",
+        "motherfucker",
+        "motherfucking",
+        "nigga",
+        "nigger",
+        "piss",
+        "pissed",
+        "pussy",
+        "retard",
+        "retarded",
+        "shit",
+        "shithead",
+        "shits",
+        "shitty",
+        "slut",
+        "sluts",
+        "stfu",
+        "whore",
+        "wtf",
+    }
+)
