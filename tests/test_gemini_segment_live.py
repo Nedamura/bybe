@@ -38,6 +38,7 @@ LECTURE = [
 def test_real_gemini_splits_a_short_lecture_into_exact_concepts():
     settings = dotenv_values(ENV_FILE)
     settings["GEMINI_TIMEOUT_SECONDS"] = Config.GEMINI_TIMEOUT_SECONDS
+    settings["GEMINI_RETRY_DELAY_SECONDS"] = Config.GEMINI_RETRY_DELAY_SECONDS
     client = create_gemini_client(settings, "GEMINI_SEGMENT_MODEL")
     if client.sdk_client is None:
         pytest.skip("GEMINI_API_KEY and a Gemini model are not set in .env")

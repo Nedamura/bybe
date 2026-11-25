@@ -39,6 +39,16 @@ def test_import_limits_are_configured(app):
     assert app.config["OFFLINE_DRAFT_WORDS"] == 200
 
 
+def test_gemini_retry_and_lesson_timeouts_are_configured(app):
+    assert app.config["GEMINI_TIMEOUT_SECONDS"] == 60  # importing keeps its timeout
+    assert app.config["GEMINI_RETRY_DELAY_SECONDS"] == 3
+    assert app.config["GEMINI_LISTEN_TIMEOUT_SECONDS"] == 20
+    assert app.config["GEMINI_QUESTION_TIMEOUT_SECONDS"] == 45
+    assert app.config["GEMINI_GRADE_TIMEOUT_SECONDS"] == 45
+    for setting in ("GEMINI_LISTEN_MODEL", "GEMINI_QUESTION_MODEL", "GEMINI_GRADE_MODEL"):
+        assert setting in app.config
+
+
 def test_lesson_free_check_limits_are_configured(app):
     assert app.config["LESSON_MIN_WORDS"] == 25
     assert app.config["LESSON_MAX_WORDS"] == 600

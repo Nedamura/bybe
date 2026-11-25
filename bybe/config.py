@@ -37,7 +37,17 @@ class Config:
     # Models per task (DEC-023): one name, or a comma-separated list tried in order
     GEMINI_DOMAIN_MODEL = os.environ.get("GEMINI_DOMAIN_MODEL")
     GEMINI_SEGMENT_MODEL = os.environ.get("GEMINI_SEGMENT_MODEL")
-    GEMINI_TIMEOUT_SECONDS = 60
+    GEMINI_TIMEOUT_SECONDS = 60  # importing: the CS/IT check and splitting
+    # A busy model (503) is tried once more after this pause, then the next model (DEC-028)
+    GEMINI_RETRY_DELAY_SECONDS = 3
+
+    # Gemini for lessons (DEC-028): Lino listening, writing seatwork questions, grading
+    GEMINI_LISTEN_MODEL = os.environ.get("GEMINI_LISTEN_MODEL")
+    GEMINI_QUESTION_MODEL = os.environ.get("GEMINI_QUESTION_MODEL")
+    GEMINI_GRADE_MODEL = os.environ.get("GEMINI_GRADE_MODEL")
+    GEMINI_LISTEN_TIMEOUT_SECONDS = 20  # the student is waiting for Lino's reaction
+    GEMINI_QUESTION_TIMEOUT_SECONDS = 45
+    GEMINI_GRADE_TIMEOUT_SECONDS = 45
 
 
 class DevelopmentConfig(Config):
