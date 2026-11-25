@@ -73,7 +73,7 @@ Bybe supports five learning modes:
 4. Analogy Craft
 5. Jargon Flashcards
 
-**Proposed change (DEC-027, Proposed 2026-11-25):** confirm the five types with refinements: rename Jargon Flashcards to "Jargon Buster" (explaining, not rote recall), broaden Lino's Mind Trace to "Lino tries it" (applying what he was taught), and add "where does it break?" to Analogy Craft. Not accepted.
+**Proposed change (DEC-027, Proposed 2026-11-25):** confirm the five types with refinements: rename Jargon Flashcards to "Jargon Buster" (explaining, not rote recall), broaden Lino's Mind Trace to "Lino tries it" (applying what he was taught), and add a clarification step to Analogy Craft used only when Lino needs it. Not accepted.
 
 ### DEC-003 — PDF Import Restrictions
 **Classification:** From research paper
@@ -1006,7 +1006,7 @@ Example: a student imports an OOP module, confirms the preview, and adds the mod
 
 **Decision status:** Proposed
 
-**Proposal source:** Project owner asked on 2026-11-25 whether the five lesson types are a good selection for Bybe, each with its own benefit while staying focused on learning by teaching. Claude Code reviewed them and suggested three refinements. Recorded by `RECORD PROPOSAL: refine the five lesson types`, 2026-11-25.
+**Proposal source:** Project owner asked on 2026-11-25 whether the five lesson types are a good selection for Bybe, each with its own benefit while staying focused on learning by teaching. Claude Code reviewed them and suggested three refinements. Recorded by `RECORD PROPOSAL: refine the five lesson types`, 2026-11-25. **Revised** the same day by `RECORD PROPOSAL: need-driven clarification in Analogy Craft`: the project owner found a required "where does it break?" step unnecessary ("like saying is it LITERALLY like my obviously non literal analogy") and proposed a clarification step instead, used "only when necessary and needed", since lesson types and their steps follow Lino's needs and current state.
 
 **Implementation status:** Not Started (Feynman Essay in Phase 4; the others in Phase 6)
 
@@ -1029,7 +1029,7 @@ Example: a student imports an OOP module, confirms the preview, and adds the mod
 | Feynman Essay | Has never heard of the concept | 1, 4 | Organising a whole concept in the student's own words | Long typing; best for new concepts rather than every review |
 | Socratic Back-and-Forth | Gaps and wrong ideas | 2, 3 | Answering a curious learner's questions, the deepest mechanism; home of the correction ladder | Most requests (one per turn); needs a turn cap |
 | Lino's Mind Trace | Lost the steps | 3 | The only type where the student finds Lino's mistake instead of explaining, and the only one that is not mainly typing | Suits only concepts with steps; hardest to build (flowcharts) |
-| Analogy Craft | Confused; explanation too complicated | 5, 4 | Shows structural understanding; strong for memory | Hardest to grade fairly ("is this a good analogy?" is subjective) |
+| Analogy Craft | Confused; explanation too complicated | 5, 4 | Shows structural understanding; strong for memory | Hard to grade on its own ("is this a good analogy?" is subjective); an analogy can also imply something wrong |
 | Jargon Flashcards | Did not understand a word | 4 | Quick, short, and cheap; suits reviews and vocabulary | The name suggests rote flashcards, the opposite of teaching |
 
 Each type answers a different need and relies on a different mechanism, so the set has no redundant type and covers all five mechanisms.
@@ -1048,11 +1048,18 @@ Each type answers a different need and relies on a different mechanism, so the s
    - Lino's mistakes come from what the student taught him or left out (DEC-026's honesty rule), so the student is in effect debugging their own teaching.
    - Offered only for concepts that suit it (DEC-025 open question 7).
    - The name ("Lino's Mind Trace" or "Lino Tries It") is to be decided.
-4. **Add "where does it break?" to Analogy Craft.**
-   - After the student's analogy, Lino asks where the comparison stops working: "So is a foreign key *exactly* like a library card? Where's it different?"
-   - The student is judged on understanding the analogy's limits, not on how clever it is. This makes grading fairer and carries out the "demonstrate whether the comparisons are accurate" part of the mode's description.
-5. **Feynman Essay and Socratic Back-and-Forth stay as described.** Seatwork (DEC-026) remains a check after teaching, not a lesson type.
-6. **Proposed Phase 6 build order:**
+4. **Add a clarification step to Analogy Craft, used only when Lino needs it.**
+   - The student gives an analogy. If Lino's listening finds no need, he is simply happy ("Ohhh, like a student ID! Got it!") and the lesson ends.
+   - Lino asks for a clarification only when his listening finds a need:
+     - **a vague part:** part of the analogy does not clearly connect to the concept ("Wait, what's the 'records' part in a database?");
+     - **a misleading implication:** the analogy could plant a wrong idea. Lino takes it a step too far, and the student corrects him (DEC-026's correction ladder): "Oh! So when a student graduates, someone else can get their primary key?"
+   - When it helps, Lino may retell the analogy in the concept's own terms and ask whether he got it right ("So every row gets its own primary key, like every student gets an ID… did I get it right?"). The student checks Lino's translation, which keeps the work light while still teaching.
+   - The analogy itself is not graded. How well it worked shows in Lino's seatwork (DEC-026), answered from what the student taught him, analogy included.
+5. **No lesson type or follow-up step is mandatory.** This applies DEC-026's rule that Lino's needs and current state decide what happens:
+   - A session uses only the lesson types Lino needs. There is no required number or mix of types per session.
+   - Follow-up steps happen only when a need calls for them: Socratic Back-and-Forth stops early once Lino has no open needs; "Lino tries it" stops when the student's fix resolves everything; Jargon Buster covers only words Lino did not understand; Analogy Craft's clarification happens only as described in item 4.
+6. **Feynman Essay and Socratic Back-and-Forth stay as described.** Seatwork (DEC-026) remains a check after teaching, not a lesson type.
+7. **Proposed Phase 6 build order:**
    1. Socratic Back-and-Forth (central to Lino feeling natural and to the correction ladder);
    2. Jargon Buster (simplest; makes reviews quick);
    3. Analogy Craft;
@@ -1062,7 +1069,9 @@ Each type answers a different need and relies on a different mechanism, so the s
 
 - One type per need and per mechanism keeps every type useful and the set easy to explain.
 - "Lino tries it" fills the set's main gap: computing is about applying ideas, and the other four types are all forms of explaining.
-- The renaming and the "where does it break?" step keep every type a teaching activity and make Analogy Craft fairer to grade.
+- The renaming keeps every type a teaching activity.
+- A need-driven clarification keeps Analogy Craft natural: a real friend accepts a clear analogy and only asks about a part that does not connect, or gets confused when the analogy misleads. Grading through seatwork avoids judging how good an analogy is.
+- Making every step need-driven keeps sessions short and natural, and saves requests.
 - Building Socratic first makes sessions feel natural soonest.
 
 **Alternatives considered:**
@@ -1070,6 +1079,8 @@ Each type answers a different need and relies on a different mechanism, so the s
 - **Keep DEC-002 exactly as in the research paper.** No changes needed, but "flashcards" invites rote recall, Mind Trace stays limited to inspecting reasoning, and analogies are hard to grade fairly.
 - **Add a sixth type** (for example, a separate "apply it" or "compare two concepts" type). More variety, but more to build, test, and balance. Applying is covered by broadening Mind Trace, and comparing concepts by Socratic questions (DEC-026).
 - **Drop a type** (for example, Jargon Flashcards, as a smaller version of the Feynman Essay). Simpler, but loses the quickest type, which suits reviews and unexplained-word needs.
+- **A required "where does it break?" step in Analogy Craft** (in the first version of this proposal): after every analogy, Lino asks where the comparison stops working. Rejected by the project owner on 2026-11-25 as pedantic, since students do not mean analogies literally; its benefits (fair grading, catching misleading analogies) are covered by seatwork and by the need-driven clarification.
+- **A clarification after every analogy.** Predictable, but turns into a routine quiz step when the analogy was already clear.
 - **Paper's build order** (no order given beyond Feynman first). Building the cheapest types first would be quicker, but sessions would stay less natural until Socratic exists.
 
 **Consequences:**
@@ -1077,6 +1088,7 @@ Each type answers a different need and relies on a different mechanism, so the s
 - When accepted, DEC-002 is confirmed with these refinements. `PROJECT_CONTEXT.md` §4 and the Phase 6 roadmap tasks need updating (names, "Lino tries it", the build order). DEC-026's tables use the current names until then.
 - "Lino tries it" needs to know whether a concept has steps, code, or a workable example. This is the same open question as DEC-025 open question 7.
 - Tracing code needs care: Lino's trace must be checked against the material, and code tracing may need its own grounding rules.
+- Analogy Craft costs 1 Gemini request (listening to the analogy), plus 1 only when a clarification is needed. Lino's listening must report whether an analogy has a vague part or a misleading implication.
 - Phase 4 is unaffected (Feynman Essay only).
 
 **Open questions (to be settled in `PROPOSE: Phase 6`):**
@@ -1088,7 +1100,7 @@ Each type answers a different need and relies on a different mechanism, so the s
 
 **Required approvals:** acceptance by the project owner (`APPROVE:`), which would also record DEC-002 as Accepted with these refinements.
 
-**Paper differences (if accepted):** "Jargon Flashcards" renamed "Jargon Buster" and framed as explaining; Lino's Mind Trace broadened to applying (flowcharts, code traces, worked examples); Analogy Craft adds "where does it break?"; a Phase 6 build order. These would be added under "Paper Revisions Needed".
+**Paper differences (if accepted):** "Jargon Flashcards" renamed "Jargon Buster" and framed as explaining; Lino's Mind Trace broadened to applying (flowcharts, code traces, worked examples); Analogy Craft adds a clarification step used only when Lino needs it, and the analogy itself is not graded (seatwork shows how well it worked), replacing the paper's "demonstrate whether the comparisons are accurate"; follow-up steps in every type are need-driven; a Phase 6 build order. These would be added under "Paper Revisions Needed".
 
 ---
 
