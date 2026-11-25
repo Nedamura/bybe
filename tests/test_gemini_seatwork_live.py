@@ -61,7 +61,7 @@ def test_real_gemini_writes_questions_and_grades_lino_honestly():
     assert all(quote_found(q["answer_quote"], NOTES) for q in concept.seatwork_questions)
     seatwork = results["concepts"][0]["seatwork"]
     verdicts = [item["verdict"] for item in seatwork]
-    assert results["score"]["asked"] == 3
+    assert results["concepts"][0]["asked"] == 3
     assert "not_taught" in verdicts or "unsure" in verdicts, seatwork  # not everything was taught
     for item in seatwork:
         if item["verdict"] in ("correct", "wrong"):

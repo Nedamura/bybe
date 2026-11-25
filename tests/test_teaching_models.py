@@ -171,6 +171,7 @@ def test_session_to_dict_lists_its_lessons_and_results(app):
     assert data["results"] == RESULTS
     assert data["lessons"] == [attempt.to_dict()]
     assert data["lessons"][0]["concept_id"] == concept.id
+    assert data["lessons"][0]["concept_title"] == "Stacks"
     assert data["lessons"][0]["needs"] == NEEDS
 
 

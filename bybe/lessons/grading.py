@@ -68,12 +68,15 @@ def grade_session(attempts, question_writer, grader, times_graded_before):
             for question_id, (owner, question) in question_ids.items()
             if owner is concept
         ]
+        unsure = sum(1 for item in seatwork if item["verdict"] == "unsure")
         concept_results.append(
             {
                 "concept_id": concept.id,
                 "title": concept.title,
                 "correct": sum(1 for item in seatwork if item["verdict"] == "correct"),
                 "asked": len(seatwork),
+                # "unsure" means we couldn't judge, not that the student failed: not counted
+                "out_of": len(seatwork) - unsure,
                 "seatwork": seatwork,
                 "lino_believes": lino_believes(concept, attempts),
                 "simplicity": average_simplicity(concept, attempts),
@@ -82,9 +85,10 @@ def grade_session(attempts, question_writer, grader, times_graded_before):
 
     return {
         "concepts": concept_results,
+        # Lino's score: correct answers out of the questions that could be judged
         "score": {
             "correct": sum(result["correct"] for result in concept_results),
-            "asked": sum(result["asked"] for result in concept_results),
+            "out_of": sum(result["out_of"] for result in concept_results),
         },
         "lino_summary": answer.lino_summary.strip() or DEFAULT_SUMMARY,
     }

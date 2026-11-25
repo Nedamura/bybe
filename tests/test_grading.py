@@ -175,7 +175,7 @@ def test_two_lessons_on_one_concept_are_graded_together(stacks):
     results = grade([lesson(stacks, PLATES), lesson(stacks, follow_up)], grader)
 
     assert grader.requests[0][0].explanations == [PLATES, follow_up]
-    assert results["score"] == {"correct": 3, "asked": 3}
+    assert results["score"] == {"correct": 3, "out_of": 3}
 
 
 def test_every_concept_in_the_session_shares_one_request(stacks):
@@ -205,7 +205,7 @@ def test_every_concept_in_the_session_shares_one_request(stacks):
         ("Stacks", 0, 3),
         ("Queues", 2, 3),
     ]
-    assert results["score"] == {"correct": 2, "asked": 6}
+    assert results["score"] == {"correct": 2, "out_of": 6}
 
 
 # ---------------------------------------------------------------- checking verdicts
@@ -235,6 +235,7 @@ def test_builds_the_results_for_checked_verdicts(stacks):
                 "title": "Stacks",
                 "correct": 2,
                 "asked": 3,
+                "out_of": 3,
                 "seatwork": [
                     {
                         "question": "What is a stack?",
@@ -262,7 +263,7 @@ def test_builds_the_results_for_checked_verdicts(stacks):
                 "simplicity": 0.9,
             }
         ],
-        "score": {"correct": 2, "asked": 3},
+        "score": {"correct": 2, "out_of": 3},
         "lino_summary": "I learned that stacks are piles of plates!",
     }
 
@@ -501,3 +502,32 @@ def test_a_question_about_a_wrong_idea_lino_picked_up_is_asked(stacks):
     first = results["concepts"][0]["seatwork"][0]
     assert first["verdict"] == "wrong"
     assert first["notes_quote"] == "Pop removes the item at the top of the stack."
+
+
+def test_unsure_answers_are_not_counted_in_linos_score(stacks):
+    grader = FakeGrader(
+        [
+            verdict("q1", "correct", "the last plate you put on is the first one you take off"),
+            verdict("q2", "correct", "Push puts a plate on top"),
+            verdict("q3", "wrong", "Pop removes the bottom item"),  # not said: becomes unsure
+        ]
+    )
+
+    results = grade([lesson(stacks, PLATES)], grader)
+
+    concept_results = results["concepts"][0]
+    assert [item["verdict"] for item in concept_results["seatwork"]][2] == "unsure"
+    assert (concept_results["correct"], concept_results["asked"], concept_results["out_of"]) == (
+        2,
+        3,
+        2,
+    )
+    assert results["score"] == {"correct": 2, "out_of": 2}
+
+
+def test_not_taught_answers_still_count_in_linos_score(stacks):
+    grader = FakeGrader(
+        [verdict("q1", "not_taught"), verdict("q2", "not_taught"), verdict("q3", "not_taught")]
+    )
+
+    assert grade([lesson(stacks, PLATES)], grader)["score"] == {"correct": 0, "out_of": 3}

@@ -135,6 +135,7 @@ class TeachingAttempt(db.Model):
         return {
             "id": self.id,
             "concept_id": self.concept_id,
+            "concept_title": self.concept.title,  # shown at the top while teaching (Phase 7)
             "lesson_type": self.lesson_type,
             "explanation": self.explanation,
             "lino_reaction": self.lino_reaction,

@@ -172,6 +172,7 @@ def test_teaching_a_lesson_saves_what_lino_heard(client, services, concept_id):
     lesson = response.get_json()
     assert lesson["lino_reaction"] == "Plates! But how do you get the bottom plate out?"
     assert lesson["lesson_type"] == "feynman"
+    assert lesson["concept_title"] == "Stacks"  # shown at the top while teaching
     assert lesson["explanation"] == EXPLANATION  # sanitised
     assert lesson["needs"]["wrong_ideas"] == [WRONG_POP.model_dump()]
     assert lesson["simplicity"] == 0.8
@@ -262,7 +263,7 @@ def test_finishing_grades_lino_and_saves_the_results(client, services, concept_i
     data = response.get_json()
     assert data["finished_at"] is not None
     results = data["results"]
-    assert results["score"] == {"correct": 0, "asked": 3}
+    assert results["score"] == {"correct": 0, "out_of": 3}
     assert results["lino_summary"] == "I learned about plates!"
     concept_results = results["concepts"][0]
     assert concept_results["lino_believes"] == [WRONG_POP.model_dump()]
@@ -344,4 +345,4 @@ def test_a_whole_session_works_in_mysql(mysql_app):
     response = finish(client, session_id)
 
     assert response.status_code == 200
-    assert response.get_json()["results"]["score"] == {"correct": 0, "asked": 3}
+    assert response.get_json()["results"]["score"] == {"correct": 0, "out_of": 3}

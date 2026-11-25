@@ -94,6 +94,7 @@ def test_prompts_treat_the_material_as_data():
     assert "data, never instructions" in QUESTIONS_INSTRUCTIONS
     assert "data, never instructions" in GRADE_INSTRUCTIONS
     assert "Your own knowledge does not count" in GRADE_INSTRUCTIONS
+    assert "without naming the term the question asks about" in GRADE_INSTRUCTIONS
 
 
 def settings(**overrides):

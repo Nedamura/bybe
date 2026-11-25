@@ -462,7 +462,7 @@ All five modes are accessible and use the shared evaluation and progression syst
 
 - [ ] Build responsive HTML/CSS/JavaScript interfaces.
 - [ ] Implement study-module management screens.
-- [ ] Implement teaching-session screens.
+- [ ] Implement teaching-session screens. Requirement (project owner, 2026-11-26): during a session, the title of the concept currently being taught is shown at the top of the teaching screen, as a simple visible guide to what is being taught; it changes when the session moves to another concept. Lesson data includes `concept_title` for this (step 4.6). Guidance beyond the title (for example, key terms behind an optional "need a hint?" button) is to be decided with the Phase 5 and Phase 7 designs; the seatwork questions are never shown while teaching.
 - [ ] Display feedback, progression, and review information.
 - [ ] Integrate Jacob's approved Lino illustrations and SVG animations.
 - [ ] Connect mascot animation states to application events.
