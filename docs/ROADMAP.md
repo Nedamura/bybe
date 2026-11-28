@@ -444,6 +444,8 @@ Progression follows DEC-029 and the non-punitive principles: studying is never b
 
 ## PHASE 6 — Remaining Learning Modes
 
+**Order:** built after Phase 7 (DEC-030, Accepted 2026-11-28). Starts with Socratic Back-and-Forth and Jargon Buster (DEC-027, Proposed, needs approval first), adding each lesson type to the existing screens.
+
 **Goal:** Complete Bybe's five-mode learning system.
 
 ### Tasks
@@ -464,6 +466,8 @@ All five modes are accessible and use the shared evaluation and progression syst
 ---
 
 ## PHASE 7 — Frontend and Lino Integration
+
+**Order:** built right after Phase 5, before Phase 6 (DEC-030, Accepted 2026-11-28), so the demo shows the core loop in the browser with the Feynman Essay. The teaching screen has a slot for each lesson type, so Phase 6 adds types without rebuilding it. Lino's art: Jacob's approved illustrations if ready, otherwise a placeholder SVG Lino. To settle at the start: the demo date, whether the illustrations are ready, and building in two passes (every core screen working, then polish).
 
 **Goal:** Provide a usable browser interface for Bybe's backend.
 
@@ -543,7 +547,7 @@ The implementation order should respect these dependencies:
 - Learning sessions depend on accepted study material.
 - AI evaluation depends on valid session submissions.
 - XP progression depends on completed learning sessions.
-- The Active Pool depends on valid learning history and first-teach status.
+- The Active Pool and the session builder depend on Lino's memory per concept (the review ladder, DEC-029).
 - The full frontend depends on stable backend contracts.
 
 Avoid implementing dependent features before their underlying components are sufficiently stable.
@@ -567,7 +571,7 @@ Coding agents must not mark tasks completed based solely on intended behavior.
 
 ## 4. Immediate Next Milestone
 
-**Current priority:** Phase 5 — User Progression and Gamification. Planned by DEC-029 (Accepted 2026-11-28) with DEC-025 (module-based Active Pool and session builder, Accepted 2026-11-28) and DEC-008 (non-punitive principles, Accepted 2026-11-28). Steps 5.0 (simulation), 5.1 (accounts and ownership), and 5.2 (XP, account level, streaks, and Lino's growth) are done; the next step is 5.3 (Active Pool and Lino's memory per concept: the review ladder). Phase 4 (First Learning Experience) was completed on 2026-11-26. DEC-027 (refining the five lesson types, Proposed) belongs to Phase 6, which follows Phase 5 starting with Socratic Back-and-Forth and Jargon Buster. The demo is about two weeks away (as of 2026-11-25); its format is not decided.
+**Current priority:** Phase 5 — User Progression and Gamification. Planned by DEC-029 (Accepted 2026-11-28) with DEC-025 (module-based Active Pool and session builder, Accepted 2026-11-28) and DEC-008 (non-punitive principles, Accepted 2026-11-28). Steps 5.0 (simulation), 5.1 (accounts and ownership), and 5.2 (XP, account level, streaks, and Lino's growth) are done; the next step is 5.3 (Active Pool and Lino's memory per concept: the review ladder). Phase 4 (First Learning Experience) was completed on 2026-11-26. After Phase 5 comes Phase 7 (frontend and Lino), then Phase 6 (the remaining lesson types, starting with Socratic Back-and-Forth and Jargon Buster; DEC-027 is Proposed and needs approval first), as decided by DEC-030 (Accepted 2026-11-28). The demo is about two weeks away (as of 2026-11-25); its format is not decided.
 
 Phases 0, 1, 2, 3, and 4 are complete. Phase 4 delivered the first learning-by-teaching session: free checks, Lino listening, seatwork questions, grading, and the session endpoints (DEC-026, DEC-028). Phase 3 delivered the CS/IT domain check, grounded concept segmentation with its fallbacks, the `Concept` table, the analyse endpoint, and saving with concepts (DEC-021 to DEC-024). Phase 2 delivered local PDF and pasted-text extraction with validation and a preview endpoint (DEC-018, DEC-020). Phase 1 delivered the application structure (DEC-012), environment-based configuration (DEC-013), MySQL connection (DEC-014), migrations (DEC-015), test-database strategy (DEC-016), and the `StudyModule` model with its create/retrieve/list API (DEC-017).
 

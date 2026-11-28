@@ -1394,6 +1394,7 @@ Recorded by `RECORD PROPOSAL: Phase 5 (DEC-029)`, 2026-11-28.
     | 5.5 | Subject areas at import, Mastery Points, ranks, titles, profile |
 
     Then Phase 6, starting with Socratic Back-and-Forth and Jargon Buster (DEC-027's order). The session builder is written without depending on lesson types; Phase 6 adds the choice of type from Lino's needs.
+    *(Amended by DEC-030, Accepted 2026-11-28: Phase 7 (frontend) comes before Phase 6, so the demo shows the core loop in the browser.)*
 
 **Rationale:**
 
@@ -1490,6 +1491,73 @@ Recorded by `RECORD PROPOSAL: Phase 5 (DEC-029)`, 2026-11-28.
 - **Rationale:** the Library is where students look after their material, so deciding what a module contains belongs there; focus mode supports real study situations such as exams without weakening spaced repetition, because only due reviews move the ladder.
 - **Alternatives considered:** skipping only inside the pool (mixes "what the module contains" with "what I am working on now"); requiring a module to leave the pool before its concepts are edited (pauses all of its concepts and makes them all due on return); 0 Mastery Points for every unticked concept (a hidden penalty for tidying a module, against principle 2); frozen Mastery Points with no time limit (pausing or unticking would keep ranks and titles polished forever); a set-aside concept fading as fast as an overdue one (punishes a break the student cannot review); focus mode that freezes concepts outside the focus (would let a student freeze everything by focusing on one concept); early practice that moves concepts up the ladder (cramming would earn Mastery Points and ranks); focus limited to one module at a time (exams often mix chapters).
 - **Consequences:** item 6's skipping becomes the Library selection (the stored "skipped" field becomes "included"); item 7 gains focus mode; item 9 changes: "never taught or skipped: 0 MP" becomes 0 MP for never-taught unticked concepts and frozen MP for learned ones, and "frozen while paused" becomes frozen for 30 days, then 1 MP per week (for paused modules and unticked concepts alike); the set-aside date of each concept or module is stored so the 30 days can be counted; the screens (Library ticks, the focus picker, the reminder) are Phase 7. Not in the research paper; listed under "Paper Revisions Needed".
+
+### DEC-030 — Phase Order Before the Demo: the Frontend Before the Remaining Lesson Types
+**Classification:** Working decision
+
+**Decision status:** Accepted
+
+**Approval source:** Project owner, explicit `APPROVE DEC-030`, 2026-11-28. Approved scope: the whole proposal below (option B). It amends DEC-029 item 11 and the roadmap's phase order; its open questions (the demo date, whether Jacob's illustrations are ready, building Phase 7 in two passes) are settled at the start of Phase 7.
+
+**Proposal source:** Claude Code's review of the codebase and the remaining phases (2026-11-28), requested by the project owner ("recheck my entire codebase, and check whether the development of the following phases align with the overall strategy"). The review found that, in the roadmap's order, the frontend would be finished only just before the demo, or not at all. The project owner asked what the benefit of option B was and chose it: "RECORD PROPOSAL: phase order before the demo (go with B)", 2026-11-28.
+
+**Implementation status:** Not Started
+
+**Context:**
+
+- **The demo** is about two weeks from 2026-11-25 (its exact date is not recorded). The project owner wants it to show "the core product with a respectable frontend" and no Marketplace (2026-11-25), and later chose to keep the roadmap's original order without cutting scope for the demo.
+- **The roadmap order** is Phase 5 (progression), then Phase 6 (the other four lesson types), then Phase 7 (frontend and Lino), then Phase 8 (Marketplace) and Phase 9 (testing and evaluation). DEC-029 item 11 says "Then Phase 6".
+- **Estimates at the recent pace** (2026-11-28): the rest of Phase 5 about 1.5–2 days; Phase 6 about 3–5 days (Socratic Back-and-Forth and Lino's Mind Trace with Mermaid.js flowcharts are the hardest parts); Phase 7 about 3–5 days. In the original order, about 8–12 days pass before any screen exists, against about 11 days to the demo.
+- **After Phase 5, the backend supports the whole core loop:** accounts, importing and saving modules, the Library and Active Pool, planned sessions, Feynman Essay lessons with Lino's reactions, seatwork and grading, XP, the account level, streaks, Lino's growth, ranks, and titles.
+- The roadmap's Phase 7 already allows earlier screens ("Minimal frontend screens may be built during earlier phases"), and its dependency notes say "the full frontend depends on stable backend contracts", which Phase 5 provides for the core loop.
+- Phase 7 lists Jacob's approved Lino illustrations and SVG animations, an outside dependency.
+
+**Options considered at the review:**
+
+| Option | Order | Demo shows |
+|---|---|---|
+| A. Keep the order | 5 → 6 → 7 → 8 → 9 | The core loop and the five lesson types if everything fits; otherwise the backend plus whatever screens exist |
+| **B. Frontend before the remaining lesson types (chosen)** | **5 → 7 → 6 → 8 → 9** | **The complete core loop in the browser, with the Feynman Essay lesson** |
+| C. Socratic first, then the frontend | 5 → Socratic → 7 → rest of 6 → 8 → 9 | The core loop in the browser, with Feynman Essay and Socratic lessons; less time for the screens |
+
+**Proposal:**
+
+1. **New order:** finish Phase 5 (steps 5.3–5.5), then **Phase 7 (frontend and Lino)**, then **Phase 6 (the remaining lesson types)**, then Phase 8 (Marketplace) and Phase 9 (integration, testing, and evaluation). The phase numbers stay the same; only the order changes.
+2. **Phase 7 covers the core loop end to end**, with the Feynman Essay as the only lesson type at first:
+   - sign up and sign in, with Lino's customisation (name and colour);
+   - the Library: import (upload or paste), the analyse preview, saving, and ticking a module's concepts;
+   - the Active Pool: adding, pausing, and returning modules, and focus mode;
+   - sessions: the planned session with Lino's lines; the teaching screen, with the current concept's title at the top (the project owner's requirement of 2026-11-26) and Lino's reaction; Lino's seatwork reveal and grading;
+   - progress: XP awarded (with the first-session doubling), the account level, Lino's growth, the streak, the rank, and up to three titles on the profile;
+   - plain, friendly messages for every rejection and for "Lino is taking a nap".
+3. **The teaching screen is built to grow:** a shared frame (concept title, Lino, progress) with a slot for each lesson type's own part, so Phase 6 adds lesson types without rebuilding the screens. The Socratic chat is expected to need its own part for back-and-forth turns.
+4. **Lino's art:** Jacob's approved illustrations and animations are used if ready; otherwise a simple placeholder SVG Lino with a few expressions (curious, happy, confused, thinking) and the four growth stages, replaced when the approved art arrives. Their readiness is checked at the start of Phase 7.
+5. **Phase 6 after Phase 7** starts with Socratic Back-and-Forth and Jargon Buster (DEC-027's order, still Proposed), adding each lesson type to the existing screens and to the session builder's choice of lesson type (DEC-026).
+
+**Rationale:**
+
+- The demo shows a complete, usable product rather than requests and slides, and Lino's personality (his reactions, seatwork, and growth), which is central to the research, is only visible on screen.
+- Screens test every endpoint the way students will, and early use of the real experience (session length, the seatwork reveal) can shape Phase 6 before four more lesson types are built.
+- It lowers the risk of the demo: if Phase 6 runs long after the demo, the product still works, with fewer lesson types.
+- Problems with outside dependencies (Jacob's art) appear early, while there is time to adjust.
+
+**Alternatives considered:** option A (keeps the plan, but the frontend is the part most likely to be squeezed); option C (shows Lino's back-and-forth at the demo, but leaves less time for the screens); building only a small demo-specific interface (would be thrown away later).
+
+**Consequences:**
+
+- **Amends DEC-029 item 11** ("Then Phase 6") and the roadmap's phase order; the roadmap's current priority shows Phase 7 after Phase 5.
+- The demo shows the Feynman Essay as the only lesson type; the five-mode design (DEC-002, DEC-027) is explained rather than shown.
+- DEC-027 still needs approval before Phase 6 starts.
+- Some screen work may be repeated when the Socratic chat is added.
+- The roadmap's stale dependency line ("The Active Pool depends on valid learning history and first-teach status") was corrected when the order was updated.
+
+**Open questions:**
+
+1. The exact demo date.
+2. Whether Jacob's illustrations will be ready for Phase 7.
+3. Whether Phase 7 is built in two passes (first every core screen working, then visual polish) to protect the demo date. Claude Code's leaning: yes.
+
+**Paper differences:** none; the research paper does not set a development order.
 
 ---
 
