@@ -17,6 +17,7 @@ from bybe.progress.rules import (
     session_xp,
     shown_streak,
 )
+from bybe.progress.titles import titles_summary, update_titles
 
 
 def award_session(teaching_session, results, config, now):
@@ -71,27 +72,32 @@ def award_session(teaching_session, results, config, now):
     return award
 
 
-def rank_at_finish(award, config, now):
-    """Check the rank after a session's memory is saved, and note it on the award for the results.
+def mastery_at_finish(award, config, now):
+    """Check the rank and titles after a session's memory is saved, noting them on the award.
 
     Called by finish_session after remember_session, because the ladder moves change the MP.
     """
     if award is None:
         return
     user = db.session.get(User, award.user_id)
+    today = manila_day(now)
     names = [name for name, _ in config["RANKS"]]
     before = user.rank_index
-    refresh_rank(user, manila_day(now), config)
+    refresh_rank(user, today, config)
     award.rank_before, award.rank_after = names[before], names[user.rank_index]
     award.ranked_up = user.rank_index > before
+    award.title_events = update_titles(user.id, today, config)
 
 
 def progress_summary(user, config, today):
-    """The student's progress as the profile shows it today. Also checks the rank (the caller
-    commits)."""
+    """The student's progress as the profile shows it today. Also checks the rank and titles
+    (the caller commits)."""
     level = level_progress(user.total_xp, config)
+    mastery = refresh_rank(user, today, config)
+    update_titles(user.id, today, config)
     return {
-        "mastery": refresh_rank(user, today, config),
+        "mastery": mastery,
+        "titles": titles_summary(user.id, today, config),
         "total_xp": user.total_xp,
         "level": level,
         "lino_stage": lino_stage(user.last_study_day is not None, level["level"], config),

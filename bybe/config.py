@@ -84,6 +84,15 @@ class Config:
         ("Doctorate III", 540),
         ("Professor", 620),
     )
+    # Titles per subject area: the same thresholds as the ranks, without the tier (DEC-029)
+    TITLE_LEVELS = (
+        ("Undergraduate", 155),
+        ("Master's", 260),
+        ("Doctorate", 410),
+        ("Professor", 620),
+    )
+    TITLE_RUSTY_DAYS = 7  # days in a row below a title's level before it becomes rusty
+    TITLES_ON_PROFILE = 3
 
     # Gemini (DEC-021). Without a key or model, Gemini counts as unavailable and fallbacks run.
     GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")

@@ -16,7 +16,7 @@ from bybe.lessons.free_checks import check_explanation
 from bybe.lessons.grading import grade_session
 from bybe.lessons.listening import listen_to_explanation
 from bybe.models import TeachingAttempt, TeachingSession, utc_now
-from bybe.progress.awards import award_session, rank_at_finish
+from bybe.progress.awards import award_session, mastery_at_finish
 from bybe.progress.memory import remember_session
 from bybe.progress.pool import is_active, pool_module_ids
 
@@ -124,8 +124,8 @@ def finish_session(teaching_session, services, config):
     # Lino's memory per concept (the review ladder). After award_session, which reads the
     # last scores it replaces
     remember_session(teaching_session, results, config, teaching_session.finished_at)
-    # The rank, from the Mastery Points after the ladder moved (step 5.5)
-    rank_at_finish(award, config, teaching_session.finished_at)
+    # The rank and titles, from the Mastery Points after the ladder moved (step 5.5)
+    mastery_at_finish(award, config, teaching_session.finished_at)
     db.session.commit()
     return teaching_session
 

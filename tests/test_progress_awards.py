@@ -290,6 +290,16 @@ def test_the_account_shows_its_progress(client, grader, clock, concept_ids):
             "next_rank": {"name": "Elementary I", "points_needed": 8},
             "rank_warning": None,
         },
+        "titles": {
+            "shown": [],
+            "all": [],
+            "next_title": {
+                "subject_area": "General Computing",
+                "mastery_points": 1,
+                "points_needed": 155,
+                "title": "Undergraduate in General Computing",
+            },
+        },
     }
 
 

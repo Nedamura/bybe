@@ -261,6 +261,25 @@ class ConceptProgress(db.Model):
         }
 
 
+class Title(db.Model):
+    """A title a student has earned in a subject area, such as "Undergraduate in Databases".
+
+    Titles are never lost (DEC-029): below its level for TITLE_RUSTY_DAYS days in a row, a title
+    becomes rusty, and it is polished again as soon as the area's Mastery Points are back.
+    """
+
+    __tablename__ = "title"
+    __table_args__ = (UniqueConstraint("user_id", "subject_area", name="uq_title_user_area"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"))
+    subject_area: Mapped[str] = mapped_column(String(40))
+    level: Mapped[int]  # the best level reached: an index into TITLE_LEVELS (0 = Undergraduate)
+    earned_on: Mapped[date]  # when this level was reached
+    below_since: Mapped[date | None]  # below its level since (a warning); None when at its level
+    rusty_since: Mapped[date | None]  # rusty since; None when polished
+
+
 class XPAward(db.Model):
     """The XP a student earned for one finished session, with a snapshot of their progress then.
 
@@ -294,6 +313,8 @@ class XPAward(db.Model):
     rank_before: Mapped[str] = mapped_column(String(40), default="", server_default="")
     rank_after: Mapped[str] = mapped_column(String(40), default="", server_default="")
     ranked_up: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # Title moments: [{"title", "event": "new", "upgraded", or "polished"}]; None for older ones
+    title_events: Mapped[list[dict] | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(default=utc_now)
 
     teaching_session: Mapped[TeachingSession | None] = relationship(back_populates="xp_award")
@@ -326,4 +347,5 @@ class XPAward(db.Model):
                 "after": self.rank_after,
                 "ranked_up": self.ranked_up,
             },
+            "titles": self.title_events or [],
         }
