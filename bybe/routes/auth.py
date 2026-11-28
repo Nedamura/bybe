@@ -1,0 +1,111 @@
+"""Account endpoints (DEC-029).
+
+POST  /api/auth/signup   create an account (and sign in)
+POST  /api/auth/login    sign in
+POST  /api/auth/logout   sign out
+GET   /api/me            the signed-in account
+PATCH /api/me            change the duck's name or colour
+"""
+
+from flask import Blueprint, request
+from flask_login import current_user, login_required, login_user, logout_user
+from sqlalchemy.exc import IntegrityError
+
+from bybe.accounts import (
+    check_login,
+    find_user,
+    hash_password,
+    lino_color_problem,
+    lino_name_problem,
+    password_problem,
+    username_problem,
+)
+from bybe.extensions import db
+from bybe.models import User
+
+bp = Blueprint("auth", __name__, url_prefix="/api")
+
+USERNAME_TAKEN = ({"errors": {"username": "That username is taken. Try another one."}}, 409)
+
+
+@bp.post("/auth/signup")
+def signup():
+    data = request.get_json(silent=True) or {}
+    username = data.get("username")
+    password = data.get("password")
+    lino_name = data.get("lino_name", "Lino")
+    lino_color = data.get("lino_color", "yellow")
+
+    errors = {}
+    for field, problem in (
+        ("username", username_problem(username)),
+        ("password", password_problem(password)),
+        ("lino_name", lino_name_problem(lino_name)),
+        ("lino_color", lino_color_problem(lino_color)),
+    ):
+        if problem:
+            errors[field] = problem
+    if errors:
+        return {"errors": errors}, 400
+    if find_user(username) is not None:
+        return USERNAME_TAKEN
+
+    user = User(
+        username=username.lower(),
+        password_hash=hash_password(password),
+        lino_name=lino_name.strip(),
+        lino_color=lino_color,
+    )
+    db.session.add(user)
+    try:
+        db.session.commit()
+    except IntegrityError:  # someone took the name at the same moment
+        db.session.rollback()
+        return USERNAME_TAKEN
+    login_user(user, remember=True)
+    return user.to_dict(), 201
+
+
+@bp.post("/auth/login")
+def login():
+    data = request.get_json(silent=True) or {}
+    user = check_login(data.get("username"), data.get("password"))
+    if user is None:
+        return {
+            "error_code": "WRONG_LOGIN",
+            "error": "That username and password don't match.",
+        }, 401
+    login_user(user, remember=True)
+    return user.to_dict()
+
+
+@bp.post("/auth/logout")
+def logout():
+    logout_user()
+    return {"signed_in": False}
+
+
+@bp.get("/me")
+@login_required
+def me():
+    return current_user.to_dict()
+
+
+@bp.patch("/me")
+@login_required
+def update_me():
+    data = request.get_json(silent=True) or {}
+    errors = {}
+    if "lino_name" in data and (problem := lino_name_problem(data["lino_name"])):
+        errors["lino_name"] = problem
+    if "lino_color" in data and (problem := lino_color_problem(data["lino_color"])):
+        errors["lino_color"] = problem
+    if errors:
+        return {"errors": errors}, 400
+
+    if "lino_name" in data:
+        current_user.lino_name = data["lino_name"].strip()
+    if "lino_color" in data:
+        current_user.lino_color = data["lino_color"]
+    db.session.commit()
+    return current_user.to_dict()

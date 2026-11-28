@@ -1,4 +1,5 @@
 from flask import Blueprint, current_app, request
+from flask_login import current_user, login_required
 from sqlalchemy import func
 
 from bybe.extensions import db
@@ -9,13 +10,13 @@ from bybe.importing.pdf_extractor import PdfExtractor
 from bybe.importing.text_validator import validate_word_count
 from bybe.models import Concept, StudyModule
 
-
 bp = Blueprint("modules", __name__, url_prefix="/api/modules")
 
 TITLE_MAX_LENGTH = 200
 
 
 @bp.post("")
+@login_required
 def create_module():
     data = request.get_json(silent=True) or {}
 
@@ -40,6 +41,7 @@ def create_module():
         return {"errors": errors}, 400
 
     module = StudyModule(
+        user_id=current_user.id,
         title=title.strip(),
         description=description,
         content=content,
@@ -105,19 +107,22 @@ def concept_shape_problem(raw_concepts):
 
 
 @bp.get("/<int:module_id>")
+@login_required
 def get_module(module_id):
     module = db.session.get(StudyModule, module_id)
-    if module is None:
+    if module is None or module.user_id != current_user.id:  # other students' modules stay hidden
         return {"error": "Study module not found."}, 404
 
     return module.to_dict(include_concepts=True)
 
 
 @bp.get("")
+@login_required
 def list_modules():
     concept_count = func.count(Concept.id)
     rows = db.session.execute(
         db.select(StudyModule, concept_count)
+        .where(StudyModule.user_id == current_user.id)
         .outerjoin(StudyModule.concepts)
         .group_by(StudyModule.id)
         .order_by(StudyModule.id)
@@ -132,6 +137,7 @@ def list_modules():
 
 
 @bp.post("/extract")
+@login_required
 def extract_material():
     """Preview the text of an uploaded PDF or pasted text. Saves nothing."""
     try:
@@ -152,6 +158,7 @@ def extract_material():
 
 
 @bp.post("/analyze")
+@login_required
 def analyze_material():
     """Check and split an uploaded PDF or pasted text into a concept preview. Saves nothing."""
     try:

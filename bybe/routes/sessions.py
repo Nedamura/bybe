@@ -7,6 +7,7 @@ POST /api/sessions/<id>/finish     Lino's seatwork and grading
 """
 
 from flask import Blueprint, current_app, request
+from flask_login import current_user, login_required
 
 from bybe.ai.exceptions import AIServiceUnavailable
 from bybe.extensions import db
@@ -38,25 +39,44 @@ def session_not_found():
     return error("SESSION_NOT_FOUND", "Teaching session not found.", 404)
 
 
+def own_session(session_id):
+    """The signed-in student's session with this id, or None (others' sessions stay hidden)."""
+    teaching_session = db.session.get(TeachingSession, session_id)
+    if teaching_session is None or teaching_session.user_id != current_user.id:
+        return None
+    return teaching_session
+
+
+def own_concept(concept_id):
+    """The concept with this id if it belongs to one of the signed-in student's modules, or None."""
+    concept = db.session.get(Concept, concept_id)
+    if concept is None or concept.study_module.user_id != current_user.id:
+        return None
+    return concept
+
+
 @bp.post("")
+@login_required
 def start_session():
-    teaching_session = TeachingSession()
+    teaching_session = TeachingSession(user_id=current_user.id)
     db.session.add(teaching_session)
     db.session.commit()
     return teaching_session.to_dict(), 201
 
 
 @bp.get("/<int:session_id>")
+@login_required
 def get_session(session_id):
-    teaching_session = db.session.get(TeachingSession, session_id)
+    teaching_session = own_session(session_id)
     if teaching_session is None:
         return session_not_found()
     return teaching_session.to_dict()
 
 
 @bp.post("/<int:session_id>/lessons")
+@login_required
 def add_lesson(session_id):
-    teaching_session = db.session.get(TeachingSession, session_id)
+    teaching_session = own_session(session_id)
     if teaching_session is None:
         return session_not_found()
 
@@ -72,7 +92,7 @@ def add_lesson(session_id):
     if not isinstance(explanation, str) or not explanation.strip():
         return error("NO_EXPLANATION", "Please write an explanation for Lino.", 400)
 
-    concept = db.session.get(Concept, concept_id)
+    concept = own_concept(concept_id)
     if concept is None:
         return error("CONCEPT_NOT_FOUND", "Concept not found.", 404)
 
@@ -90,8 +110,9 @@ def add_lesson(session_id):
 
 
 @bp.post("/<int:session_id>/finish")
+@login_required
 def finish(session_id):
-    teaching_session = db.session.get(TeachingSession, session_id)
+    teaching_session = own_session(session_id)
     if teaching_session is None:
         return session_not_found()
 

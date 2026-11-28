@@ -4,6 +4,7 @@ Gemini is replaced by fakes, so these tests check the wiring, the saving, and th
 """
 
 import pytest
+from conftest import sign_up_and_in
 
 from bybe.ai.exceptions import AIServiceUnavailable
 from bybe.ai.gemini_listener import ListenAnswer, WrongIdea
@@ -109,8 +110,8 @@ def services(app):
 
 
 @pytest.fixture
-def concept_id(app):
-    module = StudyModule(title="Data structures", content=NOTES)
+def concept_id(client):
+    module = StudyModule(user_id=client.user.id, title="Data structures", content=NOTES)
     module.concepts.append(Concept(position=1, title="Stacks", content=NOTES, key_terms=["stack"]))
     db.session.add(module)
     db.session.commit()
@@ -306,7 +307,7 @@ def test_when_grading_fails_the_session_stays_open_and_questions_are_kept(
 
     assert response.status_code == 503
     assert response.get_json()["error_code"] == "LINO_UNAVAILABLE"
-    db.session.expunge_all()
+    db.session.expire_all()  # reload from the database (keeps the signed-in student attached)
     assert db.session.get(TeachingSession, session_id).finished_at is None
     assert db.session.get(Concept, concept_id).seatwork_questions is not None
 
@@ -334,8 +335,8 @@ def test_questions_rotate_from_one_session_to_the_next(client, services, concept
 def test_a_whole_session_works_in_mysql(mysql_app):
     fakes = LessonServices(FakeListener(), FakeQuestionWriter(), FakeGrader())
     mysql_app.extensions["lesson_services"] = fakes
-    client = mysql_app.test_client()
-    module = StudyModule(title="Data structures", content=NOTES)
+    client = sign_up_and_in(mysql_app, "tester")
+    module = StudyModule(user_id=client.user.id, title="Data structures", content=NOTES)
     module.concepts.append(Concept(position=1, title="Stacks", content=NOTES))
     db.session.add(module)
     db.session.commit()

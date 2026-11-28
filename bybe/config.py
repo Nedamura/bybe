@@ -1,4 +1,5 @@
 import os
+from datetime import timedelta
 
 
 class Config:
@@ -6,6 +7,12 @@ class Config:
 
     SECRET_KEY = os.environ.get("SECRET_KEY")
     SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL")
+
+    # Accounts (DEC-029): cookies are not sent with requests from other sites
+    SESSION_COOKIE_SAMESITE = "Lax"
+    REMEMBER_COOKIE_SAMESITE = "Lax"
+    REMEMBER_COOKIE_DURATION = timedelta(days=30)  # stay signed in for 30 days
+    PASSWORD_HASH_METHOD = "scrypt"  # Werkzeug's default, slow on purpose against guessing
 
     # Study material import limits (DEC-018, DEC-020)
     MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB: maximum PDF file size to accept.
@@ -61,3 +68,4 @@ class TestingConfig(Config):
     SECRET_KEY = "test-secret-key"
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     GEMINI_API_KEY = None  # tests never call the real Gemini
+    PASSWORD_HASH_METHOD = "pbkdf2:sha256:1000"  # quick hashing, for tests only

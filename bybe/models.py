@@ -1,4 +1,6 @@
 from datetime import datetime, timezone
+
+from flask_login import UserMixin
 from sqlalchemy import JSON, ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.dialects.mysql import MEDIUMTEXT
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -13,10 +15,39 @@ def utc_now():
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
+def iso_utc(moment):
+    """A stored UTC time as text, such as "2026-11-25T08:30:00Z", or None."""
+    return moment.isoformat() + "Z" if moment else None
+
+
+class User(UserMixin, db.Model):
+    """A student's account (DEC-029). The password is only ever stored as a hash."""
+
+    __tablename__ = "user"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(30), unique=True)  # stored in lowercase
+    password_hash: Mapped[str] = mapped_column(String(255))
+    lino_name: Mapped[str] = mapped_column(String(20), default="Lino")
+    lino_color: Mapped[str] = mapped_column(String(20), default="yellow")
+    created_at: Mapped[datetime] = mapped_column(default=utc_now)
+
+    def to_dict(self):
+        """The account as the app may show it. Never includes the password hash."""
+        return {
+            "id": self.id,
+            "username": self.username,
+            "lino": {"name": self.lino_name, "color": self.lino_color},
+            "created_at": iso_utc(self.created_at),
+        }
+
+
 class StudyModule(db.Model):
     __tablename__ = "study_module"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    # The student who owns it; None only for data from before accounts (see `flask claim-data`)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"))
     title: Mapped[str] = mapped_column(String(200))
     description: Mapped[str | None] = mapped_column(Text)
     content: Mapped[str] = mapped_column(LONG_TEXT)
@@ -75,17 +106,14 @@ class Concept(db.Model):
         }
 
 
-def iso_utc(moment):
-    """A stored UTC time as text, such as "2026-11-25T08:30:00Z", or None."""
-    return moment.isoformat() + "Z" if moment else None
-
-
 class TeachingSession(db.Model):
     """A teaching session: one or more lessons, then Lino's seatwork and grading (DEC-026)."""
 
     __tablename__ = "teaching_session"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    # The student who owns it; None only for data from before accounts (see `flask claim-data`)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"))
     created_at: Mapped[datetime] = mapped_column(default=utc_now)
     finished_at: Mapped[datetime | None]  # set when the seatwork has been graded
     results: Mapped[dict | None] = mapped_column(JSON)  # the grading results; None until then

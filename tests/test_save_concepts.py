@@ -4,6 +4,7 @@ import pytest
 
 from bybe.extensions import db
 from bybe.models import Concept
+from conftest import sign_up_and_in
 
 MODULES_URL = "/api/modules"
 
@@ -158,7 +159,7 @@ def test_an_analyzed_preview_can_be_saved_as_it_is(client):
 
 @pytest.mark.mysql
 def test_saving_concepts_works_in_mysql(mysql_app):
-    client = mysql_app.test_client()
+    client = sign_up_and_in(mysql_app, "tester")
 
     response = save(client, [PRIMARY_KEYS, FOREIGN_KEYS])
 

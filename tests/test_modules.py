@@ -2,6 +2,7 @@ import pytest
 
 from bybe.extensions import db
 from bybe.models import Concept
+from conftest import sign_up_and_in
 
 
 def create_module(client, **overrides):
@@ -125,7 +126,7 @@ def test_list_modules_counts_concepts_without_sending_them(client):
 
 @pytest.mark.mysql
 def test_list_modules_counts_concepts_in_mysql(mysql_app):
-    client = mysql_app.test_client()
+    client = sign_up_and_in(mysql_app, "tester")
     first = create_module(client, title="First").get_json()
     create_module(client, title="Second")
     add_concepts(first["id"], ["Base case", "Recursive case"])
