@@ -1001,7 +1001,7 @@ Example: a student imports an OOP module, confirms the preview, and adds the mod
 **Open questions:**
 
 1. **Simplicity.** Seatwork measures *what* Lino learned, not *how clearly* he was taught. Keep simplicity as a separate note (and perhaps a small XP bonus) while seatwork drives progression? Claude Code's leaning: yes. *Settled by DEC-028 (Accepted 2026-11-25): a note only, never used for rewards, because the student's text could influence it.*
-2. **XP fairness (DEC-008).** How XP is split: for teaching at all, for Lino's seatwork score, and for improvement over earlier sessions. Claude Code's leaning: all three, so a low seatwork score never feels like failure. *Settled by DEC-029 (Accepted 2026-11-28): 5 XP per lesson (up to 3), 10 per correct seatwork answer, 5 per improvement; double XP for the first session of the day.*
+2. **XP fairness (DEC-008).** How XP is split: for teaching at all, for Lino's seatwork score, and for improvement over earlier sessions. Claude Code's leaning: all three, so a low seatwork score never feels like failure. *Settled by DEC-029 (Accepted 2026-11-28; amended the same day): 10 XP per lesson (up to 3), 10 per correct seatwork answer, 5 per improvement; double XP for the first session of the day.*
 3. **Retry loop.** After grading, offer "teach Lino what he missed": a short re-teach of the missed questions, then Lino retakes them. Claude Code's leaning: yes, as an optional step (about 1 extra request).
 4. **Sizes and caps:** questions per concept (about 5), questions per concept per session (about 3), lessons per session (about 3–5), Socratic turns per lesson (about 3).
 5. **When questions are generated:** the first time a concept is taught (cheaper overall), or for all concepts when the module is saved (no question cost during sessions). Claude Code's leaning: first time taught.
@@ -1324,15 +1324,15 @@ Recorded by `RECORD PROPOSAL: Phase 5 (DEC-029)`, 2026-11-28.
    - A one-off command, `flask claim-data <username>`, gives existing ownerless development data to an account.
    - Endpoints: sign up, sign in, sign out, and `GET /api/me`.
 3. **XP.**
-   - Base XP for a finished session: **5 per lesson** (counted for up to 3 lessons), **10 per correct seatwork answer**, and **5 per extra correct answer** on a concept compared with the last time it was graded.
+   - Base XP for a finished session: **10 per lesson** (counted for up to 3 lessons; amended 2026-11-28 from 5, see "Amendment: XP tweak" below), **10 per correct seatwork answer**, and **5 per extra correct answer** on a concept compared with the last time it was graded. A normal session (3 lessons, 4 of 6 correct, about one improvement) earns about 75 base XP, so about 150 as the first session of the day.
    - **The first finished session of each calendar day earns double XP.** Days are calendar days in Manila time, a fixed UTC+8 offset (the Philippines has no daylight saving time, so no time-zone database is needed). Later sessions that day earn normal XP. There is no other daily cap and no stage multiplier.
    - XP is never removed. "Unsure" answers earn nothing and cost nothing (DEC-028).
    - Awarded at `finish`, in the same database transaction as the grading results. An `xp_ledger` table keeps one row per awarded session (base XP, whether doubled, awarded XP, Manila date). The finish response gains a `progress` block (XP awarded, total XP, Lino's stage, whether he grew, streak, rank, rank-up, new or polished titles).
 4. **Lino's growth** (visual milestones, separate from ranks):
    - 🥚 **Egg** at sign-up, after **customising the duck** (a name and one of a few colours, stored with the account; the screen is Phase 7; further cosmetics wait for the Marketplace, Phase 8).
    - 🐣 **Duckling** when the egg cracks after the **tutorial**: for now, the student's first finished teaching session. Phase 7 adds guided tutorial screens, possibly with a built-in sample concept.
-   - 🦆 **Young Duck** at **Level 5** (1,100 lifetime XP; amended 2026-11-28 from 1,200 XP).
-   - **Adult Duck** (final form) at **Level 10** (3,600 lifetime XP; amended 2026-11-28 from 3,500 XP): about a month for an average student.
+   - 🦆 **Young Duck** at **Level 5** (1,360 lifetime XP; amended 2026-11-28, first to 1,100 XP with the account level, then to 1,360 with the XP tweak).
+   - **Adult Duck** (final form) at **Level 10** (4,410 lifetime XP; amended 2026-11-28, first to 3,600 XP with the account level, then to 4,410 with the XP tweak): about a month for an average student.
    - **Account level** from lifetime XP (amendment of 2026-11-28, Accepted; see "Amendment: account level" at the end of this entry).
    - Lino never shrinks back. Growth gives no XP multiplier.
 5. **Streaks.** +1 when at least one session is finished on a new Manila day; more sessions that day change nothing; a missed day resets the streak to 1. The best streak is kept. Streak freezes wait for the Marketplace (Phase 8).
@@ -1438,24 +1438,35 @@ Recorded by `RECORD PROPOSAL: Phase 5 (DEC-029)`, 2026-11-28.
 - **Proposal source:** project owner, 2026-11-28 ("we should also add like an overall level for the user account that XP is utilized for"), comparing XP to Valorant's account level and Mastery Points to its competitive rank; the project owner answered "yes to all" to Claude Code's three suggestions below. Recorded by `RECORD PROPOSAL: account level (DEC-029 amendment)`.
 - **Context:** in item 4, Lino reaches his final form in about a month for an average student, after which XP has nothing left to aim for. Ranks and titles come from Mastery Points (knowledge), not XP (effort).
 - **Proposal:**
-  1. **An account level from lifetime XP**, with no cap. Going from level L to L + 1 needs 200 + 50 × (L − 1) XP (200, 250, 300, ...), so reaching level n needs 200 × (n − 1) + 25 × (n − 1) × (n − 2) XP in total:
+  1. **An account level from lifetime XP**, with no cap. *(Curve changed by the XP tweak below: as approved here it was 200 + 50 × (L − 1); it is now)* going from level L to L + 1 needs 250 + 60 × (L − 1) XP (250, 310, 370, ...), so reaching level n needs 250 × (n − 1) + 30 × (n − 1) × (n − 2) XP in total:
 
      | Level | Total XP | An average (regular) student, from the step 5.0 simulation |
      |---|---|---|
-     | 2 | 200 | day 2 |
-     | 5 | 1,100 | about day 9 |
-     | 10 | 3,600 | about day 29 |
-     | 20 | 12,350 | about 3.5 months |
-     | 30 | 26,100 | about 7 months |
-     | 50 | 68,600 | about 1.5 years |
+     | 2 | 250 | day 2 |
+     | 5 | 1,360 | about day 10 |
+     | 10 | 4,410 | about day 29 |
+     | 20 | 15,010 | about 3.5 months |
+     | 30 | 31,610 | about 7 months |
+     | 50 | 82,810 | about 1.5 years |
 
      The later rows assume the student keeps earning XP at the simulated pace.
-  2. **Lino's growth is tied to levels**, replacing the XP thresholds in item 4: 🦆 Young Duck at **Level 5** (1,100 XP, instead of 1,200) and Adult Duck at **Level 10** (3,600 XP, instead of 3,500). Egg (sign-up) and Duckling (after the tutorial) are unchanged. An average student still reaches the final form in about a month, and can see how many levels remain until Lino grows.
+  2. **Lino's growth is tied to levels**, replacing the XP thresholds in item 4: 🦆 Young Duck at **Level 5** (1,360 XP with the XP tweak; 1,100 as first approved; 1,200 before) and Adult Duck at **Level 10** (4,410 XP with the XP tweak; 3,600 as first approved; 3,500 before). Egg (sign-up) and Duckling (after the tutorial) are unchanged. An average student still reaches the final form in about a month, and can see how many levels remain until Lino grows.
   3. **Level-ups are celebrated** ("⭐ Level 6!") and give nothing else for now; once the Marketplace exists (Phase 8), level-ups may unlock cosmetics or coins.
   4. The level is **worked out from total XP** (no new table) and **never goes down** (principle 2). The finish response's `progress` block gains the level and whether it went up, and the profile shows it. Built in step 5.2.
 - **Rationale:** XP keeps a goal after Lino's final form; the four systems map cleanly (XP → level and Lino's growth; MP → rank and titles), like an account level and a competitive rank in games; tying Lino's stages to levels makes one simple story, with almost no change to the accepted pacing.
 - **Alternatives considered:** no account level (XP stops mattering after about a month); keeping Lino's own XP thresholds (two separate XP goals to explain); a level cap such as 100; the same XP for every level (later levels would come too quickly).
 - **Consequences:** item 4's thresholds become Level 5 and Level 10; item 3's `progress` block gains the level; the account level is not in the research paper and is listed under "Paper Revisions Needed" with the changed evolution thresholds; the Phase 5 roadmap task for step 5.2 mentions the level.
+
+**Amendment (2026-11-28): XP tweak** — decision status of the amendment: **Accepted** (project owner, explicit `APPROVE xp tweak first`, 2026-11-28).
+
+- **Proposal source:** project owner, 2026-11-28: "tweak some stuff so that an average double xp first session is atleast 150". Under item 3 as first accepted, a normal session (3 lessons, 4 of 6 correct, about one improvement) earned about 60 base XP, so about 120 as the first session of the day.
+- **Decision:**
+  1. **Teaching XP doubles: 10 per lesson** (still counted for up to 3 lessons), instead of 5. A normal session earns about 75 base XP, so **about 150 as the first session of the day**; a weak session (1 of 6 correct) about 40 (80 doubled); a great one (6 of 6 with improvement) about 105 (about 210 doubled).
+  2. **The level curve becomes steeper** so that an average student still reaches Adult Duck (Level 10) in about a month: level 2 at 250 XP, then 60 more for each level (250, 310, 370, ...), instead of 200 then 50 more. Young Duck (Level 5) is at 1,360 XP and Adult Duck (Level 10) at 4,410 XP.
+- **Simulation (step 5.0 model, 400 months per student type):** with 10 XP per lesson, median lifetime XP on day 30 is about 2,540 (casual), 4,545 (regular), and 6,630 (keen). Keeping the old curve would put the regular student at Level 10 on about day 24; with the new curve, Level 5 comes on about day 10 and Level 10 on about day 29 (keen about day 20).
+- **Rationale:** rewards teaching effort more (non-punitive principle 5) and makes the first session of the day feel worth returning for, while keeping the one-month pace for Lino's growth.
+- **Alternatives considered:** raising XP per correct answer instead (rewards Lino's score rather than teaching effort, and widens the gap between strong and weak sessions); a flat bonus for finishing a session; keeping the old level curve (Lino's growth would finish in about three and a half weeks).
+- **Consequences:** item 3 (10 XP per lesson), item 4 and the account level table (new thresholds), "Paper Revisions Needed", and the Phase 5 roadmap task for step 5.2 are updated. Ranks and titles are unaffected (they use Mastery Points, not XP).
 
 ---
 
@@ -1488,15 +1499,15 @@ Differences between the built application's design and research paper Draft v0.7
 | Gemini retries | Not described | One retry of the same model after a 503, then the backup model list | DEC-028 (Accepted; amends DEC-023) |
 | XP from evaluation | `raw_xp` returned with each evaluation | No XP in Phase 4; progression is to be based on Lino's code-counted seatwork score, never on Gemini-reported numbers | DEC-026, DEC-028 (Accepted) |
 | Language | Not described | English only for explanations and Lino's replies (for now) | DEC-028 (Accepted) |
-| XP source | `raw_xp` from each evaluated submission | 5 XP per lesson (up to 3), 10 per correct seatwork answer (Lino's code-counted score), 5 per improvement on a concept | DEC-029 (Accepted) |
+| XP source | `raw_xp` from each evaluated submission | 10 XP per lesson (up to 3), 10 per correct seatwork answer (Lino's code-counted score), 5 per improvement on a concept | DEC-029 (Accepted; amended 2026-11-28) |
 | Daily bonus | Daily Soft-Capped XP Bonus: pet-tier and streak multipliers on the first 200 XP in a rolling 24-hour window, then base rate (or a "15% return rate") | Double XP for the first finished session of each calendar day in Manila time; no other cap and no multipliers | DEC-029 (Accepted) |
-| Pet evolution | Egg → Hatchling (500 XP, 1.2×) → Adult Duck (2,500 XP, 1.5×; 5,000 in Rule 4) | Egg at sign-up with customisation → Duckling after the tutorial (first finished session) → Young Duck at Level 5 (1,100 XP) → Adult Duck at Level 10 (3,600 XP, about a month for an average student); no XP multipliers | DEC-029 (Accepted; amended 2026-11-28) |
+| Pet evolution | Egg → Hatchling (500 XP, 1.2×) → Adult Duck (2,500 XP, 1.5×; 5,000 in Rule 4) | Egg at sign-up with customisation → Duckling after the tutorial (first finished session) → Young Duck at Level 5 (1,360 XP) → Adult Duck at Level 10 (4,410 XP, about a month for an average student); no XP multipliers | DEC-029 (Accepted; amended 2026-11-28) |
 | Streaks | Increment per new calendar day; reset after 48 hours unless a Streak Freeze is consumed; streak multipliers | +1 per new Manila day with a finished session, reset to 1 after a missed day, best streak kept; no multiplier; Streak Freeze postponed to Phase 8 | DEC-029 (Accepted) |
 | Currency and wallet | Net XP converted to coins in a Wallet each session | Postponed to Phase 8 (Marketplace) | DEC-029 (Accepted) |
 | Ranks and titles | Not described ("user rank" mentioned only) | 20 academic ranks (Kindergarten to Professor) from total Mastery Points (concepts' places on the review ladder, fading when overdue); rank down only after 7 days below, one tier at a time; titles per subject area from Undergraduate up, never lost but can become rusty; up to 3 titles on the profile | DEC-029 (Accepted) |
 | Non-punitive design | "No hard lockout or stamina loss"; non-punitive bonus | Eight written principles and a checklist for every feature (never block studying, never take away what was earned, mistakes become learning, honest but never accusing, and more) | DEC-008, DEC-029 (Accepted) |
 | User accounts | User authentication (method not specified) | Username and password (hashed), Flask-Login cookie sessions, owners on modules and sessions | DEC-029 (Accepted) |
-| Account level | Not described | A level from lifetime XP with no cap (200 XP for level 2, then 50 more per level); never goes down; level-ups are celebrated, with rewards possible from Phase 8 | DEC-029 (Accepted; amended 2026-11-28) |
+| Account level | Not described | A level from lifetime XP with no cap (250 XP for level 2, then 60 more per level); never goes down; level-ups are celebrated, with rewards possible from Phase 8 | DEC-029 (Accepted; amended 2026-11-28) |
 
 ---
 
