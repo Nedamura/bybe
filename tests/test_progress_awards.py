@@ -27,6 +27,7 @@ from bybe.progress.awards import award_session
 from bybe.routes import auth
 from bybe.routes import modules as modules_routes
 from bybe.routes import pool as pool_routes
+from bybe.routes import sessions as sessions_routes
 
 NOTES = (
     "A stack is a collection where the last item added is the first one removed.\n"
@@ -86,6 +87,7 @@ def clock(monkeypatch):
     monkeypatch.setattr(auth, "utc_now", lambda: clock.now)
     monkeypatch.setattr(modules_routes, "utc_now", lambda: clock.now)
     monkeypatch.setattr(pool_routes, "utc_now", lambda: clock.now)
+    monkeypatch.setattr(sessions_routes, "utc_now", lambda: clock.now)
     return clock
 
 

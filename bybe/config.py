@@ -52,6 +52,11 @@ class Config:
     REVIEW_LADDER_DAYS = (1, 3, 7, 14, 30)
     REVIEW_PASS_SHARE = 0.5  # at least this share of judged answers right moves a step up
     POOL_MAX_MODULES = 3  # modules in the Active Pool at once
+    # The session builder (DEC-029)
+    PLAN_MAX_LESSONS = 3  # about a 10-minute session
+    PLAN_MAX_REVIEWS = 2  # reviews planned before new concepts
+    PLAN_NO_NEW_WHEN_OVERDUE = 8  # this many overdue reviews: reviews only, no new concepts
+    SESSION_MAX_LESSONS = 6  # a safety cap, counting lessons added by hand from the Library
 
     # Gemini (DEC-021). Without a key or model, Gemini counts as unavailable and fallbacks run.
     GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")

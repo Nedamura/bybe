@@ -26,6 +26,10 @@ class SessionFinished(LessonError):
     """The session has already been graded, so no more lessons can be added."""
 
 
+class SessionFull(LessonError):
+    """The session has reached the most lessons allowed (SESSION_MAX_LESSONS)."""
+
+
 @dataclass
 class LessonServices:
     """The Gemini helpers lessons need, built once when the app starts."""
@@ -46,13 +50,19 @@ def create_lesson_services(config):
 def teach_lesson(teaching_session, concept, explanation, services, config):
     """Run the free checks, let Lino listen, and save the lesson. Returns the TeachingAttempt.
 
-    Raises ExplanationRejected (nothing saved), SessionFinished, or AIServiceUnavailable
+    Raises ExplanationRejected (nothing saved), SessionFinished, SessionFull, or AIServiceUnavailable
     (nothing saved; the student can try again).
     """
     if teaching_session.is_finished:
         raise SessionFinished(
             "SESSION_FINISHED",
             "This session is already finished. Start a new session to keep teaching Lino.",
+        )
+    limit = config["SESSION_MAX_LESSONS"]
+    if len(teaching_session.attempts) >= limit:
+        raise SessionFull(
+            "SESSION_FULL",
+            f"This session already has {limit} lessons. Finish it to see how Lino does!",
         )
 
     checked = check_explanation(explanation, concept.content, config)

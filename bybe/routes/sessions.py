@@ -1,6 +1,7 @@
 """Teaching session endpoints (DEC-028).
 
-POST /api/sessions                 start a session
+POST /api/sessions/plan            preview today's plan (saves nothing)
+POST /api/sessions                 start a session, saving today's plan with it
 GET  /api/sessions/<id>            the session, its lessons, and its results
 POST /api/sessions/<id>/lessons    teach Lino a concept (Feynman Essay)
 POST /api/sessions/<id>/finish     Lino's seatwork and grading
@@ -15,10 +16,13 @@ from bybe.lessons.exceptions import LessonError
 from bybe.lessons.teaching import (
     LESSON_TYPES,
     SessionFinished,
+    SessionFull,
     finish_session,
     teach_lesson,
 )
-from bybe.models import Concept, TeachingSession
+from bybe.models import Concept, TeachingSession, utc_now
+from bybe.progress.planner import plan_session
+from bybe.progress.rules import manila_day
 
 bp = Blueprint("sessions", __name__, url_prefix="/api/sessions")
 
@@ -55,10 +59,22 @@ def own_concept(concept_id):
     return concept
 
 
+def todays_plan():
+    return plan_session(current_user.id, current_app.config, manila_day(utc_now()))
+
+
+@bp.post("/plan")
+@login_required
+def preview_plan():
+    """What the session builder would plan right now. Saves nothing."""
+    return todays_plan()
+
+
 @bp.post("")
 @login_required
 def start_session():
-    teaching_session = TeachingSession(user_id=current_user.id)
+    """Start a session with a fresh plan, built here (a plan sent by the browser isn't trusted)."""
+    teaching_session = TeachingSession(user_id=current_user.id, plan=todays_plan())
     db.session.add(teaching_session)
     db.session.commit()
     return teaching_session.to_dict(), 201
@@ -99,7 +115,7 @@ def add_lesson(session_id):
     services = current_app.extensions["lesson_services"]
     try:
         attempt = teach_lesson(teaching_session, concept, explanation, services, current_app.config)
-    except SessionFinished as problem:
+    except (SessionFinished, SessionFull) as problem:
         return error(problem.error_code, problem.message, 409)
     except LessonError as problem:
         return error(problem.error_code, problem.message, 400)

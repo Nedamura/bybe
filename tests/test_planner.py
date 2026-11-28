@@ -1,0 +1,283 @@
+"""Tests for the session builder (DEC-029, step 5.4a)."""
+
+from datetime import date, timedelta
+
+import test_progress_awards as awards
+from test_progress_awards import NOTES, session
+from test_sessions import start, teach
+
+from bybe.extensions import db
+from bybe.models import Concept, ConceptProgress, StudyModule, TeachingSession
+from bybe.progress.planner import LINES
+
+# The same fixtures as the award tests: a fake grader, a settable clock, and four concepts
+grader, clock, concept_ids = awards.grader, awards.clock, awards.concept_ids
+
+PLAN_URL = "/api/sessions/plan"
+TODAY = date(2026, 11, 28)  # the test clock's first day (DAY_1) in Manila
+
+
+def plan(client):
+    response = client.post(PLAN_URL)
+    assert response.status_code == 200
+    return response.get_json()
+
+
+def planned(client):
+    """[(concept id, reason)] in the plan."""
+    return [(lesson["concept_id"], lesson["reason"]) for lesson in plan(client)["lessons"]]
+
+
+def module_of(concept_ids):
+    return db.session.get(Concept, concept_ids[0]).study_module_id
+
+
+def add_to_pool(client, module_id):
+    assert client.post("/api/pool", json={"module_id": module_id}).status_code == 201
+
+
+def remember(client, concept_id, due_in_days, step=1, wrong_idea=False):
+    """Give Lino a memory of a concept, due in `due_in_days` days (negative: overdue)."""
+    db.session.add(
+        ConceptProgress(
+            user_id=client.user.id,
+            concept_id=concept_id,
+            step=step,
+            next_review_on=TODAY + timedelta(days=due_in_days),
+            last_graded_on=TODAY - timedelta(days=3),
+            times_graded=1,
+            last_correct=2,
+            last_out_of=3,
+            open_needs={"wrong_ideas": [{"student_quote": "x"}] if wrong_idea else []},
+        )
+    )
+    db.session.commit()
+
+
+def big_module(client, size, title="Big module"):
+    module = StudyModule(user_id=client.user.id, title=title, content=NOTES)
+    for position in range(1, size + 1):
+        module.concepts.append(Concept(position=position, title=f"Topic {position}", content=NOTES))
+    db.session.add(module)
+    db.session.commit()
+    return module
+
+
+# ---------------------------------------------------------------- situations
+
+
+def test_an_empty_pool_has_nothing_to_plan(client, clock):
+    reply = plan(client)
+
+    assert reply == {
+        "lessons": [],
+        "situation": "empty_pool",
+        "lino_line": "Add a module to your Active Pool so we can study together!",
+        "overdue_count": 0,
+        "next_review_on": None,
+    }
+
+
+def test_a_pool_with_nothing_ticked(client, clock, concept_ids):
+    add_to_pool(client, module_of(concept_ids))
+    for concept_id in concept_ids:
+        db.session.get(Concept, concept_id).included = False
+    db.session.commit()
+
+    assert plan(client)["situation"] == "nothing_ticked"
+
+
+def test_everything_learned_and_nothing_due(client, clock, concept_ids):
+    add_to_pool(client, module_of(concept_ids))
+    for days, concept_id in enumerate(concept_ids, start=2):
+        remember(client, concept_id, due_in_days=days)
+
+    reply = plan(client)
+
+    assert (reply["situation"], reply["lessons"]) == ("all_caught_up", [])
+    assert reply["next_review_on"] == "2026-11-30"  # the soonest review
+
+
+# ---------------------------------------------------------------- what is planned
+
+
+def test_a_new_module_plans_its_first_three_concepts(client, clock, concept_ids):
+    add_to_pool(client, module_of(concept_ids))
+
+    reply = plan(client)
+
+    assert reply["situation"] == "ready"
+    assert [lesson["concept_title"] for lesson in reply["lessons"]] == ["Stacks", "Queues", "Lists"]
+    first = reply["lessons"][0]
+    assert first == {
+        "concept_id": concept_ids[0],
+        "concept_title": "Stacks",
+        "module_id": module_of(concept_ids),
+        "module_title": "Data structures",
+        "reason": "new",
+        "lesson_type": "feynman",
+        "lino_line": first["lino_line"],
+    }
+    assert first["lino_line"] in [line.format(title="Stacks") for line in LINES["new"]]
+
+
+def test_reviews_come_before_new_concepts(client, clock, concept_ids):
+    add_to_pool(client, module_of(concept_ids))
+    remember(client, concept_ids[2], due_in_days=0)
+
+    assert planned(client) == [
+        (concept_ids[2], "review"),
+        (concept_ids[0], "new"),
+        (concept_ids[1], "new"),
+    ]
+
+
+def test_at_most_two_reviews_while_new_concepts_wait(client, clock, concept_ids):
+    add_to_pool(client, module_of(concept_ids))
+    for concept_id in concept_ids[:3]:
+        remember(client, concept_id, due_in_days=-1)
+
+    assert [reason for _, reason in planned(client)] == ["review", "review", "new"]
+
+
+def test_room_left_over_goes_to_more_reviews(client, clock, concept_ids):
+    add_to_pool(client, module_of(concept_ids))
+    for concept_id in concept_ids:
+        remember(client, concept_id, due_in_days=-1)
+
+    assert [reason for _, reason in planned(client)] == ["review", "review", "review"]
+
+
+def test_a_wrong_idea_comes_first_then_the_most_overdue(client, clock, concept_ids):
+    add_to_pool(client, module_of(concept_ids))
+    remember(client, concept_ids[0], due_in_days=-1)
+    remember(client, concept_ids[1], due_in_days=-5)
+    remember(client, concept_ids[2], due_in_days=0, wrong_idea=True)
+
+    lessons = plan(client)["lessons"]
+
+    assert [lesson["concept_id"] for lesson in lessons][:2] == [concept_ids[2], concept_ids[1]]
+    mixed_up = [line.format(title="Lists") for line in LINES["wrong_idea"]]
+    assert lessons[0]["lino_line"] in mixed_up
+
+
+def test_a_concept_not_yet_due_is_not_planned(client, clock, concept_ids):
+    add_to_pool(client, module_of(concept_ids))
+    remember(client, concept_ids[0], due_in_days=1)
+
+    assert concept_ids[0] not in [concept_id for concept_id, _ in planned(client)]
+
+
+def test_unticked_concepts_are_not_planned(client, clock, concept_ids):
+    add_to_pool(client, module_of(concept_ids))
+    db.session.get(Concept, concept_ids[0]).included = False
+    db.session.commit()
+
+    assert [concept_id for concept_id, _ in planned(client)] == concept_ids[1:]
+
+
+def test_new_concepts_follow_the_pool_order(client, clock, concept_ids):
+    first = big_module(client, 2, "First added")
+    add_to_pool(client, first.id)
+    add_to_pool(client, module_of(concept_ids))
+
+    titles = [lesson["module_title"] for lesson in plan(client)["lessons"]]
+
+    assert titles == ["First added", "First added", "Data structures"]
+
+
+def test_many_overdue_reviews_mean_reviews_only(client, clock):
+    module = big_module(client, 10)
+    add_to_pool(client, module.id)
+    for concept in module.concepts[:8]:
+        remember(client, concept.id, due_in_days=-2)
+
+    reply = plan(client)
+
+    assert (reply["situation"], reply["overdue_count"]) == ("catching_up", 8)
+    assert [lesson["reason"] for lesson in reply["lessons"]] == ["review", "review", "review"]
+
+
+def test_seven_overdue_reviews_still_leave_room_for_new(client, clock):
+    module = big_module(client, 10)
+    add_to_pool(client, module.id)
+    for concept in module.concepts[:7]:
+        remember(client, concept.id, due_in_days=-2)
+
+    reply = plan(client)
+
+    assert reply["situation"] == "ready"
+    assert [lesson["reason"] for lesson in reply["lessons"]] == ["review", "review", "new"]
+
+
+def test_due_today_is_not_overdue(client, clock, concept_ids):
+    add_to_pool(client, module_of(concept_ids))
+    remember(client, concept_ids[0], due_in_days=0)
+
+    assert plan(client)["overdue_count"] == 0
+
+
+def test_lino_says_the_same_thing_all_day(client, clock, concept_ids):
+    add_to_pool(client, module_of(concept_ids))
+
+    assert plan(client) == plan(client)
+
+
+# ---------------------------------------------------------------- the plan and the session
+
+
+def test_previewing_a_plan_saves_nothing(client, clock, concept_ids):
+    add_to_pool(client, module_of(concept_ids))
+
+    plan(client)
+
+    assert db.session.scalars(db.select(TeachingSession)).all() == []
+
+
+def test_starting_a_session_saves_its_plan(client, clock, concept_ids):
+    add_to_pool(client, module_of(concept_ids))
+    expected = plan(client)
+
+    session_id = start(client)
+    db.session.get(Concept, concept_ids[0]).included = False  # the plan would change now
+    db.session.commit()
+
+    saved = client.get(f"/api/sessions/{session_id}").get_json()["plan"]
+    assert saved == expected
+
+
+def test_a_finished_plan_leads_to_reviews_later(client, grader, clock, concept_ids):
+    add_to_pool(client, module_of(concept_ids))
+    session(client, concept_ids, lessons=3)  # teach the three planned concepts
+    clock.now = awards.DAY_2
+
+    assert planned(client) == [
+        (concept_ids[0], "review"),
+        (concept_ids[1], "review"),
+        (concept_ids[3], "new"),
+    ]
+
+
+def test_planning_needs_sign_in(anonymous_client):
+    assert anonymous_client.post(PLAN_URL).status_code == 401
+
+
+# ---------------------------------------------------------------- the caps
+
+
+def test_four_concepts_share_six_seatwork_questions(client, grader, clock, concept_ids):
+    results = session(client, concept_ids, lessons=4)["results"]
+
+    assert sorted(concept["asked"] for concept in results["concepts"]) == [1, 1, 2, 2]
+
+
+def test_a_session_holds_at_most_six_lessons(app, client, grader, clock, concept_ids):
+    session_id = start(client)
+    for n in range(6):
+        assert teach(client, session_id, concept_ids[n % 4]).status_code == 201
+
+    response = teach(client, session_id, concept_ids[0])
+
+    assert response.status_code == 409
+    assert response.get_json()["error_code"] == "SESSION_FULL"
+    assert len(db.session.get(TeachingSession, session_id).attempts) == 6

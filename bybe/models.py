@@ -142,6 +142,9 @@ class TeachingSession(db.Model):
     created_at: Mapped[datetime] = mapped_column(default=utc_now)
     finished_at: Mapped[datetime | None]  # set when the seatwork has been graded
     results: Mapped[dict | None] = mapped_column(JSON)  # the grading results; None until then
+    # The session builder's plan, saved when the session starts so a refresh doesn't change it.
+    # None for sessions from before the session builder (step 5.4)
+    plan: Mapped[dict | None] = mapped_column(JSON)
 
     attempts: Mapped[list["TeachingAttempt"]] = relationship(
         back_populates="teaching_session",
@@ -159,6 +162,7 @@ class TeachingSession(db.Model):
             "id": self.id,
             "created_at": iso_utc(self.created_at),
             "finished_at": iso_utc(self.finished_at),
+            "plan": self.plan,
             "lessons": [attempt.to_dict() for attempt in self.attempts],
             "results": self.results,
             "progress": self.xp_award.to_dict() if self.xp_award else None,

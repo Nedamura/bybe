@@ -6,7 +6,12 @@ import pytest
 
 from bybe.ai.exceptions import AIServiceUnavailable
 from bybe.ai.gemini_seatwork import Question, QuestionsAnswer
-from bybe.lessons.seatwork import checked_questions, ensure_seatwork_questions, pick_questions
+from bybe.lessons.seatwork import (
+    checked_questions,
+    ensure_seatwork_questions,
+    pick_questions,
+    share_questions,
+)
 
 NOTES = (
     "Stacks\n"
@@ -229,3 +234,58 @@ def test_several_mistakes_come_first_in_rotation_order_and_are_capped():
         "Question 5?",
         "Question 1?",
     ]
+
+
+# ---------------------------------------------------------------- sharing 6 questions (step 5.4a)
+
+
+def concepts_of(*sizes, words=10):
+    """(concept, stored questions) pairs; sizes are how many questions each concept has stored."""
+    return [
+        (SimpleNamespace(id=n, content="word " * (words + n)), ["q"] * size)
+        for n, size in enumerate(sizes, start=1)
+    ]
+
+
+@pytest.mark.parametrize(
+    "count, expected",
+    [
+        (1, [3]),
+        (2, [3, 3]),
+        (3, [2, 2, 2]),
+        (4, [2, 2, 1, 1]),
+        (5, [2, 1, 1, 1, 1]),
+        (6, [1, 1, 1, 1, 1, 1]),
+    ],
+)
+def test_six_questions_are_shared_between_the_concepts(count, expected):
+    concepts = concepts_of(*[5] * count)
+
+    counts = share_questions(concepts, has_wrong_idea=set())
+
+    assert sorted(counts.values(), reverse=True) == expected
+    assert sum(counts.values()) <= 6
+
+
+def test_bigger_concepts_get_the_extra_questions():
+    concepts = concepts_of(3, 5, 4, 5)  # concept 4 has the most questions and the longest notes
+
+    assert share_questions(concepts, has_wrong_idea=set()) == {1: 1, 2: 2, 3: 1, 4: 2}
+
+
+def test_a_wrong_idea_gets_its_mistake_question_plus_one_more():
+    concepts = concepts_of(5, 5, 5, 5, 5)
+
+    counts = share_questions(concepts, has_wrong_idea={1})
+
+    assert counts[1] == 2
+    assert sum(counts.values()) == 6
+
+
+def test_a_concept_never_gets_more_questions_than_it_has():
+    assert share_questions(concepts_of(3, 3), has_wrong_idea=set()) == {1: 3, 2: 3}
+    assert share_questions(concepts_of(3), has_wrong_idea={1}) == {1: 3}
+
+
+def test_picking_a_given_number_of_questions():
+    assert pick_questions(["a", "b", "c", "d", "e"], 0, count=1) == ["a"]

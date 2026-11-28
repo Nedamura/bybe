@@ -13,7 +13,7 @@ Lino's score is counted here, by code, never taken from Gemini.
 from bybe.ai.exceptions import AIServiceUnavailable
 from bybe.ai.gemini_seatwork import ConceptToGrade
 from bybe.lessons.quotes import passages_overlap, quote_found
-from bybe.lessons.seatwork import ensure_seatwork_questions, pick_questions
+from bybe.lessons.seatwork import ensure_seatwork_questions, pick_questions, share_questions
 
 NOT_TAUGHT_ANSWER = "You didn't tell me about this one yet!"
 UNSURE_ANSWER = "Hmm, I'm not sure about this one."
@@ -32,13 +32,24 @@ def grade_session(attempts, question_writer, grader, times_graded_before):
 
     # 1. Questions: stored ones, or written now (one request per new concept). Questions about a
     #    wrong idea Lino picked up while listening come first, so the mistake shows in his seatwork
-    picked, mistakes = {}, {}
+    #    At most 6 questions in a session, shared out by concept size (share_questions)
+    stored, mistakes = {}, {}
     for concept in taught:
-        questions = ensure_seatwork_questions(concept, question_writer)
+        stored[concept.id] = ensure_seatwork_questions(concept, question_writer)
         mistakes[concept.id] = [idea["notes_quote"] for idea in lino_believes(concept, attempts)]
-        picked[concept.id] = pick_questions(
-            questions, times_graded_before(concept), mistakes[concept.id]
+    counts = share_questions(
+        [(concept, stored[concept.id]) for concept in taught],
+        {concept.id for concept in taught if mistakes[concept.id]},
+    )
+    picked = {
+        concept.id: pick_questions(
+            stored[concept.id],
+            times_graded_before(concept),
+            mistakes[concept.id],
+            counts[concept.id],
         )
+        for concept in taught
+    }
 
     # 2. One grading request for the whole session, with question ids q1, q2, ... across concepts
     to_grade, question_ids = [], {}
