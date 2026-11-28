@@ -1282,7 +1282,7 @@ Each type answers a different need and relies on a different mechanism, so the s
 
 Recorded by `RECORD PROPOSAL: Phase 5 (DEC-029)`, 2026-11-28.
 
-**Implementation status:** Not Started
+**Implementation status:** In Progress (step 5.0 simulation done 2026-11-27 and 2026-11-28; step 5.1, accounts and ownership, verified 2026-11-28: sign up, sign in, sign out, `/api/me`, hashed passwords, duck name and colour, sign-in and ownership on every module and session endpoint, JSON-only writes, `flask claim-data`, migration `41018e28a4e5`; 48 new tests. Steps 5.2–5.5 not started.)
 
 **Context:**
 
