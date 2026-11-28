@@ -29,9 +29,13 @@ bp = Blueprint("auth", __name__, url_prefix="/api")
 
 
 def account(user):
-    """The account with its progress today, as every account endpoint returns it."""
+    """The account with its progress today, as every account endpoint returns it.
+
+    Opening the app also checks the rank (it may start a warning or drop a tier), so this commits.
+    """
     data = user.to_dict()
     data["progress"] = progress_summary(user, current_app.config, manila_day(utc_now()))
+    db.session.commit()
     return data
 
 

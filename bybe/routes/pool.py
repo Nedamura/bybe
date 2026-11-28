@@ -92,5 +92,7 @@ def module_concepts(module_id):
     return {
         "module_id": module_id,
         "title": entry.study_module.title,
-        "concepts": concepts_by_status(current_user.id, entry.study_module, today()),
+        "concepts": concepts_by_status(
+            current_user.id, entry.study_module, today(), current_app.config
+        ),
     }

@@ -1,7 +1,7 @@
 from datetime import UTC, date, datetime
 
 from flask_login import UserMixin
-from sqlalchemy import JSON, ForeignKey, String, Text, UniqueConstraint, true
+from sqlalchemy import JSON, ForeignKey, String, Text, UniqueConstraint, false, true
 from sqlalchemy.dialects.mysql import MEDIUMTEXT
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -36,6 +36,10 @@ class User(UserMixin, db.Model):
     streak: Mapped[int] = mapped_column(default=0, server_default="0")
     best_streak: Mapped[int] = mapped_column(default=0, server_default="0")
     last_study_day: Mapped[date | None]  # the Manila day of the last finished session
+    # The rank shown (0 = Kindergarten, an index into RANKS) and, while the total Mastery Points
+    # are below it, the day that started (it drops one tier after RANK_DOWN_DAYS)
+    rank_index: Mapped[int] = mapped_column(default=0, server_default="0")
+    rank_below_since: Mapped[date | None]
 
     def to_dict(self):
         """The account as the app may show it. Never includes the password hash."""
@@ -56,6 +60,10 @@ class StudyModule(db.Model):
     title: Mapped[str] = mapped_column(String(200))
     description: Mapped[str | None] = mapped_column(Text)
     content: Mapped[str] = mapped_column(LONG_TEXT)
+    # One of SUBJECT_AREAS (DEC-029): titles such as "Undergraduate in Databases" come from it
+    subject_area: Mapped[str] = mapped_column(
+        String(40), default="General Computing", server_default="General Computing"
+    )
     created_at: Mapped[datetime] = mapped_column(default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(default=utc_now, onupdate=utc_now)
 
@@ -71,6 +79,7 @@ class StudyModule(db.Model):
             "title": self.title,
             "description": self.description,
             "content": self.content,
+            "subject_area": self.subject_area,
             "created_at": self.created_at.isoformat() + "Z",
             "updated_at": self.updated_at.isoformat() + "Z",
         }
@@ -281,6 +290,10 @@ class XPAward(db.Model):
     lino_stage_after: Mapped[str] = mapped_column(String(20))
     streak_after: Mapped[int]
     best_streak_after: Mapped[int]
+    # The rank before and after (names), for a "Rank up!" moment. Empty for older sessions
+    rank_before: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    rank_after: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    ranked_up: Mapped[bool] = mapped_column(default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(default=utc_now)
 
     teaching_session: Mapped[TeachingSession | None] = relationship(back_populates="xp_award")
@@ -308,4 +321,9 @@ class XPAward(db.Model):
                 "grew": self.lino_stage_after != self.lino_stage_before,
             },
             "streak": {"days": self.streak_after, "best": self.best_streak_after},
+            "rank": {
+                "before": self.rank_before,
+                "after": self.rank_after,
+                "ranked_up": self.ranked_up,
+            },
         }

@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from bybe.ai.exceptions import AIServiceUnavailable
 from bybe.importing.cs_it_terms import CS_IT_TERMS
 from bybe.importing.exceptions import OffTopicMaterialException
+from bybe.importing.subject_areas import GENERAL_COMPUTING, guess_subject_area
 from bybe.importing.text_validator import count_words
 
 
@@ -25,6 +26,7 @@ class DomainResult:
     is_cs_it: bool
     reason: str
     checked_by: str  # "gemini" or "keyword"
+    subject_area: str = GENERAL_COMPUTING  # suggested for titles (DEC-029)
 
 
 class DomainClassifier(ABC):
@@ -76,7 +78,12 @@ class KeywordDomainClassifier(DomainClassifier):
             f"CS/IT terms found: {distinct_terms} different, "
             f"making up {term_share:.1%} of the words."
         )
-        return DomainResult(is_cs_it=is_cs_it, reason=reason, checked_by="keyword")
+        return DomainResult(
+            is_cs_it=is_cs_it,
+            reason=reason,
+            checked_by="keyword",
+            subject_area=guess_subject_area(text),
+        )
 
 
 class FallbackDomainClassifier(DomainClassifier):

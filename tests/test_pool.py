@@ -345,6 +345,7 @@ def test_a_pool_modules_concepts_are_grouped_by_what_they_need(client, clock, co
             "status": "needs_fixing",
             "next_review_on": "2026-11-28",
             "days_overdue": 0,
+            "mastery_points": 2,
         },
         {
             "concept_id": concept_ids[1],
@@ -352,6 +353,7 @@ def test_a_pool_modules_concepts_are_grouped_by_what_they_need(client, clock, co
             "status": "due",
             "next_review_on": "2026-11-26",
             "days_overdue": 2,
+            "mastery_points": 1,  # 2 points, less 2 overdue days, never below 1
         },
         {
             "concept_id": concept_ids[2],
@@ -359,6 +361,7 @@ def test_a_pool_modules_concepts_are_grouped_by_what_they_need(client, clock, co
             "status": "new",
             "next_review_on": None,
             "days_overdue": 0,
+            "mastery_points": 0,
         },
         {
             "concept_id": concept_ids[0],
@@ -366,6 +369,7 @@ def test_a_pool_modules_concepts_are_grouped_by_what_they_need(client, clock, co
             "status": "practice",
             "next_review_on": "2026-12-01",
             "days_overdue": 0,
+            "mastery_points": 2,
         },
     ]
     counts = client.get(POOL_URL).get_json()["modules"][0]["counts"]

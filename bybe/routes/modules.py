@@ -7,6 +7,7 @@ from bybe.importing.exceptions import StudyMaterialError, UngroundedConceptExcep
 from bybe.importing.grounding import check_grounding
 from bybe.importing.module_importer import StudyMaterial
 from bybe.importing.pdf_extractor import PdfExtractor
+from bybe.importing.subject_areas import GENERAL_COMPUTING, known_subject_area
 from bybe.importing.text_validator import validate_word_count
 from bybe.models import Concept, StudyModule
 from bybe.progress.pool import PoolError, pool_module_ids, set_included
@@ -14,6 +15,7 @@ from bybe.progress.pool import PoolError, pool_module_ids, set_included
 bp = Blueprint("modules", __name__, url_prefix="/api/modules")
 
 TITLE_MAX_LENGTH = 200
+SUBJECT_AREA_PROBLEM = "Choose a subject area from the list."
 
 
 @bp.post("")
@@ -38,6 +40,11 @@ def create_module():
     if concepts_error:
         errors["concepts"] = concepts_error
 
+    # The area the import preview suggested, or the student's choice (General Computing if none)
+    subject_area = known_subject_area(data.get("subject_area", GENERAL_COMPUTING))
+    if subject_area is None:
+        errors["subject_area"] = SUBJECT_AREA_PROBLEM
+
     if errors:
         return {"errors": errors}, 400
 
@@ -46,6 +53,7 @@ def create_module():
         title=title.strip(),
         description=description,
         content=content,
+        subject_area=subject_area,
     )
     for position, concept in enumerate(concepts, start=1):
         module.concepts.append(Concept(position=position, **concept))
@@ -125,6 +133,25 @@ def get_module(module_id):
         return {"error": "Study module not found."}, 404
 
     data = module.to_dict(include_concepts=True)
+    data["in_pool"] = module.id in pool_module_ids(current_user.id)
+    return data
+
+
+@bp.patch("/<int:module_id>")
+@login_required
+def update_module(module_id):
+    """Change a module's subject area: {"subject_area": one of the list}. Allowed at any time."""
+    module = own_module(module_id)
+    if module is None:
+        return {"error": "Study module not found."}, 404
+
+    subject_area = known_subject_area((request.get_json(silent=True) or {}).get("subject_area"))
+    if subject_area is None:
+        return {"errors": {"subject_area": SUBJECT_AREA_PROBLEM}}, 400
+
+    module.subject_area = subject_area
+    db.session.commit()
+    data = module.to_dict()
     data["in_pool"] = module.id in pool_module_ids(current_user.id)
     return data
 

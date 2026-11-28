@@ -57,6 +57,33 @@ class Config:
     PLAN_MAX_REVIEWS = 2  # reviews planned before new concepts
     PLAN_NO_NEW_WHEN_OVERDUE = 8  # this many overdue reviews: reviews only, no new concepts
     SESSION_MAX_LESSONS = 6  # a safety cap, counting lessons added by hand from the Library
+    # Mastery Points and ranks (DEC-029)
+    MASTERY_POINTS_BY_STEP = (1, 2, 4, 6, 10)  # one per ladder step; 10 is "mastered"
+    SET_ASIDE_FROZEN_DAYS = 30  # a set-aside concept keeps its points this long
+    SET_ASIDE_FADE_DAYS = 7  # then loses 1 point per this many days
+    RANK_DOWN_DAYS = 7  # days in a row below a rank before it drops one tier
+    RANKS = (  # (name, total Mastery Points needed)
+        ("Kindergarten", 0),
+        ("Elementary I", 8),
+        ("Elementary II", 15),
+        ("Elementary III", 24),
+        ("Junior High School I", 35),
+        ("Junior High School II", 48),
+        ("Junior High School III", 65),
+        ("Senior High School I", 85),
+        ("Senior High School II", 105),
+        ("Senior High School III", 130),
+        ("Undergraduate I", 155),
+        ("Undergraduate II", 185),
+        ("Undergraduate III", 220),
+        ("Master's I", 260),
+        ("Master's II", 305),
+        ("Master's III", 355),
+        ("Doctorate I", 410),
+        ("Doctorate II", 470),
+        ("Doctorate III", 540),
+        ("Professor", 620),
+    )
 
     # Gemini (DEC-021). Without a key or model, Gemini counts as unavailable and fallbacks run.
     GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")

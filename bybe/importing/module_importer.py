@@ -55,6 +55,7 @@ class ModuleImporter:
             "text": material.text,
             "suggested_title": suggested_title(material, result),
             "domain": {"checked_by": domain.checked_by, "reason": domain.reason},
+            "subject_area": domain.subject_area,  # suggested; the student can change it
             "offline_mode": result.offline_mode,
             "concepts": [
                 {

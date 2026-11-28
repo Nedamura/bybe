@@ -6,6 +6,7 @@ progress are saved together or not at all.
 
 from bybe.extensions import db
 from bybe.models import User, XPAward
+from bybe.progress.mastery import refresh_rank
 from bybe.progress.memory import last_correct
 from bybe.progress.rules import (
     level_for,
@@ -70,10 +71,27 @@ def award_session(teaching_session, results, config, now):
     return award
 
 
+def rank_at_finish(award, config, now):
+    """Check the rank after a session's memory is saved, and note it on the award for the results.
+
+    Called by finish_session after remember_session, because the ladder moves change the MP.
+    """
+    if award is None:
+        return
+    user = db.session.get(User, award.user_id)
+    names = [name for name, _ in config["RANKS"]]
+    before = user.rank_index
+    refresh_rank(user, manila_day(now), config)
+    award.rank_before, award.rank_after = names[before], names[user.rank_index]
+    award.ranked_up = user.rank_index > before
+
+
 def progress_summary(user, config, today):
-    """The student's progress as the profile shows it today."""
+    """The student's progress as the profile shows it today. Also checks the rank (the caller
+    commits)."""
     level = level_progress(user.total_xp, config)
     return {
+        "mastery": refresh_rank(user, today, config),
         "total_xp": user.total_xp,
         "level": level,
         "lino_stage": lino_stage(user.last_study_day is not None, level["level"], config),

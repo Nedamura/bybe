@@ -284,6 +284,12 @@ def test_the_account_shows_its_progress(client, grader, clock, concept_ids):
         "level": {"level": 1, "xp_into_level": 60, "xp_for_next_level": 250},
         "lino_stage": "duckling",
         "streak": {"days": 1, "best": 1},
+        "mastery": {
+            "mastery_points": 1,  # one concept on the first ladder step
+            "rank": {"name": "Kindergarten", "tier": 1, "points_needed": 0},
+            "next_rank": {"name": "Elementary I", "points_needed": 8},
+            "rank_warning": None,
+        },
     }
 
 

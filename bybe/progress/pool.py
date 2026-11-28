@@ -15,6 +15,7 @@ today is a Manila calendar day. The callers commit.
 
 from bybe.extensions import db
 from bybe.models import ConceptProgress, PoolModule
+from bybe.progress.mastery import concept_points
 
 # What a ticked concept in the pool needs, most important first (the session builder's order)
 NEEDS_FIXING, DUE, NEW, PRACTICE = "needs_fixing", "due", "new", "practice"
@@ -120,10 +121,11 @@ def set_included(user_id, concept, included):
 # ---------------------------------------------------------------- what the pool shows
 
 
-def concepts_by_status(user_id, module, today):
+def concepts_by_status(user_id, module, today, config):
     """A pool module's ticked concepts with their status, most important first.
 
-    Each: {concept_id, title, status, next_review_on, days_overdue}. Unticked concepts are left out.
+    Each: {concept_id, title, status, next_review_on, days_overdue, mastery_points}. Unticked
+    concepts are left out.
     """
     ticked = [concept for concept in module.concepts if concept.included]
     memories = memories_of(user_id, ticked)
@@ -139,6 +141,7 @@ def concepts_by_status(user_id, module, today):
                 "status": status,
                 "next_review_on": memory.next_review_on.isoformat() if memory else None,
                 "days_overdue": max(overdue, 0),
+                "mastery_points": concept_points(memory, today, config),
             }
         )
     # Most overdue first within needs fixing and due; module order otherwise (a stable sort)
@@ -165,7 +168,9 @@ def pool_summary(user_id, config, today):
                 "title": entry.study_module.title,
                 "concept_count": len(concepts),
                 "included_count": sum(1 for concept in concepts if concept.included),
-                "counts": status_counts(concepts_by_status(user_id, entry.study_module, today)),
+                "counts": status_counts(
+                    concepts_by_status(user_id, entry.study_module, today, config)
+                ),
             }
         )
     return {"modules": modules, "max_modules": config["POOL_MAX_MODULES"]}
