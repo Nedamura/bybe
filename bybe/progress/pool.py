@@ -1,9 +1,14 @@
 """The Active Pool and choosing a module's concepts in the Library (DEC-029).
 
-A concept Lino has learned is **active** while it is ticked and its module is in the pool. When it
-stops being active it is **set aside**: Lino's memory keeps its ladder step and records the day,
-so its Mastery Points can stay frozen for 30 days (step 5.5). When it becomes active again it is
-due for review today, on the same step.
+The Library prepares modules; all teaching happens in the Active Pool ("Amendment: simpler Library
+and Active Pool"). A concept is **active** while it is ticked and its module is in the pool, and only
+active concepts can be taught. A module's concepts can be ticked or unticked only while the module
+is out of the pool.
+
+Removing a module from the pool **sets aside** its learned concepts: Lino's memory keeps their
+ladder steps and records the day, so their Mastery Points stay frozen for 30 days (step 5.5).
+Returning the module makes the ones that came due while it was paused due today; the others keep
+their review dates.
 
 today is a Manila calendar day. The callers commit.
 """
@@ -11,9 +16,13 @@ today is a Manila calendar day. The callers commit.
 from bybe.extensions import db
 from bybe.models import ConceptProgress, PoolModule
 
+# What a ticked concept in the pool needs, most important first (the session builder's order)
+NEEDS_FIXING, DUE, NEW, PRACTICE = "needs_fixing", "due", "new", "practice"
+STATUS_ORDER = (NEEDS_FIXING, DUE, NEW, PRACTICE)
 
-class PoolFull(Exception):
-    """The Active Pool already holds the most modules allowed."""
+
+class PoolError(Exception):
+    """A pool or ticking request that can't be done, with a friendly message."""
 
     def __init__(self, error_code, message):
         super().__init__(message)
@@ -50,30 +59,29 @@ def memories_of(user_id, concepts):
     return {row.concept_id: row for row in rows}
 
 
-def set_aside(memory, today):
-    """Freeze a learned concept from today, unless it was already set aside earlier."""
-    if memory.set_aside_on is None:
-        memory.set_aside_on = today
+def concept_status(memory, today):
+    """needs_fixing, due, new, or practice (learned and not due yet)."""
+    if memory is None:
+        return NEW
+    if memory.next_review_on > today:
+        return PRACTICE
+    return NEEDS_FIXING if memory.has_wrong_idea else DUE
 
 
-def bring_back(memory, today):
-    """A set-aside concept is active again: due today, keeping its ladder step."""
-    if memory.set_aside_on is not None:
-        memory.set_aside_on = None
-        memory.next_review_on = today
+# ---------------------------------------------------------------- the pool
 
 
 def add_to_pool(user_id, module, config, today):
-    """Add a module to the pool. Its ticked learned concepts are due today.
+    """Add or return a module. Adding one that is already in the pool changes nothing.
 
-    Adding a module that is already in the pool changes nothing. Raises PoolFull.
+    Raises PoolError (POOL_FULL).
     """
     pool = pool_of(user_id)
     if any(entry.study_module_id == module.id for entry in pool):
         return
     limit = config["POOL_MAX_MODULES"]
     if len(pool) >= limit:
-        raise PoolFull(
+        raise PoolError(
             "POOL_FULL",
             f"Your Active Pool already has {limit} modules. Remove one to make room for this one.",
         )
@@ -81,33 +89,73 @@ def add_to_pool(user_id, module, config, today):
     db.session.add(PoolModule(user_id=user_id, study_module_id=module.id))
     memories = memories_of(user_id, module.concepts)
     for concept in module.concepts:
-        if concept.included and concept.id in memories:
-            bring_back(memories[concept.id], today)
+        memory = memories.get(concept.id)
+        if concept.included and memory is not None:
+            memory.set_aside_on = None
+            # Came due while paused: due today (paused days never count as overdue)
+            memory.next_review_on = max(memory.next_review_on, today)
 
 
 def remove_from_pool(user_id, entry, today):
     """Take a module out of the pool (pausing it). Its learned concepts are set aside."""
     for memory in memories_of(user_id, entry.study_module.concepts).values():
-        set_aside(memory, today)
+        if memory.set_aside_on is None:  # an earlier day is kept
+            memory.set_aside_on = today
     db.session.delete(entry)
 
 
-def set_included(user_id, concept, included, today):
-    """Tick or untick a concept in the Library. Lino's memory of it is kept either way."""
-    if concept.included == included:
-        return
+def set_included(user_id, concept, included):
+    """Tick or untick a concept in the Library. Raises PoolError (MODULE_IN_POOL).
+
+    Its module is out of the pool, so a learned concept is already set aside either way.
+    """
+    if concept.study_module_id in pool_module_ids(user_id):
+        raise PoolError(
+            "MODULE_IN_POOL",
+            "Remove this module from your Active Pool to change its concepts.",
+        )
     concept.included = included
-    memory = memories_of(user_id, [concept]).get(concept.id)
-    if memory is None:
-        return  # never taught: nothing to freeze or bring back
-    if is_active(concept, pool_module_ids(user_id)):
-        bring_back(memory, today)
-    else:
-        set_aside(memory, today)
 
 
-def pool_summary(user_id, config):
-    """The pool as the app shows it."""
+# ---------------------------------------------------------------- what the pool shows
+
+
+def concepts_by_status(user_id, module, today):
+    """A pool module's ticked concepts with their status, most important first.
+
+    Each: {concept_id, title, status, next_review_on, days_overdue}. Unticked concepts are left out.
+    """
+    ticked = [concept for concept in module.concepts if concept.included]
+    memories = memories_of(user_id, ticked)
+    listed = []
+    for concept in ticked:
+        memory = memories.get(concept.id)
+        status = concept_status(memory, today)
+        overdue = (today - memory.next_review_on).days if memory and status != PRACTICE else 0
+        listed.append(
+            {
+                "concept_id": concept.id,
+                "title": concept.title,
+                "status": status,
+                "next_review_on": memory.next_review_on.isoformat() if memory else None,
+                "days_overdue": max(overdue, 0),
+            }
+        )
+    # Most overdue first within needs fixing and due; module order otherwise (a stable sort)
+    listed.sort(key=lambda item: (STATUS_ORDER.index(item["status"]), -item["days_overdue"]))
+    return listed
+
+
+def status_counts(listed):
+    """How many concepts need fixing, are due, and are new."""
+    return {
+        status: sum(1 for item in listed if item["status"] == status)
+        for status in (NEEDS_FIXING, DUE, NEW)
+    }
+
+
+def pool_summary(user_id, config, today):
+    """The pool as the app shows it, with what each module needs."""
     modules = []
     for entry in pool_of(user_id):
         concepts = entry.study_module.concepts
@@ -117,6 +165,7 @@ def pool_summary(user_id, config):
                 "title": entry.study_module.title,
                 "concept_count": len(concepts),
                 "included_count": sum(1 for concept in concepts if concept.included),
+                "counts": status_counts(concepts_by_status(user_id, entry.study_module, today)),
             }
         )
     return {"modules": modules, "max_modules": config["POOL_MAX_MODULES"]}

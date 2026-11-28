@@ -8,9 +8,8 @@ from bybe.importing.grounding import check_grounding
 from bybe.importing.module_importer import StudyMaterial
 from bybe.importing.pdf_extractor import PdfExtractor
 from bybe.importing.text_validator import validate_word_count
-from bybe.models import Concept, StudyModule, utc_now
-from bybe.progress.pool import pool_module_ids, set_included
-from bybe.progress.rules import manila_day
+from bybe.models import Concept, StudyModule
+from bybe.progress.pool import PoolError, pool_module_ids, set_included
 
 bp = Blueprint("modules", __name__, url_prefix="/api/modules")
 
@@ -133,7 +132,10 @@ def get_module(module_id):
 @bp.patch("/<int:module_id>/concepts/<int:concept_id>")
 @login_required
 def update_concept(module_id, concept_id):
-    """Tick or untick a concept in the Library: {"included": true or false}."""
+    """Tick or untick a concept in the Library: {"included": true or false}.
+
+    Only while the module is out of the Active Pool (409 MODULE_IN_POOL otherwise).
+    """
     module = own_module(module_id)
     concept = db.session.get(Concept, concept_id) if module else None
     if concept is None or concept.study_module_id != module.id:
@@ -143,7 +145,10 @@ def update_concept(module_id, concept_id):
     if not isinstance(included, bool):
         return {"errors": {"included": "Included must be true or false."}}, 400
 
-    set_included(current_user.id, concept, included, manila_day(utc_now()))
+    try:
+        set_included(current_user.id, concept, included)
+    except PoolError as problem:
+        return {"error_code": problem.error_code, "error": problem.message}, 409
     db.session.commit()
     return concept.to_dict()
 

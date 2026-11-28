@@ -1,7 +1,8 @@
 """Teaching session endpoints (DEC-028).
 
 POST /api/sessions/plan            preview today's plan (saves nothing)
-POST /api/sessions                 start a session, saving today's plan with it
+POST /api/sessions                 start a session, saving its plan with it (Lino picks, or the
+                                   student's chosen concepts of one pool module)
 GET  /api/sessions/<id>            the session, its lessons, and its results
 POST /api/sessions/<id>/lessons    teach Lino a concept (Feynman Essay)
 POST /api/sessions/<id>/finish     Lino's seatwork and grading
@@ -15,13 +16,15 @@ from bybe.extensions import db
 from bybe.lessons.exceptions import LessonError
 from bybe.lessons.teaching import (
     LESSON_TYPES,
+    NotInPool,
     SessionFinished,
     SessionFull,
     finish_session,
     teach_lesson,
 )
-from bybe.models import Concept, TeachingSession, utc_now
-from bybe.progress.planner import plan_session
+from bybe.models import Concept, StudyModule, TeachingSession, utc_now
+from bybe.progress.planner import plan_chosen, plan_session
+from bybe.progress.pool import PoolError
 from bybe.progress.rules import manila_day
 
 bp = Blueprint("sessions", __name__, url_prefix="/api/sessions")
@@ -73,8 +76,31 @@ def preview_plan():
 @bp.post("")
 @login_required
 def start_session():
-    """Start a session with a fresh plan, built here (a plan sent by the browser isn't trusted)."""
-    teaching_session = TeachingSession(user_id=current_user.id, plan=todays_plan())
+    """Start a session with a fresh plan, built here (a plan sent by the browser isn't trusted).
+
+    No body: Lino picks. {"module_id", "concept_ids"}: Choose what to teach (one pool module).
+    """
+    data = request.get_json(silent=True) or {}
+    if "module_id" in data or "concept_ids" in data:
+        module_id = data.get("module_id")
+        whole_number = isinstance(module_id, int) and not isinstance(module_id, bool)
+        module = db.session.get(StudyModule, module_id) if whole_number else None
+        if module is None or module.user_id != current_user.id:
+            return error("MODULE_NOT_FOUND", "Study module not found.", 404)
+        try:
+            plan = plan_chosen(
+                current_user.id,
+                module,
+                data.get("concept_ids"),
+                current_app.config,
+                manila_day(utc_now()),
+            )
+        except PoolError as problem:
+            return error(problem.error_code, problem.message, 400)
+    else:
+        plan = todays_plan()
+
+    teaching_session = TeachingSession(user_id=current_user.id, plan=plan)
     db.session.add(teaching_session)
     db.session.commit()
     return teaching_session.to_dict(), 201
@@ -115,7 +141,7 @@ def add_lesson(session_id):
     services = current_app.extensions["lesson_services"]
     try:
         attempt = teach_lesson(teaching_session, concept, explanation, services, current_app.config)
-    except (SessionFinished, SessionFull) as problem:
+    except (SessionFinished, SessionFull, NotInPool) as problem:
         return error(problem.error_code, problem.message, 409)
     except LessonError as problem:
         return error(problem.error_code, problem.message, 400)

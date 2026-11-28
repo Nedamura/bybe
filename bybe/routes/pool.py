@@ -1,20 +1,53 @@
-"""The Active Pool: the modules a student is studying now (DEC-029)."""
+"""The Active Pool: the modules a student is studying now (DEC-029).
+
+GET    /api/pool                          the pool, with what each module needs
+POST   /api/pool                          add or return a module {"module_id"}
+DELETE /api/pool/<module_id>              remove (pause) a module
+GET    /api/pool/<module_id>/concepts     a pool module's ticked concepts, by what they need
+"""
 
 from flask import Blueprint, current_app, request
 from flask_login import current_user, login_required
 
 from bybe.extensions import db
 from bybe.models import PoolModule, StudyModule, utc_now
-from bybe.progress.pool import PoolFull, add_to_pool, pool_summary, remove_from_pool
+from bybe.progress.pool import (
+    PoolError,
+    add_to_pool,
+    concepts_by_status,
+    pool_summary,
+    remove_from_pool,
+)
 from bybe.progress.rules import manila_day
 
 bp = Blueprint("pool", __name__, url_prefix="/api/pool")
 
 
+def today():
+    return manila_day(utc_now())
+
+
+def summary():
+    return pool_summary(current_user.id, current_app.config, today())
+
+
+def own_pool_entry(module_id):
+    """The signed-in student's pool entry for this module, or None."""
+    return db.session.scalar(
+        db.select(PoolModule).where(
+            PoolModule.user_id == current_user.id, PoolModule.study_module_id == module_id
+        )
+    )
+
+
+def not_in_pool():
+    return {"error": "That module is not in your Active Pool."}, 404
+
+
 @bp.get("")
 @login_required
 def get_pool():
-    return pool_summary(current_user.id, current_app.config)
+    return summary()
 
 
 @bp.post("")
@@ -22,30 +55,42 @@ def get_pool():
 def add_module():
     """Add a module from the Library. Adding one that is already in the pool changes nothing."""
     module_id = (request.get_json(silent=True) or {}).get("module_id")
-    module = db.session.get(StudyModule, module_id) if isinstance(module_id, int) else None
+    whole_number = isinstance(module_id, int) and not isinstance(module_id, bool)
+    module = db.session.get(StudyModule, module_id) if whole_number else None
     if module is None or module.user_id != current_user.id:  # other students' modules stay hidden
         return {"error": "Study module not found."}, 404
 
     try:
-        add_to_pool(current_user.id, module, current_app.config, manila_day(utc_now()))
-    except PoolFull as error:
+        add_to_pool(current_user.id, module, current_app.config, today())
+    except PoolError as error:
         return {"error_code": error.error_code, "error": error.message}, 409
     db.session.commit()
-    return pool_summary(current_user.id, current_app.config), 201
+    return summary(), 201
 
 
 @bp.delete("/<int:module_id>")
 @login_required
 def remove_module(module_id):
     """Take a module out of the pool. It stays in the Library, and Lino remembers its concepts."""
-    entry = db.session.scalar(
-        db.select(PoolModule).where(
-            PoolModule.user_id == current_user.id, PoolModule.study_module_id == module_id
-        )
-    )
+    entry = own_pool_entry(module_id)
     if entry is None:
-        return {"error": "That module is not in your Active Pool."}, 404
+        return not_in_pool()
 
-    remove_from_pool(current_user.id, entry, manila_day(utc_now()))
+    remove_from_pool(current_user.id, entry, today())
     db.session.commit()
-    return pool_summary(current_user.id, current_app.config)
+    return summary()
+
+
+@bp.get("/<int:module_id>/concepts")
+@login_required
+def module_concepts(module_id):
+    """For Choose what to teach: the module's ticked concepts, most important first."""
+    entry = own_pool_entry(module_id)
+    if entry is None:
+        return not_in_pool()
+
+    return {
+        "module_id": module_id,
+        "title": entry.study_module.title,
+        "concepts": concepts_by_status(current_user.id, entry.study_module, today()),
+    }

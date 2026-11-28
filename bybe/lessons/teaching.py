@@ -18,6 +18,7 @@ from bybe.lessons.listening import listen_to_explanation
 from bybe.models import TeachingAttempt, TeachingSession, utc_now
 from bybe.progress.awards import award_session
 from bybe.progress.memory import remember_session
+from bybe.progress.pool import is_active, pool_module_ids
 
 LESSON_TYPES = ("feynman",)  # the other lesson types come in Phase 6 (DEC-027)
 
@@ -28,6 +29,10 @@ class SessionFinished(LessonError):
 
 class SessionFull(LessonError):
     """The session has reached the most lessons allowed (SESSION_MAX_LESSONS)."""
+
+
+class NotInPool(LessonError):
+    """The concept is unticked or its module is not in the Active Pool, so it can't be taught."""
 
 
 @dataclass
@@ -50,7 +55,8 @@ def create_lesson_services(config):
 def teach_lesson(teaching_session, concept, explanation, services, config):
     """Run the free checks, let Lino listen, and save the lesson. Returns the TeachingAttempt.
 
-    Raises ExplanationRejected (nothing saved), SessionFinished, SessionFull, or AIServiceUnavailable
+    Raises ExplanationRejected (nothing saved), SessionFinished, SessionFull, NotInPool, or
+    AIServiceUnavailable
     (nothing saved; the student can try again).
     """
     if teaching_session.is_finished:
@@ -63,6 +69,13 @@ def teach_lesson(teaching_session, concept, explanation, services, config):
         raise SessionFull(
             "SESSION_FULL",
             f"This session already has {limit} lessons. Finish it to see how Lino does!",
+        )
+    # All teaching happens in the Active Pool (DEC-029, "simpler Library and Active Pool")
+    if not is_active(concept, pool_module_ids(teaching_session.user_id)):
+        raise NotInPool(
+            "NOT_IN_POOL",
+            "Lino can only learn concepts from your Active Pool. Add this module (with the "
+            "concept ticked) to your Active Pool to teach it.",
         )
 
     checked = check_explanation(explanation, concept.content, config)

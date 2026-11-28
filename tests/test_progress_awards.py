@@ -7,7 +7,7 @@ Gemini is replaced by fakes, and the clock is set by each test, so "today", "tom
 from datetime import datetime
 
 import pytest
-from conftest import sign_up_and_in
+from conftest import put_in_pool, sign_up_and_in
 from test_sessions import (
     FakeListener,
     FakeQuestionWriter,
@@ -25,7 +25,6 @@ from bybe.lessons.teaching import LessonServices
 from bybe.models import Concept, ConceptProgress, StudyModule, TeachingSession, User, XPAward
 from bybe.progress.awards import award_session
 from bybe.routes import auth
-from bybe.routes import modules as modules_routes
 from bybe.routes import pool as pool_routes
 from bybe.routes import sessions as sessions_routes
 
@@ -85,7 +84,6 @@ def clock(monkeypatch):
     clock = Clock()
     monkeypatch.setattr(teaching, "utc_now", lambda: clock.now)
     monkeypatch.setattr(auth, "utc_now", lambda: clock.now)
-    monkeypatch.setattr(modules_routes, "utc_now", lambda: clock.now)
     monkeypatch.setattr(pool_routes, "utc_now", lambda: clock.now)
     monkeypatch.setattr(sessions_routes, "utc_now", lambda: clock.now)
     return clock
@@ -98,6 +96,7 @@ def concept_ids(client):
         module.concepts.append(Concept(position=position, title=title, content=NOTES))
     db.session.add(module)
     db.session.commit()
+    put_in_pool(module)  # teaching happens only in the Active Pool
     return [concept.id for concept in module.concepts]
 
 
@@ -319,6 +318,7 @@ def test_progress_is_saved_with_the_results_in_mysql(mysql_app, monkeypatch):
     module.concepts.append(Concept(position=1, title="Stacks", content=NOTES))
     db.session.add(module)
     db.session.commit()
+    put_in_pool(module)
 
     progress = session(client, [module.concepts[0].id])["progress"]
 

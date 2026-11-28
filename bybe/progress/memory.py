@@ -85,9 +85,10 @@ def remember_session(teaching_session, results, config, now):
         memory.last_correct = result["correct"]
         memory.last_out_of = result["out_of"]
         memory.open_needs = open_needs(result, teaching_session.attempts)
-        # Taught by hand while unticked or outside the pool: set aside again, from today
+        # Lessons are only taught in the pool, but its module may have been removed before finish:
+        # then the concept is set aside (an earlier day is kept)
         active = is_active(concepts[result["concept_id"]], pool_ids)
-        memory.set_aside_on = None if active else today
+        memory.set_aside_on = None if active else (memory.set_aside_on or today)
         updated.append(memory)
 
     return updated

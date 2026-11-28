@@ -2,9 +2,11 @@
 
 from datetime import date, timedelta
 
+import pytest
 import test_progress_awards as awards
+from conftest import sign_up_and_in
 from test_progress_awards import NOTES, session
-from test_sessions import start, teach
+from test_sessions import finish, start, teach
 
 from bybe.extensions import db
 from bybe.models import Concept, ConceptProgress, StudyModule, TeachingSession
@@ -176,14 +178,17 @@ def test_unticked_concepts_are_not_planned(client, clock, concept_ids):
     assert [concept_id for concept_id, _ in planned(client)] == concept_ids[1:]
 
 
-def test_new_concepts_follow_the_pool_order(client, clock, concept_ids):
-    first = big_module(client, 2, "First added")
-    add_to_pool(client, first.id)
-    add_to_pool(client, module_of(concept_ids))
+def test_new_concepts_take_turns_between_modules(client, clock, concept_ids):
+    second = big_module(client, 2, "Added second")  # Data structures is already in the pool
+    add_to_pool(client, second.id)
 
-    titles = [lesson["module_title"] for lesson in plan(client)["lessons"]]
+    lessons = plan(client)["lessons"]
 
-    assert titles == ["First added", "First added", "Data structures"]
+    assert [(lesson["module_title"], lesson["concept_title"]) for lesson in lessons] == [
+        ("Data structures", "Stacks"),
+        ("Added second", "Topic 1"),
+        ("Data structures", "Queues"),
+    ]
 
 
 def test_many_overdue_reviews_mean_reviews_only(client, clock):
@@ -281,3 +286,82 @@ def test_a_session_holds_at_most_six_lessons(app, client, grader, clock, concept
     assert response.status_code == 409
     assert response.get_json()["error_code"] == "SESSION_FULL"
     assert len(db.session.get(TeachingSession, session_id).attempts) == 6
+
+
+# ---------------------------------------------------------------- Choose what to teach
+
+
+def choose(client, module_id, concept_ids):
+    return client.post("/api/sessions", json={"module_id": module_id, "concept_ids": concept_ids})
+
+
+def test_choosing_what_to_teach_plans_exactly_those_concepts(client, clock, concept_ids):
+    response = choose(client, module_of(concept_ids), [concept_ids[2], concept_ids[0]])
+
+    assert response.status_code == 201
+    saved = response.get_json()["plan"]
+    assert saved["situation"] == "chosen"
+    assert [lesson["concept_id"] for lesson in saved["lessons"]] == [
+        concept_ids[0],  # in module order
+        concept_ids[2],
+    ]
+    assert [lesson["reason"] for lesson in saved["lessons"]] == ["new", "new"]
+
+
+def test_a_chosen_concept_not_yet_due_is_practice(client, clock, concept_ids):
+    remember(client, concept_ids[0], due_in_days=2)
+    remember(client, concept_ids[1], due_in_days=0)
+
+    lessons = choose(client, module_of(concept_ids), concept_ids[:2]).get_json()["plan"]["lessons"]
+
+    assert [lesson["reason"] for lesson in lessons] == ["practice", "review"]
+    assert lessons[0]["lino_line"] in [line.format(title="Stacks") for line in LINES["practice"]]
+
+
+def test_practice_never_moves_a_concept_up(client, grader, clock, concept_ids):
+    remember(client, concept_ids[0], due_in_days=2)  # step 1, due in 2 days
+    grader.correct = 3
+    session_id = choose(client, module_of(concept_ids), [concept_ids[0]]).get_json()["id"]
+    teach(client, session_id, concept_ids[0])
+
+    finish(client, session_id)
+
+    memory = db.session.scalar(db.select(ConceptProgress))
+    assert (memory.step, str(memory.next_review_on)) == (1, "2026-12-01")  # timer restarted
+
+
+@pytest.mark.parametrize(
+    "choice",
+    [[], "1", [True], [999], "seven", "duplicates", "unticked"],
+)
+def test_a_bad_choice_is_refused(client, clock, concept_ids, choice):
+    if choice == "seven":
+        choice = concept_ids + concept_ids[:3]
+    elif choice == "duplicates":
+        choice = [concept_ids[0], concept_ids[0]]
+    elif choice == "unticked":
+        db.session.get(Concept, concept_ids[1]).included = False
+        db.session.commit()
+        choice = [concept_ids[1]]
+
+    response = choose(client, module_of(concept_ids), choice)
+
+    assert response.status_code == 400
+    assert response.get_json()["error_code"] == "BAD_CHOICE"
+    assert db.session.scalars(db.select(TeachingSession)).all() == []
+
+
+def test_choosing_from_a_module_not_in_the_pool(client, clock, concept_ids):
+    library_module = big_module(client, 2)
+
+    response = choose(client, library_module.id, [library_module.concepts[0].id])
+
+    assert response.status_code == 400
+    assert response.get_json()["error_code"] == "NOT_IN_POOL"
+
+
+def test_choosing_from_another_students_module(app, client, clock, concept_ids):
+    other = sign_up_and_in(app, "other")
+
+    assert choose(other, module_of(concept_ids), concept_ids[:1]).status_code == 404
+    assert choose(client, "1", concept_ids[:1]).status_code == 404

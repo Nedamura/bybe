@@ -12,7 +12,7 @@ from bybe.accounts import hash_password
 from bybe.ai import gemini_client
 from bybe.config import TestingConfig
 from bybe.extensions import db
-from bybe.models import User
+from bybe.models import PoolModule, User
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 TEST_PASSWORD = "correct horse battery"
@@ -70,6 +70,12 @@ def sign_up_and_in(app, username):
     assert response.status_code == 200
     client.user = user
     return client
+
+
+def put_in_pool(module):
+    """Put a saved module in its owner's Active Pool (teaching happens only there)."""
+    db.session.add(PoolModule(user_id=module.user_id, study_module_id=module.id))
+    db.session.commit()
 
 
 def get_test_database_url():

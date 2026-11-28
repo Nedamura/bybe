@@ -4,7 +4,7 @@ Gemini is replaced by fakes, so these tests check the wiring, the saving, and th
 """
 
 import pytest
-from conftest import sign_up_and_in
+from conftest import put_in_pool, sign_up_and_in
 
 from bybe.ai.exceptions import AIServiceUnavailable
 from bybe.ai.gemini_listener import ListenAnswer, WrongIdea
@@ -115,6 +115,7 @@ def concept_id(client):
     module.concepts.append(Concept(position=1, title="Stacks", content=NOTES, key_terms=["stack"]))
     db.session.add(module)
     db.session.commit()
+    put_in_pool(module)
     return module.concepts[0].id
 
 
@@ -340,6 +341,7 @@ def test_a_whole_session_works_in_mysql(mysql_app):
     module.concepts.append(Concept(position=1, title="Stacks", content=NOTES))
     db.session.add(module)
     db.session.commit()
+    put_in_pool(module)
 
     session_id = start(client)
     assert teach(client, session_id, module.concepts[0].id).status_code == 201
