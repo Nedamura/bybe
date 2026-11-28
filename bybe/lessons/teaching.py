@@ -101,7 +101,19 @@ def finish_session(teaching_session, services, config):
     Raises LessonError (NO_LESSONS) or AIServiceUnavailable. If grading fails, the session stays
     open, but any seatwork questions written on the way are saved, so they are not written again.
     """
+    # Lock the session's row until this finish commits, so a second "finish" sent at the same
+    # moment waits, then sees the session finished and returns the saved results (instead of
+    # grading twice). Rereads the row too. SQLite, used in most tests, has no row locks.
+    db.session.execute(
+        db.select(TeachingSession)
+        .where(TeachingSession.id == teaching_session.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    ).scalar_one()  # reading the row is what refreshes teaching_session
     if teaching_session.is_finished:
+        # Nothing to save: end the transaction (releasing the lock), so the saved results are
+        # read fresh, including what another finish just committed
+        db.session.commit()
         return teaching_session
     if not teaching_session.attempts:
         raise LessonError("NO_LESSONS", "Teach Lino at least one concept before finishing.")
