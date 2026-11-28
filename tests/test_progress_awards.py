@@ -22,7 +22,7 @@ from bybe.ai.gemini_seatwork import GradeAnswer, Verdict
 from bybe.extensions import db
 from bybe.lessons import teaching
 from bybe.lessons.teaching import LessonServices
-from bybe.models import Concept, StudyModule, TeachingSession, User, XPAward
+from bybe.models import Concept, ConceptProgress, StudyModule, TeachingSession, User, XPAward
 from bybe.progress.awards import award_session
 from bybe.routes import auth
 
@@ -320,3 +320,5 @@ def test_progress_is_saved_with_the_results_in_mysql(mysql_app, monkeypatch):
     db.session.expire_all()
     user = db.session.get(User, client.user.id)
     assert (user.total_xp, user.streak, str(user.last_study_day)) == (60, 1, "2026-11-28")
+    memory = db.session.scalar(db.select(ConceptProgress))  # Lino's memory, saved in the same commit
+    assert (memory.user_id, memory.step, str(memory.next_review_on)) == (user.id, 0, "2026-11-29")

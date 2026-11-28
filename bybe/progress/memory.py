@@ -1,0 +1,87 @@
+"""Lino's memory per concept (DEC-029): the review ladder, updated when a session is finished.
+
+remember_session is called by finish_session before its commit, after award_session (which
+reads each concept's last score from this memory to count improvements).
+"""
+
+from bybe.extensions import db
+from bybe.models import ConceptProgress
+from bybe.progress.rules import manila_day, next_ladder_step
+
+# The needs Lino keeps from the last lesson on a concept (wrong ideas come from the grading results)
+CARRIED_NEEDS = ("unsure_ideas", "missing_points", "unexplained_terms")
+
+
+def concept_memories(user_id, concept_ids):
+    """{concept id: ConceptProgress} for the concepts this student has had graded before."""
+    if not concept_ids:
+        return {}
+    rows = db.session.scalars(
+        db.select(ConceptProgress).where(
+            ConceptProgress.user_id == user_id,
+            ConceptProgress.concept_id.in_(concept_ids),
+        )
+    )
+    return {row.concept_id: row for row in rows}
+
+
+def last_correct(user_id, concept_ids):
+    """{concept id: correct answers the last time that concept was graded}, from Lino's memory."""
+    return {
+        concept_id: memory.last_correct
+        for concept_id, memory in concept_memories(user_id, concept_ids).items()
+    }
+
+
+def open_needs(concept_result, attempts):
+    """What Lino still needs about a concept after this session."""
+    concept_id = concept_result["concept_id"]
+    lessons = [attempt for attempt in attempts if attempt.concept_id == concept_id]
+    last_needs = lessons[-1].needs if lessons else {}
+    needs = {"wrong_ideas": concept_result["lino_believes"]}
+    for name in CARRIED_NEEDS:
+        needs[name] = last_needs.get(name, [])
+    return needs
+
+
+def remember_session(teaching_session, results, config, now):
+    """Move each graded concept on the review ladder. Returns the ConceptProgress rows.
+
+    now is the finish time (UTC). Sessions without an owner (from before accounts) change nothing.
+    """
+    if teaching_session.user_id is None:
+        return []
+
+    today = manila_day(now)
+    concept_ids = [concept["concept_id"] for concept in results["concepts"]]
+    memories = concept_memories(teaching_session.user_id, concept_ids)
+    updated = []
+
+    for result in results["concepts"]:
+        memory = memories.get(result["concept_id"])
+        step, next_review_on = next_ladder_step(
+            memory.step if memory else None,
+            memory.next_review_on if memory else None,
+            result["correct"],
+            result["out_of"],
+            bool(result["lino_believes"]),
+            today,
+            config,
+        )
+        if memory is None:
+            memory = ConceptProgress(
+                user_id=teaching_session.user_id,
+                concept_id=result["concept_id"],
+                times_graded=0,
+            )
+            db.session.add(memory)
+        memory.step = step
+        memory.next_review_on = next_review_on
+        memory.last_graded_on = today
+        memory.times_graded += 1
+        memory.last_correct = result["correct"]
+        memory.last_out_of = result["out_of"]
+        memory.open_needs = open_needs(result, teaching_session.attempts)
+        updated.append(memory)
+
+    return updated

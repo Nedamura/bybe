@@ -5,7 +5,8 @@ progress are saved together or not at all.
 """
 
 from bybe.extensions import db
-from bybe.models import TeachingSession, User, XPAward
+from bybe.models import User, XPAward
+from bybe.progress.memory import last_correct
 from bybe.progress.rules import (
     level_for,
     level_progress,
@@ -33,7 +34,7 @@ def award_session(teaching_session, results, config, now):
         .limit(1)
     )
     concept_ids = [concept["concept_id"] for concept in results["concepts"]]
-    previous = previous_correct(user.id, concept_ids, teaching_session.id)
+    previous = last_correct(user.id, concept_ids)  # read before remember_session updates it
     xp = session_xp(results, len(teaching_session.attempts), previous, config)
     awarded = xp["base"] * config["FIRST_SESSION_MULTIPLIER"] if first_session_today else xp["base"]
 
@@ -67,29 +68,6 @@ def award_session(teaching_session, results, config, now):
     )
     db.session.add(award)
     return award
-
-
-def previous_correct(user_id, concept_ids, current_session_id):
-    """{concept id: correct answers} from the last earlier finished session grading each concept."""
-    wanted = set(concept_ids)
-    found = {}
-    earlier = db.session.scalars(
-        db.select(TeachingSession)
-        .where(
-            TeachingSession.user_id == user_id,
-            TeachingSession.finished_at.is_not(None),
-            TeachingSession.id != current_session_id,
-        )
-        .order_by(TeachingSession.finished_at.desc(), TeachingSession.id.desc())
-    )
-    for session in earlier:
-        for concept in (session.results or {}).get("concepts", []):
-            concept_id = concept.get("concept_id")
-            if concept_id in wanted and concept_id not in found:
-                found[concept_id] = concept.get("correct", 0)
-        if len(found) == len(wanted):
-            break
-    return found
 
 
 def progress_summary(user, config, today):

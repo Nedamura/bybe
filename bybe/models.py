@@ -178,6 +178,50 @@ class TeachingAttempt(db.Model):
         }
 
 
+class ConceptProgress(db.Model):
+    """Lino's memory of one concept a student has taught (DEC-029): its place on the review ladder.
+
+    Created the first time the concept is graded and updated each time a session grading it is
+    finished. Days are calendar days in Manila.
+    """
+
+    __tablename__ = "concept_progress"
+    __table_args__ = (
+        UniqueConstraint("user_id", "concept_id", name="uq_concept_progress_user_concept"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"))
+    concept_id: Mapped[int] = mapped_column(ForeignKey("concept.id", ondelete="CASCADE"))
+    step: Mapped[int]  # 0 to 4: the place on the ladder (REVIEW_LADDER_DAYS)
+    next_review_on: Mapped[date]  # due for review on this day or later
+    last_graded_on: Mapped[date]
+    times_graded: Mapped[int] = mapped_column(default=0)
+    last_correct: Mapped[int]  # the last seatwork score: correct out of the judged answers
+    last_out_of: Mapped[int]
+    # What Lino still needed after the last session: wrong ideas, unsure ideas, missing points,
+    # and unexplained terms. The session builder uses it to pick reviews (step 5.4).
+    open_needs: Mapped[dict] = mapped_column(JSON, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(default=utc_now, onupdate=utc_now)
+
+    concept: Mapped[Concept] = relationship()
+
+    @property
+    def has_wrong_idea(self):
+        return bool(self.open_needs.get("wrong_ideas"))
+
+    def to_dict(self):
+        return {
+            "concept_id": self.concept_id,
+            "step": self.step,
+            "next_review_on": self.next_review_on.isoformat(),
+            "last_graded_on": self.last_graded_on.isoformat(),
+            "times_graded": self.times_graded,
+            "last_score": {"correct": self.last_correct, "out_of": self.last_out_of},
+            "open_needs": self.open_needs,
+        }
+
+
 class XPAward(db.Model):
     """The XP a student earned for one finished session, with a snapshot of their progress then.
 

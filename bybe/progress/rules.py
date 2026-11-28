@@ -85,6 +85,37 @@ def lino_stage(has_finished_a_session, level, config):
     return DUCKLING
 
 
+# ---------------------------------------------------------------- the review ladder
+
+
+def next_ladder_step(step, due_on, correct, out_of, confirmed_wrong_idea, today, config):
+    """A concept's ladder step and next review day after Lino's seatwork on it.
+
+    step: its current step (0 is the first, 1 day), or None if it was never graded before.
+    due_on: the Manila day it was due for review (None if never graded before).
+    correct, out_of: its seatwork score; out_of leaves out "unsure" answers.
+    Returns (step, next review day).
+    """
+    ladder = config["REVIEW_LADDER_DAYS"]
+    top = len(ladder) - 1
+
+    if confirmed_wrong_idea:
+        new_step = 0  # Lino believed something wrong: back to the first step
+    elif out_of == 0:
+        # Every answer "unsure": nothing to judge, so the same step and again tomorrow
+        return (step or 0), today + timedelta(days=1)
+    elif step is None:
+        new_step = 0  # the first time a concept is graded, it starts on the first step
+    elif due_on is not None and due_on > today:
+        new_step = step  # extra practice before it was due never moves it up (DEC-029)
+    elif correct / out_of >= config["REVIEW_PASS_SHARE"]:
+        new_step = min(step + 1, top)
+    else:
+        new_step = max(step - 1, 0)
+
+    return new_step, today + timedelta(days=ladder[new_step])
+
+
 # ---------------------------------------------------------------- streaks
 
 
