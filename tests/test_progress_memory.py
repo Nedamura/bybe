@@ -106,6 +106,7 @@ def test_finishing_a_session_remembers_each_concept(client, grader, clock, conce
                 "missing_points": ["Peek looks at the top item"],
                 "unexplained_terms": [],
             },
+            "set_aside_on": "2026-11-28",  # its module is not in the Active Pool
         }
     assert memory_of(client, concept_ids[2]) is None  # not taught, so nothing to remember
 

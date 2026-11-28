@@ -25,6 +25,8 @@ from bybe.lessons.teaching import LessonServices
 from bybe.models import Concept, ConceptProgress, StudyModule, TeachingSession, User, XPAward
 from bybe.progress.awards import award_session
 from bybe.routes import auth
+from bybe.routes import modules as modules_routes
+from bybe.routes import pool as pool_routes
 
 NOTES = (
     "A stack is a collection where the last item added is the first one removed.\n"
@@ -82,6 +84,8 @@ def clock(monkeypatch):
     clock = Clock()
     monkeypatch.setattr(teaching, "utc_now", lambda: clock.now)
     monkeypatch.setattr(auth, "utc_now", lambda: clock.now)
+    monkeypatch.setattr(modules_routes, "utc_now", lambda: clock.now)
+    monkeypatch.setattr(pool_routes, "utc_now", lambda: clock.now)
     return clock
 
 
@@ -320,5 +324,6 @@ def test_progress_is_saved_with_the_results_in_mysql(mysql_app, monkeypatch):
     db.session.expire_all()
     user = db.session.get(User, client.user.id)
     assert (user.total_xp, user.streak, str(user.last_study_day)) == (60, 1, "2026-11-28")
-    memory = db.session.scalar(db.select(ConceptProgress))  # Lino's memory, saved in the same commit
+    # Lino's memory, saved in the same commit
+    memory = db.session.scalar(db.select(ConceptProgress))
     assert (memory.user_id, memory.step, str(memory.next_review_on)) == (user.id, 0, "2026-11-29")

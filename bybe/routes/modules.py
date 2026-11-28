@@ -8,7 +8,9 @@ from bybe.importing.grounding import check_grounding
 from bybe.importing.module_importer import StudyMaterial
 from bybe.importing.pdf_extractor import PdfExtractor
 from bybe.importing.text_validator import validate_word_count
-from bybe.models import Concept, StudyModule
+from bybe.models import Concept, StudyModule, utc_now
+from bybe.progress.pool import pool_module_ids, set_included
+from bybe.progress.rules import manila_day
 
 bp = Blueprint("modules", __name__, url_prefix="/api/modules")
 
@@ -51,7 +53,9 @@ def create_module():
     db.session.add(module)
     db.session.commit()  # one transaction: the module and all its concepts, or nothing
 
-    return module.to_dict(include_concepts=True), 201
+    data = module.to_dict(include_concepts=True)
+    data["in_pool"] = False  # added to the Active Pool separately
+    return data, 201
 
 
 def read_concepts(raw_concepts, module_content):
@@ -106,14 +110,42 @@ def concept_shape_problem(raw_concepts):
     return None
 
 
+def own_module(module_id):
+    """The signed-in student's module, or None. Other students' modules stay hidden."""
+    module = db.session.get(StudyModule, module_id)
+    if module is None or module.user_id != current_user.id:
+        return None
+    return module
+
+
 @bp.get("/<int:module_id>")
 @login_required
 def get_module(module_id):
-    module = db.session.get(StudyModule, module_id)
-    if module is None or module.user_id != current_user.id:  # other students' modules stay hidden
+    module = own_module(module_id)
+    if module is None:
         return {"error": "Study module not found."}, 404
 
-    return module.to_dict(include_concepts=True)
+    data = module.to_dict(include_concepts=True)
+    data["in_pool"] = module.id in pool_module_ids(current_user.id)
+    return data
+
+
+@bp.patch("/<int:module_id>/concepts/<int:concept_id>")
+@login_required
+def update_concept(module_id, concept_id):
+    """Tick or untick a concept in the Library: {"included": true or false}."""
+    module = own_module(module_id)
+    concept = db.session.get(Concept, concept_id) if module else None
+    if concept is None or concept.study_module_id != module.id:
+        return {"error": "Concept not found."}, 404
+
+    included = (request.get_json(silent=True) or {}).get("included")
+    if not isinstance(included, bool):
+        return {"errors": {"included": "Included must be true or false."}}, 400
+
+    set_included(current_user.id, concept, included, manila_day(utc_now()))
+    db.session.commit()
+    return concept.to_dict()
 
 
 @bp.get("")
@@ -128,10 +160,12 @@ def list_modules():
         .order_by(StudyModule.id)
     ).all()
 
+    in_pool = pool_module_ids(current_user.id)
     modules = []
     for module, count in rows:
         data = module.to_dict()
         data["concept_count"] = count
+        data["in_pool"] = module.id in in_pool
         modules.append(data)
     return {"modules": modules}
 

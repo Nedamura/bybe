@@ -1,7 +1,7 @@
 from datetime import UTC, date, datetime
 
 from flask_login import UserMixin
-from sqlalchemy import JSON, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import JSON, ForeignKey, String, Text, UniqueConstraint, true
 from sqlalchemy.dialects.mysql import MEDIUMTEXT
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -96,6 +96,9 @@ class Concept(db.Model):
     # Lino's seatwork questions, written once from the concept's text (DEC-028); None until then.
     # Not part of to_dict(), because each question carries its answer.
     seatwork_questions: Mapped[list[dict] | None] = mapped_column(JSON)
+    # Ticked in the Library (DEC-029): an unticked concept is never planned or reviewed, but can
+    # still be taught by hand. New concepts are ticked.
+    included: Mapped[bool] = mapped_column(default=True, server_default=true())
 
     study_module: Mapped[StudyModule] = relationship(back_populates="concepts")
 
@@ -106,7 +109,26 @@ class Concept(db.Model):
             "title": self.title,
             "content": self.content,
             "key_terms": self.key_terms,
+            "included": self.included,
         }
+
+
+class PoolModule(db.Model):
+    """A module in a student's Active Pool (DEC-029): the modules they are studying now.
+
+    Removing a module from the pool deletes this row; the module stays in the Library.
+    """
+
+    __tablename__ = "pool_module"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"))
+    study_module_id: Mapped[int] = mapped_column(
+        ForeignKey("study_module.id", ondelete="CASCADE"), unique=True
+    )
+    added_at: Mapped[datetime] = mapped_column(default=utc_now)
+
+    study_module: Mapped[StudyModule] = relationship()
 
 
 class TeachingSession(db.Model):
@@ -202,6 +224,9 @@ class ConceptProgress(db.Model):
     # What Lino still needed after the last session: wrong ideas, unsure ideas, missing points,
     # and unexplained terms. The session builder uses it to pick reviews (step 5.4).
     open_needs: Mapped[dict] = mapped_column(JSON, default=dict)
+    # The day it was set aside (unticked, or its module not in the pool); None while active.
+    # Its Mastery Points are frozen for 30 days from this day, then fade slowly (step 5.5)
+    set_aside_on: Mapped[date | None]
     updated_at: Mapped[datetime] = mapped_column(default=utc_now, onupdate=utc_now)
 
     concept: Mapped[Concept] = relationship()
@@ -219,6 +244,7 @@ class ConceptProgress(db.Model):
             "times_graded": self.times_graded,
             "last_score": {"correct": self.last_correct, "out_of": self.last_out_of},
             "open_needs": self.open_needs,
+            "set_aside_on": self.set_aside_on.isoformat() if self.set_aside_on else None,
         }
 
 

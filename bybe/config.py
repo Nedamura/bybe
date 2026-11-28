@@ -51,6 +51,7 @@ class Config:
     # Lino's memory (DEC-029): days until a concept's next review, one entry per ladder step
     REVIEW_LADDER_DAYS = (1, 3, 7, 14, 30)
     REVIEW_PASS_SHARE = 0.5  # at least this share of judged answers right moves a step up
+    POOL_MAX_MODULES = 3  # modules in the Active Pool at once
 
     # Gemini (DEC-021). Without a key or model, Gemini counts as unavailable and fallbacks run.
     GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")

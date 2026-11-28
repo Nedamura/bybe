@@ -6,6 +6,7 @@ reads each concept's last score from this memory to count improvements).
 
 from bybe.extensions import db
 from bybe.models import ConceptProgress
+from bybe.progress.pool import is_active, pool_module_ids
 from bybe.progress.rules import manila_day, next_ladder_step
 
 # The needs Lino keeps from the last lesson on a concept (wrong ideas come from the grading results)
@@ -55,6 +56,8 @@ def remember_session(teaching_session, results, config, now):
     today = manila_day(now)
     concept_ids = [concept["concept_id"] for concept in results["concepts"]]
     memories = concept_memories(teaching_session.user_id, concept_ids)
+    concepts = {attempt.concept_id: attempt.concept for attempt in teaching_session.attempts}
+    pool_ids = pool_module_ids(teaching_session.user_id)
     updated = []
 
     for result in results["concepts"]:
@@ -82,6 +85,9 @@ def remember_session(teaching_session, results, config, now):
         memory.last_correct = result["correct"]
         memory.last_out_of = result["out_of"]
         memory.open_needs = open_needs(result, teaching_session.attempts)
+        # Taught by hand while unticked or outside the pool: set aside again, from today
+        active = is_active(concepts[result["concept_id"]], pool_ids)
+        memory.set_aside_on = None if active else today
         updated.append(memory)
 
     return updated
