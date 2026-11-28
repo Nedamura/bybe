@@ -7,7 +7,7 @@ GET   /api/me            the signed-in account
 PATCH /api/me            change the duck's name or colour
 """
 
-from flask import Blueprint, request
+from flask import Blueprint, current_app, request
 from flask_login import current_user, login_required, login_user, logout_user
 from sqlalchemy.exc import IntegrityError
 
@@ -21,9 +21,19 @@ from bybe.accounts import (
     username_problem,
 )
 from bybe.extensions import db
-from bybe.models import User
+from bybe.models import User, utc_now
+from bybe.progress.awards import progress_summary
+from bybe.progress.rules import manila_day
 
 bp = Blueprint("auth", __name__, url_prefix="/api")
+
+
+def account(user):
+    """The account with its progress today, as every account endpoint returns it."""
+    data = user.to_dict()
+    data["progress"] = progress_summary(user, current_app.config, manila_day(utc_now()))
+    return data
+
 
 USERNAME_TAKEN = ({"errors": {"username": "That username is taken. Try another one."}}, 409)
 
@@ -63,7 +73,7 @@ def signup():
         db.session.rollback()
         return USERNAME_TAKEN
     login_user(user, remember=True)
-    return user.to_dict(), 201
+    return account(user), 201
 
 
 @bp.post("/auth/login")
@@ -76,7 +86,7 @@ def login():
             "error": "That username and password don't match.",
         }, 401
     login_user(user, remember=True)
-    return user.to_dict()
+    return account(user)
 
 
 @bp.post("/auth/logout")
@@ -88,7 +98,7 @@ def logout():
 @bp.get("/me")
 @login_required
 def me():
-    return current_user.to_dict()
+    return account(current_user)
 
 
 @bp.patch("/me")
@@ -108,4 +118,4 @@ def update_me():
     if "lino_color" in data:
         current_user.lino_color = data["lino_color"]
     db.session.commit()
-    return current_user.to_dict()
+    return account(current_user)

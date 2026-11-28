@@ -118,7 +118,7 @@ def finish(session_id):
 
     services = current_app.extensions["lesson_services"]
     try:
-        finish_session(teaching_session, services)
+        finish_session(teaching_session, services, current_app.config)
     except LessonError as problem:
         return error(problem.error_code, problem.message, 400)
     except AIServiceUnavailable:

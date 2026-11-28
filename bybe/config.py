@@ -38,6 +38,17 @@ class Config:
     COPY_PHRASE_WORDS = 3  # the copy check compares 3-word phrases
     COPY_MAX_SHARE = 0.40  # 40% or more of the phrases found in the concept's text = copied
 
+    # Progression (DEC-029, with its account level and XP tweak amendments)
+    XP_PER_LESSON = 10
+    XP_LESSONS_COUNTED = 3  # teaching XP counts at most this many lessons per session
+    XP_PER_CORRECT_ANSWER = 10  # Lino's seatwork, counted by code ("unsure" earns nothing)
+    XP_PER_IMPROVEMENT = 5  # each extra correct answer on a concept compared with last time
+    FIRST_SESSION_MULTIPLIER = 2  # the first finished session of each Manila day
+    LEVEL_FIRST_XP = 250  # XP from level 1 to level 2
+    LEVEL_STEP_XP = 60  # each later level costs this much more than the one before
+    YOUNG_DUCK_LEVEL = 5
+    ADULT_DUCK_LEVEL = 10
+
     # Gemini (DEC-021). Without a key or model, Gemini counts as unavailable and fallbacks run.
     GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
     GEMINI_MODEL = os.environ.get("GEMINI_MODEL")  # used by any task without its own setting

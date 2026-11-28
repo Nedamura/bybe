@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, date, datetime
 
 from flask_login import UserMixin
 from sqlalchemy import JSON, ForeignKey, String, Text, UniqueConstraint
@@ -12,7 +12,7 @@ LONG_TEXT = Text().with_variant(MEDIUMTEXT(), "mysql")  # up to 16 MB on MySQL
 
 def utc_now():
     """Current time in UTC, without timezone info (stored as plain UTC)."""
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 def iso_utc(moment):
@@ -31,6 +31,11 @@ class User(UserMixin, db.Model):
     lino_name: Mapped[str] = mapped_column(String(20), default="Lino")
     lino_color: Mapped[str] = mapped_column(String(20), default="yellow")
     created_at: Mapped[datetime] = mapped_column(default=utc_now)
+    # Progress (DEC-029): XP is never removed; streak days are calendar days in Manila
+    total_xp: Mapped[int] = mapped_column(default=0, server_default="0")
+    streak: Mapped[int] = mapped_column(default=0, server_default="0")
+    best_streak: Mapped[int] = mapped_column(default=0, server_default="0")
+    last_study_day: Mapped[date | None]  # the Manila day of the last finished session
 
     def to_dict(self):
         """The account as the app may show it. Never includes the password hash."""
@@ -59,7 +64,7 @@ class StudyModule(db.Model):
         order_by="Concept.position",
         cascade="all, delete-orphan",
     )
-  
+
     def to_dict(self, include_concepts=False):
         data = {
             "id": self.id,
@@ -83,9 +88,7 @@ class Concept(db.Model):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    study_module_id: Mapped[int] = mapped_column(
-        ForeignKey("study_module.id", ondelete="CASCADE")
-    )
+    study_module_id: Mapped[int] = mapped_column(ForeignKey("study_module.id", ondelete="CASCADE"))
     position: Mapped[int]
     title: Mapped[str] = mapped_column(String(200))
     content: Mapped[str] = mapped_column(LONG_TEXT)
@@ -123,6 +126,7 @@ class TeachingSession(db.Model):
         order_by="TeachingAttempt.id",
         cascade="all, delete-orphan",
     )
+    xp_award: Mapped["XPAward | None"] = relationship(back_populates="teaching_session")
 
     @property
     def is_finished(self):
@@ -135,6 +139,7 @@ class TeachingSession(db.Model):
             "finished_at": iso_utc(self.finished_at),
             "lessons": [attempt.to_dict() for attempt in self.attempts],
             "results": self.results,
+            "progress": self.xp_award.to_dict() if self.xp_award else None,
         }
 
 
@@ -170,4 +175,63 @@ class TeachingAttempt(db.Model):
             "needs": self.needs,
             "simplicity": self.simplicity,
             "created_at": iso_utc(self.created_at),
+        }
+
+
+class XPAward(db.Model):
+    """The XP a student earned for one finished session, with a snapshot of their progress then.
+
+    One row per finished session (the XP ledger, DEC-029). The snapshot lets a finished session
+    always show what was celebrated, even if the rules change later.
+    """
+
+    __tablename__ = "xp_award"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"))
+    # Kept (as None) if the session is ever deleted: earned XP is never taken away
+    teaching_session_id: Mapped[int | None] = mapped_column(
+        ForeignKey("teaching_session.id", ondelete="SET NULL"), unique=True
+    )
+    manila_day: Mapped[date]
+    teaching_xp: Mapped[int]
+    seatwork_xp: Mapped[int]
+    improvement_xp: Mapped[int]
+    base_xp: Mapped[int]
+    doubled: Mapped[bool]  # the first finished session of that Manila day
+    xp_awarded: Mapped[int]
+    total_xp_after: Mapped[int]
+    level_before: Mapped[int]
+    level_after: Mapped[int]
+    lino_stage_before: Mapped[str] = mapped_column(String(20))
+    lino_stage_after: Mapped[str] = mapped_column(String(20))
+    streak_after: Mapped[int]
+    best_streak_after: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(default=utc_now)
+
+    teaching_session: Mapped[TeachingSession | None] = relationship(back_populates="xp_award")
+
+    def to_dict(self):
+        """The progress block shown after finishing a session."""
+        return {
+            "xp": {
+                "teaching": self.teaching_xp,
+                "seatwork": self.seatwork_xp,
+                "improvement": self.improvement_xp,
+                "base": self.base_xp,
+                "doubled": self.doubled,
+                "awarded": self.xp_awarded,
+            },
+            "total_xp": self.total_xp_after,
+            "level": {
+                "before": self.level_before,
+                "after": self.level_after,
+                "leveled_up": self.level_after > self.level_before,
+            },
+            "lino": {
+                "before": self.lino_stage_before,
+                "after": self.lino_stage_after,
+                "grew": self.lino_stage_after != self.lino_stage_before,
+            },
+            "streak": {"days": self.streak_after, "best": self.best_streak_after},
         }
