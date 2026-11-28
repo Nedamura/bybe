@@ -1333,6 +1333,7 @@ Recorded by `RECORD PROPOSAL: Phase 5 (DEC-029)`, 2026-11-28.
    - 🐣 **Duckling** when the egg cracks after the **tutorial**: for now, the student's first finished teaching session. Phase 7 adds guided tutorial screens, possibly with a built-in sample concept.
    - 🦆 **Young Duck** at **1,200** lifetime XP.
    - **Adult Duck** (final form) at **3,500** lifetime XP: about a month for an average student.
+   - *(Proposed amendment, 2026-11-28: Young Duck at Level 5 (1,100 XP) and Adult Duck at Level 10 (3,600 XP), with an account level from XP; see "Proposed amendment: account level" at the end of this entry.)*
    - Lino never shrinks back. Growth gives no XP multiplier.
 5. **Streaks.** +1 when at least one session is finished on a new Manila day; more sessions that day change nothing; a missed day resets the streak to 1. The best streak is kept. Streak freezes wait for the Marketplace (Phase 8).
 6. **Active Pool (accepts DEC-025, answering its open questions 1–6).**
@@ -1431,6 +1432,31 @@ Recorded by `RECORD PROPOSAL: Phase 5 (DEC-029)`, 2026-11-28.
 4. Keyword lists for the offline subject-area guess.
 
 **Paper differences:** XP from Lino's seatwork score instead of `raw_xp`; double XP for the first session of the day instead of the soft-capped bonus and stage multipliers; growth stages Egg → Duckling (tutorial) → Young Duck (1,200 XP) → Adult Duck (3,500 XP) instead of three stages at 500 / 2,500 (or 5,000) XP; calendar days in Manila time; no streak multiplier or "15% return rate"; streak freezes and currency postponed to Phase 8; a module-based pool of 3 with a fixed ladder instead of 5–10 modules with Leitner or SM-2; no first-teach rule; ranks and titles (not in the paper); non-punitive principles written down. Listed under "Paper Revisions Needed".
+
+**Proposed amendment (2026-11-28): account level** — decision status of the amendment: **Proposed**; the accepted text above is unchanged until it is approved.
+
+- **Proposal source:** project owner, 2026-11-28 ("we should also add like an overall level for the user account that XP is utilized for"), comparing XP to Valorant's account level and Mastery Points to its competitive rank; the project owner answered "yes to all" to Claude Code's three suggestions below. Recorded by `RECORD PROPOSAL: account level (DEC-029 amendment)`.
+- **Context:** in item 4, Lino reaches his final form in about a month for an average student, after which XP has nothing left to aim for. Ranks and titles come from Mastery Points (knowledge), not XP (effort).
+- **Proposal:**
+  1. **An account level from lifetime XP**, with no cap. Going from level L to L + 1 needs 200 + 50 × (L − 1) XP (200, 250, 300, ...), so reaching level n needs 200 × (n − 1) + 25 × (n − 1) × (n − 2) XP in total:
+
+     | Level | Total XP | An average (regular) student, from the step 5.0 simulation |
+     |---|---|---|
+     | 2 | 200 | day 2 |
+     | 5 | 1,100 | about day 9 |
+     | 10 | 3,600 | about day 29 |
+     | 20 | 12,350 | about 3.5 months |
+     | 30 | 26,100 | about 7 months |
+     | 50 | 68,600 | about 1.5 years |
+
+     The later rows assume the student keeps earning XP at the simulated pace.
+  2. **Lino's growth is tied to levels**, replacing the XP thresholds in item 4: 🦆 Young Duck at **Level 5** (1,100 XP, instead of 1,200) and Adult Duck at **Level 10** (3,600 XP, instead of 3,500). Egg (sign-up) and Duckling (after the tutorial) are unchanged. An average student still reaches the final form in about a month, and can see how many levels remain until Lino grows.
+  3. **Level-ups are celebrated** ("⭐ Level 6!") and give nothing else for now; once the Marketplace exists (Phase 8), level-ups may unlock cosmetics or coins.
+  4. The level is **worked out from total XP** (no new table) and **never goes down** (principle 2). The finish response's `progress` block gains the level and whether it went up, and the profile shows it. Built in step 5.2.
+- **Rationale:** XP keeps a goal after Lino's final form; the four systems map cleanly (XP → level and Lino's growth; MP → rank and titles), like an account level and a competitive rank in games; tying Lino's stages to levels makes one simple story, with almost no change to the accepted pacing.
+- **Alternatives considered:** no account level (XP stops mattering after about a month); keeping Lino's own XP thresholds (two separate XP goals to explain); a level cap such as 100; the same XP for every level (later levels would come too quickly).
+- **Consequences:** item 4's thresholds become Level 5 and Level 10; item 3's `progress` block gains the level; the account level is not in the research paper and would be added under "Paper Revisions Needed" with the changed evolution thresholds; the Phase 5 roadmap task for step 5.2 would mention the level.
+- **Required approval:** `APPROVE:` of this amendment by the project owner.
 
 ---
 
