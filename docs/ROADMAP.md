@@ -413,23 +413,24 @@ Gemini failures never lose a student's work: lessons say Lino is unavailable, se
 
 ### Tasks
 
-- [ ] Implement user accounts and authentication.
-- [ ] Implement XP and reward rules.
-- [ ] Implement the daily soft-capped XP bonus.
-- [ ] Implement streak tracking.
-- [ ] Implement Lino's evolution stages.
-- [ ] Implement in-game currency and wallet handling.
-- [ ] Implement the first-teach requirement.
-- [ ] Implement the Active Pool spaced-repetition system (direction per DEC-021: up to 15 individually chosen concepts; first-teach per concept).
-- [ ] Test progression boundaries and database transactions.
+Plan: DEC-029 (Accepted 2026-11-28), with DEC-025 (Accepted 2026-11-28) and the non-punitive principles of DEC-008 (Accepted 2026-11-28). Step 5.0 (simulation of the progression rules) was run on 2026-11-27 and 2026-11-28 before approval. Currency and the wallet moved to Phase 8.
+
+- [ ] 5.1 Accounts and ownership: sign up, sign in, sign out, `GET /api/me` (Flask-Login, hashed passwords); owners on modules and sessions; `flask claim-data`; duck customisation fields (name, colour).
+- [ ] 5.2 Progression: XP ledger; 5 XP per lesson (up to 3), 10 per correct seatwork answer, 5 per improvement; double XP for the first session of each Manila day; streaks; Lino's growth (Egg, Duckling after the first finished session, Young Duck at 1,200 XP, Adult Duck at 3,500 XP); awarded at finish in the same transaction.
+- [ ] 5.3 Active Pool: up to 3 modules, pause and return, skipping concepts, the per-concept review ladder (1, 3, 7, 14, 30 days) updated at finish.
+- [ ] 5.4 Session builder: `POST /api/sessions/plan` (reviews first, new concepts in module order, up to 3 lessons, template lines, plan saved with the session); seatwork of at most 6 questions shared by concept size; a cap of 6 lessons per session.
+- [ ] 5.5 Ranks and titles: subject areas at import (suggested by the CS/IT check, editable); Mastery Points; 20 ranks from total MP with the 7-day rank-down rule; titles per area from Undergraduate up, rusty but never lost; up to 3 titles on the profile.
+- [ ] Test progression boundaries, the non-punitive principles, and database transactions.
 
 ### Completion Criteria
 
-Completed learning sessions update the appropriate user, XP, streak, and pet records.
+Students have their own accounts, and only see their own modules, sessions, and progress.
 
-Progression rules follow the approved specifications.
+Finishing a session updates the student's XP, streak, Lino's growth, the review schedule of the concepts taught, Mastery Points, rank, and titles, in one transaction.
 
-Students can continue studying after the daily bonus cap.
+The session builder plans sessions from the student's Active Pool, mixing due reviews with new concepts.
+
+Progression follows DEC-029 and the non-punitive principles: studying is never blocked, and nothing earned is ever taken away.
 
 **Status:** Not Started
 
@@ -485,6 +486,8 @@ A student can complete the core learning workflow through the browser.
 **Goal:** Implement remaining research-scope functionality.
 
 ### Tasks
+
+Added by DEC-029 (Accepted 2026-11-28): in-game currency and the wallet (moved from Phase 5), and Streak Freeze items.
 
 - [ ] Implement the in-app Marketplace.
 - [ ] Support eligible community-curated study modules.
@@ -558,7 +561,7 @@ Coding agents must not mark tasks completed based solely on intended behavior.
 
 ## 4. Immediate Next Milestone
 
-**Current priority:** Phase 5 — User Progression and Gamification. Phase 4 (First Learning Experience) was completed on 2026-11-26: a teaching session of Feynman Essay lessons, each checked for free (Tier 1), heard by Lino (reaction and needs, Tier 2), then finished with Lino's seatwork on stored, passage-checked questions and one grading request with code-checked verdicts and a score counted by code, through `/api/sessions` (DEC-026, DEC-028; DEC-023 amended). Phase 5 starts with `PROPOSE: Phase 5`, where DEC-025 (module-based Active Pool and session builder, Proposed) needs a decision; DEC-027 (refining the five lesson types, Proposed) belongs to Phase 6. Options for the order of Phases 5 and 6 (for example, building the session builder together with Socratic and Jargon Buster first) were discussed on 2026-11-25 and are to be decided in `PROPOSE: Phase 5`. The demo is about two weeks away (as of 2026-11-25); its format is not decided.
+**Current priority:** Phase 5 — User Progression and Gamification. Planned by DEC-029 (Accepted 2026-11-28) with DEC-025 (module-based Active Pool and session builder, Accepted 2026-11-28) and DEC-008 (non-punitive principles, Accepted 2026-11-28). Step 5.0 (simulation) is done; the next step is 5.1 (accounts and ownership). Phase 4 (First Learning Experience) was completed on 2026-11-26. DEC-027 (refining the five lesson types, Proposed) belongs to Phase 6, which follows Phase 5 starting with Socratic Back-and-Forth and Jargon Buster. The demo is about two weeks away (as of 2026-11-25); its format is not decided.
 
 Phases 0, 1, 2, 3, and 4 are complete. Phase 4 delivered the first learning-by-teaching session: free checks, Lino listening, seatwork questions, grading, and the session endpoints (DEC-026, DEC-028). Phase 3 delivered the CS/IT domain check, grounded concept segmentation with its fallbacks, the `Concept` table, the analyse endpoint, and saving with concepts (DEC-021 to DEC-024). Phase 2 delivered local PDF and pasted-text extraction with validation and a preview endpoint (DEC-018, DEC-020). Phase 1 delivered the application structure (DEC-012), environment-based configuration (DEC-013), MySQL connection (DEC-014), migrations (DEC-015), test-database strategy (DEC-016), and the `StudyModule` model with its create/retrieve/list API (DEC-017).
 

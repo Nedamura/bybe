@@ -143,7 +143,7 @@ When the AI service is unavailable, Bybe uses a local heuristic evaluator.
 ### DEC-007 — Active Pool
 **Classification:** From research paper
 
-**Decision status:** Not recorded
+**Decision status:** Superseded by DEC-025 and DEC-029 (both Accepted 2026-11-28; Project owner, explicit `APPROVE dec 025 and dec 029`, 2026-11-28). The text below is kept as the research paper's original requirement and the earlier direction.
 
 The Active Pool consists of a concept cap of 15.
 
@@ -151,16 +151,18 @@ A module must be successfully taught at least once before entering the Active Po
 
 **Direction update (DEC-021, Accepted 2026-11-22):** the Active Pool is the spaced-repetition review list and holds up to 15 **individually chosen concepts** rather than whole modules. A student may take a first lesson on any concept at any time; a concept must be taught once before it can enter the pool; students swap concepts in and out. Details are finalized in Phase 5.
 
-**Proposed change (DEC-025, Proposed 2026-11-23):** a module-based Active Pool, with a session builder introducing new concepts in module order instead of a manual first-teach step, and choosing a varied, suitable lesson type for each lesson. Not accepted; the direction above stands until it is.
+**Replaced by DEC-025 and DEC-029 (Accepted 2026-11-28):** a module-based Active Pool of up to 3 modules and a session builder that introduces new concepts in module order; the first-teach rule and the concept-based pool of 15 are dropped.
 
 ### DEC-008 — Non-Punitive Progression
 **Classification:** From research paper
 
-**Decision status:** Not recorded
+**Decision status:** Accepted, refined by DEC-029 item 1 (Project owner, explicit `APPROVE dec 025 and dec 029`, 2026-11-28). The principle below is confirmed and written out as eight non-punitive design principles for every phase; the daily soft-capped bonus is replaced by double XP for the first session of each day (DEC-029 item 3).
 
 Bybe includes XP, currency, streaks, pet evolution, spaced repetition, and a daily soft-capped XP bonus.
 
 Students must never be prevented from continuing to study simply because their daily bonus has ended.
+
+**Refined by DEC-029 (Accepted 2026-11-28):** see DEC-029 item 1 for the principles and the checklist every new feature must pass.
 
 ---
 
@@ -488,7 +490,7 @@ Rive remains under consideration and is not an approved replacement.
    - `key_terms` must be copied exactly from the concept's text; code drops any that do not appear in it.
 4. **Concepts per module**
    - No fixed cap. Gemini follows the material's natural topics with size guidance (each concept explainable in one sitting). A safety limit of 30 concepts (configuration) guards against over-splitting. *(Amended 2026-11-23)* When Gemini returns more than 30 concepts, code repeatedly merges the smallest concept with its smaller neighbour until 30 remain. The merged content stays exact source text, and the student can rename the result in the preview.
-   - Phase 5 direction (updates DEC-007): the Active Pool is the spaced-repetition review list of up to 15 individually chosen concepts. First lessons are open on any concept; a concept must be taught once before entering the pool; students swap concepts in and out.
+   - Phase 5 direction (updates DEC-007): the Active Pool is the spaced-repetition review list of up to 15 individually chosen concepts. First lessons are open on any concept; a concept must be taught once before entering the pool; students swap concepts in and out. *(Superseded by DEC-025 and DEC-029, Accepted 2026-11-28: a module-based pool of up to 3 modules with a session builder; no first-teach rule.)*
 5. **When Gemini is unavailable during segmentation: offline draft**
    - *(Amended 2026-11-23, second amendment; replaces the rule below)* **Always group into chunks of about 200 words** (`OFFLINE_DRAFT_WORDS`):
      - **Units:** pages for a PDF with more than one page; otherwise paragraphs (for example pasted text). A page or paragraph is never split. A very small last chunk (under half the target) joins the chunk before it.
@@ -777,7 +779,9 @@ Rive remains under consideration and is not an approved replacement.
 ### DEC-025 — Module-Based Active Pool and Session Builder
 **Classification:** Working design direction
 
-**Decision status:** Proposed
+**Decision status:** Accepted
+
+**Approval source:** Project owner, explicit `APPROVE dec 025 and dec 029`, 2026-11-28, following `PROPOSE: Phase 5` and the step 5.0 simulation. Approved together with DEC-029, which answers open questions 1–6: one session drawing on the pool with an optional module focus; up to 3 lessons, reviews first (confirmed wrong ideas before concepts that are simply due), no new concepts while 8 or more reviews are overdue; a cap of 3 modules; skipping allowed; due on return, keeping progress; a fixed ladder of 1, 3, 7, 14, 30 days (DEC-029 item 6). Open questions 7 and 8 belong to Phase 6 (DEC-026 proposes the answer to 8). Item 6 (lesson-type selection) is refined by DEC-026 and built in Phase 6. This amends DEC-021's Phase 5 direction and supersedes DEC-007.
 
 **Proposal source:** Project owner, in a discussion on 2026-11-23 after `PROPOSE: Phase 4`; recorded by `RECORD PROPOSAL: module-based Active Pool and session builder` the same day. Lesson-type selection (item 6) added by the project owner on 2026-11-24 and recorded by `RECORD PROPOSAL: add lesson-type selection to DEC-025`.
 
@@ -867,7 +871,7 @@ Example: a student imports an OOP module, confirms the preview, and adds the mod
 
 **Required approvals:** acceptance of this proposal by the project owner (`APPROVE:`), as an amendment to DEC-021 and DEC-007. The open questions can be settled at that time or in `PROPOSE: Phase 5`.
 
-**Paper differences (if accepted):** the module-based pool matches the paper's module queue; the session builder's mix of new concepts and reviews, its choice of lesson type, and the removal of the first-teach requirement, would be added under "Paper Revisions Needed", and the "Active Pool" row there would change.
+**Paper differences:** the module-based pool matches the paper's module queue (DEC-029 caps it at 3 modules); the session builder's mix of new concepts and reviews, its choice of lesson type, and the removal of the first-teach requirement, are listed under "Paper Revisions Needed".
 
 ### DEC-026 — Lino's Curiosity, the Correction Ladder, and the Teach → Seatwork → Grade Session
 **Classification:** Working design direction
@@ -997,7 +1001,7 @@ Example: a student imports an OOP module, confirms the preview, and adds the mod
 **Open questions:**
 
 1. **Simplicity.** Seatwork measures *what* Lino learned, not *how clearly* he was taught. Keep simplicity as a separate note (and perhaps a small XP bonus) while seatwork drives progression? Claude Code's leaning: yes. *Settled by DEC-028 (Accepted 2026-11-25): a note only, never used for rewards, because the student's text could influence it.*
-2. **XP fairness (DEC-008).** How XP is split: for teaching at all, for Lino's seatwork score, and for improvement over earlier sessions. Claude Code's leaning: all three, so a low seatwork score never feels like failure.
+2. **XP fairness (DEC-008).** How XP is split: for teaching at all, for Lino's seatwork score, and for improvement over earlier sessions. Claude Code's leaning: all three, so a low seatwork score never feels like failure. *Settled by DEC-029 (Accepted 2026-11-28): 5 XP per lesson (up to 3), 10 per correct seatwork answer, 5 per improvement; double XP for the first session of the day.*
 3. **Retry loop.** After grading, offer "teach Lino what he missed": a short re-teach of the missed questions, then Lino retakes them. Claude Code's leaning: yes, as an optional step (about 1 extra request).
 4. **Sizes and caps:** questions per concept (about 5), questions per concept per session (about 3), lessons per session (about 3–5), Socratic turns per lesson (about 3).
 5. **When questions are generated:** the first time a concept is taught (cheaper overall), or for all concepts when the module is saved (no question cost during sessions). Claude Code's leaning: first time taught.
@@ -1172,7 +1176,7 @@ Each type answers a different need and relies on a different mechanism, so the s
    - Rejections (nothing saved): not in English → `NOT_ENGLISH` ("Please explain it in English."); not on topic → `OFF_TOPIC` (Tier 2, DEC-005).
    - Code checks: a wrong idea counts only if its student quote is found in the explanation **and** its notes quote is found in the concept's text; otherwise it is kept as "unsure" (Lino may be curious about it, but it is never called wrong). Unexplained terms must appear in the explanation. Simplicity is limited to 0–1.
    - Saved with the attempt: the explanation, `lesson_type`, Lino's reaction, the checked needs, and simplicity.
-5. **Seatwork questions (once per concept, stored):**
+5. **Seatwork questions (once per concept, stored):** *(Amended by DEC-029 item 8, Accepted 2026-11-28: at most 6 questions per session, 1–3 per concept, shared out by concept size, instead of always 3 per concept.)*
    - Generated the first time a concept is graded: 5 questions from the concept's text, each with the passage of the text that answers it and a kind (main idea, key term, steps).
    - A question is kept only if its passage is found in the concept's text; the set is stored only if at least 3 questions pass. A failed or unusable answer is never stored.
    - Each session asks **3 questions per concept**, rotated across sessions.
@@ -1259,6 +1263,175 @@ Each type answers a different need and relies on a different mechanism, so the s
 
 **Paper differences:** per-session seatwork and grading instead of a per-submission `accuracy_score`; a phrase-overlap copy check (3-word phrases, 0.40) instead of SequenceMatcher above 0.80; Tier 2 as "on topic and in English" inside the listening request instead of a CS/IT check; no heuristic evaluator or circuit breaker for lessons (unavailable instead); one retry after a 503; a 600-word essay maximum; no `raw_xp`; English only. Listed under "Paper Revisions Needed".
 
+### DEC-029 — Phase 5: Accounts, Progression, Active Pool, Session Builder, and Ranks
+**Classification:** Working decision
+
+**Decision status:** Accepted
+
+**Approval source:** Project owner, explicit `APPROVE dec 025 and dec 029`, 2026-11-28, together with DEC-025. Approved scope: the whole decision below, including the project owner's choices listed under "Proposal source", the Flask-Login dependency, and the consequence that a first title needs more than one typical module. It accepts DEC-025, records DEC-008 as Accepted with the principles in item 1, supersedes DEC-007 and DEC-021's Phase 5 direction, settles DEC-026 open question 2, and amends DEC-028 item 5. Its four open questions are settled during implementation.
+
+**Proposal source:** `PROPOSE: Phase 5` (2026-11-27) and the discussion that followed (2026-11-27 and 2026-11-28), with the step 5.0 simulation. The project owner answered "all recommended" to the proposal's eight decisions and added the seatwork, lesson, and session-length caps, then changed or added the following:
+
+- **Double XP for the first session of each day**, replacing the paper's daily soft-capped bonus and Lino's stage multipliers.
+- **Lino's growth:** Egg at sign-up with customisation, Duckling after the tutorial, then two XP thresholds to a final Adult Duck, which **an average student should reach in about a month**.
+- **Ranks** named after school and academic levels with tiers inside them, separate from Lino's growth: Kindergarten (one tier), Elementary I–III, Senior High School I–III, Undergraduate, Master's, Doctorate, and Professor; "High School" became Junior High School I–III to sit before Senior High School.
+- **The rank comes from total Mastery Points**; each subject area is computed separately for **titles** ("Undergraduate in Databases"), which unlock only at Undergraduate and above; **the profile shows up to three top titles**.
+- **Titles are never lost but can become "rusty"** (option 3 of four discussed).
+- **The non-punitive principles** written down for every phase.
+- "Go with your suggestions" for the remaining points (paused modules, library teaching, choosing a module's area, the existing module, ties, the tutorial, customisation, stage multipliers, rank thresholds).
+
+Recorded by `RECORD PROPOSAL: Phase 5 (DEC-029)`, 2026-11-28.
+
+**Implementation status:** Not Started
+
+**Context:**
+
+- Bybe has no user accounts. `StudyModule` and `TeachingSession` have no owner (DEC-017 deferred `user_id` to Phase 5).
+- DEC-008 (progression without punishment) and DEC-007 (Active Pool) come from the research paper and were never confirmed. DEC-025 (Proposed) replaces the paper's pool with a module-based Active Pool and a session builder.
+- DEC-026 (Accepted) and DEC-028 (Implemented) produce, at the end of each session, Lino's seatwork score per concept, counted by code (`correct` out of `out_of`), and the verified wrong ideas from listening.
+- The research paper's progression design (Operation 3, Rules 1–4) has gaps and contradictions: evolution at 2,500 XP in one place and 5,000 in another; a "rolling 24-hour window" in Rule 1 but calendar days in Manila time in Operation 3; "streak multipliers" with no values; an unexplained "15% return rate"; XP from a per-submission `raw_xp` that DEC-026 replaced; a pool of 5–10 modules scheduled by Leitner or SM-2.
+
+**Step 5.0 simulation (2026-11-27 and 2026-11-28).** No Gemini and no project code: 300–400 simulated months for three kinds of student (casual: about 60% of days, 1 session; regular: most days, sometimes 2; keen: 2–3 sessions a day and better answers), on modules of 14 concepts. The skill levels are assumptions, to be checked with real students in Phase 9.
+
+| Finding | Result |
+|---|---|
+| Review rules as first proposed (pass at 2 of 3, a fail back to 1 day, new concepts stop at 5 overdue) | Too many review-only sessions (58–64%); a casual student taught 9.6 of 28 concepts in a month |
+| Review rules as decided below | Review-only sessions 35–58%; a casual student taught 13.6 and a regular student 22 of 28 concepts in a month; about 6 reviews due when a session starts |
+| XP per session | About 65–85 on average |
+| Lifetime XP with double XP for the first session of the day (median, day 30) | Casual 2,060; regular 3,770; keen 5,640 |
+| Lino's growth at the thresholds decided below | Young Duck: regular day 10 (casual 18, keen 7). Adult Duck: regular day 28 (casual about 6–7 weeks, keen 18) |
+| Mastery Points (median total, day 30 / 60 / 90) | Casual 36 / 72 / 108; regular 88 / 201 / 275; keen 182 / 411 / 530 |
+| Ranks at the thresholds decided below (median) | Regular: Senior High School I at about day 30, Undergraduate around day 45–50, Master's around day 90. Keen: Undergraduate around day 25. First title for a regular student around 1.5 months |
+| Gemini requests | About 2.6 (casual), 4.7 (regular), and 7.0 (keen) per student per day |
+
+**Decision:**
+
+1. **Non-punitive design principles (confirms DEC-008 for every phase).** Bybe never punishes a student for learning; it reflects honestly where they stand and always gives a way forward.
+   1. **Never block studying.** No energy, hearts, or hard daily limits. Limits that protect Gemini quota (6 lessons per session) never stop a student from starting another session.
+   2. **Earned things are never taken away.** XP is never removed, Lino never shrinks back, best streaks are kept, and titles are never lost.
+   3. **Mistakes become learning, not penalties.** A wrong idea makes Lino curious and brings the concept back sooner; a bad seatwork score never costs rank.
+   4. **Honest, never accusing.** Nothing is marked wrong without two checks agreeing (DEC-028); "your notes say", never "the truth is"; answers that can't be judged are "unsure" and don't count.
+   5. **Effort always counts.** Teaching earns XP even when Lino learned little; improvement earns extra.
+   6. **The system's failures are never the student's problem.** When Gemini is unavailable, nothing is lost or marked wrong (DEC-028).
+   7. **Only knowledge can fade, slowly and with warnings.** A rank reflects current knowledge, is lowered only by forgetting (never by a bad session), and only after a 7-day grace period, one tier at a time, with a warning first.
+   8. **Every negative state comes with a friendly next step**, such as "Review 4 Databases concepts to polish it!"
+   - **The line:** reflecting reality is allowed (a rank showing current knowledge, a rusty title, a reset streak, earlier reviews after a mistake); punishing is not (taking away something earned, blocking access, shaming, false accusations, penalties for trying).
+   - **Checklist for every new feature:** does it ever block studying? Take away something earned? Punish trying rather than reflect knowledge? Leave a negative state without a next step? Each answer must be no.
+2. **Accounts.**
+   - Username and password. Passwords hashed with Werkzeug (included with Flask; scrypt), at least 8 characters, never stored or logged in plain text. No email address.
+   - Signed-in state through **Flask-Login** cookie sessions (a new dependency). Write requests must be JSON; the session cookie is `SameSite=Lax`.
+   - `StudyModule` and `TeachingSession` get an owner. Every endpoint requires sign-in and checks ownership; another user's item returns 404.
+   - A one-off command, `flask claim-data <username>`, gives existing ownerless development data to an account.
+   - Endpoints: sign up, sign in, sign out, and `GET /api/me`.
+3. **XP.**
+   - Base XP for a finished session: **5 per lesson** (counted for up to 3 lessons), **10 per correct seatwork answer**, and **5 per extra correct answer** on a concept compared with the last time it was graded.
+   - **The first finished session of each calendar day earns double XP.** Days are calendar days in Manila time, a fixed UTC+8 offset (the Philippines has no daylight saving time, so no time-zone database is needed). Later sessions that day earn normal XP. There is no other daily cap and no stage multiplier.
+   - XP is never removed. "Unsure" answers earn nothing and cost nothing (DEC-028).
+   - Awarded at `finish`, in the same database transaction as the grading results. An `xp_ledger` table keeps one row per awarded session (base XP, whether doubled, awarded XP, Manila date). The finish response gains a `progress` block (XP awarded, total XP, Lino's stage, whether he grew, streak, rank, rank-up, new or polished titles).
+4. **Lino's growth** (visual milestones, separate from ranks):
+   - 🥚 **Egg** at sign-up, after **customising the duck** (a name and one of a few colours, stored with the account; the screen is Phase 7; further cosmetics wait for the Marketplace, Phase 8).
+   - 🐣 **Duckling** when the egg cracks after the **tutorial**: for now, the student's first finished teaching session. Phase 7 adds guided tutorial screens, possibly with a built-in sample concept.
+   - 🦆 **Young Duck** at **1,200** lifetime XP.
+   - **Adult Duck** (final form) at **3,500** lifetime XP: about a month for an average student.
+   - Lino never shrinks back. Growth gives no XP multiplier.
+5. **Streaks.** +1 when at least one session is finished on a new Manila day; more sessions that day change nothing; a missed day resets the streak to 1. The best streak is kept. Streak freezes wait for the Marketplace (Phase 8).
+6. **Active Pool (accepts DEC-025, answering its open questions 1–6).**
+   - The pool holds **up to 3 modules**. Removing a module pauses its concepts; returning it makes them due now, keeping their progress.
+   - A student can **skip** a concept in a module (for example, a non-teaching section from an offline draft).
+   - Teaching a concept from the library (module not in the pool) counts as taught.
+   - **The review ladder:** 1 → 3 → 7 → 14 → 30 days until the next review, per concept and per student, updated at `finish`:
+     - **at least half right** (`correct` out of `out_of` ≥ 0.5) and no confirmed wrong idea: one step up;
+     - less than half right: **one step down**;
+     - a **confirmed wrong idea** from listening: back to 1 day (correction ladder step 4, DEC-026);
+     - every answer "unsure" (nothing to judge): the same step, reviewed again the next day.
+7. **Session builder.**
+   - **One session drawing on the whole pool**, with an optional focus on one module.
+   - **Up to 3 lessons**, about a 10-minute session. From Phase 6 the builder fills a 10-minute budget using estimated times per lesson type (Feynman Essay and Socratic about 3 minutes, Analogy Craft and Lino's Mind Trace about 2, Jargon Buster about 1, the seatwork reveal about 1).
+   - **Reviews first** (at most 2): concepts with a confirmed wrong idea before concepts that are simply due; then new concepts in module order. **No new concepts while 8 or more reviews are overdue.**
+   - All lessons are Feynman Essays until Phase 6.
+   - `POST /api/sessions/plan` returns the lessons with each concept's title, module title, the reason ("review" or "new"), and Lino's line. Lino's lines come from **templates** with several phrasings per situation (0 Gemini requests). **The plan is saved with the session** when the student starts it, so it does not change on refresh.
+   - Special cases: an empty pool, nothing due with everything taught (showing the next review date), and many reviews overdue (reviews only).
+   - A **safety cap of 6 lessons per session**, for lessons added from the library too.
+8. **Seatwork size** (changes DEC-028's fixed 3 questions per concept):
+   - **At most 6 questions per session**, at least 1 and at most 3 per concept.
+   - The 6 are shared out by **concept size** (how many seatwork questions the concept has stored, and the length of its notes), not by how much the student wrote, so teaching less never means being tested less.
+   - A concept with a confirmed wrong idea gets its mistake question first, plus a normal one; wrong-idea questions come first (DEC-028 refinement a).
+9. **Ranks and titles** (separate from Lino's growth).
+   - **Mastery Points (MP)** for each concept a student has taught, from its place on the review ladder: 1 (review tomorrow), 2 (3 days), 4 (7 days), 6 (14 days), 10 (30 days, "mastered"). Never taught or skipped: 0. An **overdue** concept loses 1 MP per overdue day, never below 1. While a module is paused, or its concepts were taught from the library without the module being in the pool, their MP is **frozen**; the decay restarts when the module is in the pool.
+   - **The rank** comes from the student's **total MP across everything taught**:
+
+     | Rank | MP | Rank | MP |
+     |---|---|---|---|
+     | Kindergarten | 0 | Undergraduate I | 155 |
+     | Elementary I | 8 | Undergraduate II | 185 |
+     | Elementary II | 15 | Undergraduate III | 220 |
+     | Elementary III | 24 | Master's I | 260 |
+     | Junior High School I | 35 | Master's II | 305 |
+     | Junior High School II | 48 | Master's III | 355 |
+     | Junior High School III | 65 | Doctorate I | 410 |
+     | Senior High School I | 85 | Doctorate II | 470 |
+     | Senior High School II | 105 | Doctorate III | 540 |
+     | Senior High School III | 130 | Professor | 620 |
+
+   - **Ranking up** is immediate. **Ranking down:** a warning when total MP falls below the current rank's threshold; down one tier only after 7 days in a row below it. Bad sessions never lower a rank; reviewing restores MP.
+   - **Titles** come from each **subject area's** own MP, using the same thresholds. A title unlocks only at **Undergraduate or above** and is shown without the tier: "Undergraduate in Databases", "Master's in Networking", "Doctorate in Programming", "Professor of Cybersecurity". A higher level upgrades the title.
+   - **Titles are never lost** (principle 2). If an area's MP stays below the title's level for 7 days in a row (after a warning), the title becomes **rusty** (greyed, with a hint such as "Review 4 Databases concepts to polish it!"); it is **polished** again as soon as the area's MP is back at that level.
+   - **The profile shows up to three titles**, automatically the top ones: highest level first, then more MP in that area, then the area studied most recently; polished titles come before rusty ones of the same level. A student with no titles sees a hint to earn the first one.
+   - **Subject areas** come from a fixed list: Programming, Data Structures & Algorithms, Databases, Networking, Operating Systems, Web Development, Software Engineering, Cybersecurity, Artificial Intelligence, Computer Hardware, IT & Society, and General Computing (fallback). The CS/IT check at import suggests the area in the same Gemini request (0 extra requests; offline, a keyword guess or General Computing). The student can change it in the import preview. The project owner's existing module is labelled Databases when the account claims it.
+10. **Currency and the wallet wait for Phase 8** (the Marketplace is the only place coins would be spent).
+11. **Steps:**
+
+    | Step | Content |
+    |---|---|
+    | 5.0 | Simulation (done, 2026-11-27 and 2026-11-28) |
+    | 5.1 | Accounts and ownership, `claim-data`, duck customisation fields |
+    | 5.2 | XP ledger, double first session, streaks, Lino's growth, awarded at finish |
+    | 5.3 | Active Pool, skipping, the review ladder |
+    | 5.4 | Session builder (`/api/sessions/plan`), seatwork size, lesson cap |
+    | 5.5 | Subject areas at import, Mastery Points, ranks, titles, profile |
+
+    Then Phase 6, starting with Socratic Back-and-Forth and Jargon Buster (DEC-027's order). The session builder is written without depending on lesson types; Phase 6 adds the choice of type from Lino's needs.
+
+**Rationale:**
+
+- Accounts come first because the pool, XP, ranks, and ownership are all per student.
+- XP rewards teaching, Lino's learning, and improvement; the code-counted seatwork score keeps it honest (DEC-028). Double XP for the first session is simple to explain and encourages daily study without blocking more.
+- Lino's growth is a time-and-effort milestone, reached in about a month; ranks and titles are a knowledge goal that cannot be gained by grinding, because concepts only climb the ladder over days.
+- Separate rank (current knowledge, can go down slowly) and titles (best ever reached, never lost, may be rusty) keep the profile honest without punishment.
+- The tuned review rules, checked by simulation, avoid sessions full of reviews while keeping older concepts remembered.
+
+**Alternatives considered:**
+
+- **The paper's daily soft-capped bonus** (multipliers for the first 200 XP per 24 hours) and **stage multipliers**: replaced by the double first session, which is simpler.
+- **Evolution at 500 / 2,500 or 5,000 XP** (paper): an average student would reach the final form too fast or too slowly compared with the one-month goal.
+- **A concept-based Active Pool with a first-teach rule** (DEC-021, DEC-007): replaced by DEC-025.
+- **SM-2 scheduling:** harder to explain; the fixed ladder is enough for now.
+- **Ranks from XP:** would duplicate Lino's growth and reward grinding.
+- **One overall rank with only a specialty label, or ranks per individual module:** titles per subject area were chosen.
+- **Titles that step down or disappear with the 7-day rule, permanent titles with no rusty state, or a one-level safety floor:** the rusty state keeps titles both permanent and honest.
+- **Rank names themed on teaching (Tutor, Lecturer), industry (Intern, Senior), or duck puns:** the academic ladder with tiers was chosen.
+- **JWT tokens or Google sign-in:** more setup than a same-site JSON API needs.
+- **Currency now:** nothing to spend it on before the Marketplace.
+
+**Consequences:**
+
+- **Accepted 2026-11-28:** DEC-025 is accepted with its open questions answered here (amending DEC-021 and superseding DEC-007); **DEC-008 is recorded as Accepted**, refined by the principles in item 1; DEC-026 open question 2 (XP fairness) is settled by item 3; DEC-028 item 5 changes from 3 questions per concept to the split in item 8.
+- The research paper's rules 1–4 and the progression classes are replaced as described; the differences go under "Paper Revisions Needed".
+- Changes to existing code: owners on modules and sessions (a migration; the project owner's development data is kept through `claim-data`); the CS/IT check also suggests a subject area (step 5.5, a prompt and answer-shape change) and the import preview shows it; `pick_questions` gains the per-session split; `finish_session` awards progress in the same transaction.
+- New tables or columns: users (with Lino's name, colour, stage, streak), the XP ledger, pool modules, per-student concept progress (ladder step, next review, last score, skipped), saved session plans, subject area on modules, and title records (best level reached, rusty since).
+- `docs/ROADMAP.md` Phase 5 tasks need rewriting to match (the "first-teach requirement" and the concept-based pool are replaced; currency moves to Phase 8; ranks and titles are added), and `docs/PROJECT_CONTEXT.md` §8 needs updating.
+- **A title needs more than one typical module:** with these thresholds, one 14-concept module can reach at most 140 MP, below Undergraduate I (155), so a first title needs mastery across more than one module in the same subject area (or one larger module). This keeps titles meaningful; the thresholds can be revisited in Phase 9.
+- All numbers (XP amounts, growth thresholds, rank thresholds, the ladder, the caps) are configuration and are to be checked with real students in Phase 9.
+
+**Open questions (settled during implementation unless the project owner wants to decide them):**
+
+1. The wording of Lino's template lines and rank, title, and warning messages.
+2. The exact formula for sharing seatwork questions by concept size.
+3. The colours offered for duck customisation.
+4. Keyword lists for the offline subject-area guess.
+
+**Paper differences:** XP from Lino's seatwork score instead of `raw_xp`; double XP for the first session of the day instead of the soft-capped bonus and stage multipliers; growth stages Egg → Duckling (tutorial) → Young Duck (1,200 XP) → Adult Duck (3,500 XP) instead of three stages at 500 / 2,500 (or 5,000) XP; calendar days in Manila time; no streak multiplier or "15% return rate"; streak freezes and currency postponed to Phase 8; a module-based pool of 3 with a fixed ladder instead of 5–10 modules with Leitner or SM-2; no first-teach rule; ranks and titles (not in the paper); non-punitive principles written down. Listed under "Paper Revisions Needed".
+
 ---
 
 ## 4. Proposed Architectural Changes
@@ -1279,7 +1452,7 @@ Differences between the built application's design and research paper Draft v0.7
 | Gemini models | "Gemini Flash" | A model setting per task: Flash-Lite for the CS/IT check; `gemini-3.6-flash` with a Flash-Lite backup for segmentation | DEC-023 (Accepted) |
 | Caching AI answers | Not described | Recent successful Gemini splitting answers kept in memory (up to 50), keyed by a fingerprint of the prompt and material | DEC-024 (Accepted) |
 | Gemini failures | HTTP 429, connection timeout, or network failure routes straight to the local offline engine (circuit breaker) | After 503 or 429, the next model in the task's list is tried first. Timeouts, connection failures, and other errors go straight to the offline fallback | DEC-023 (Accepted) |
-| Active Pool | Spaced-repetition queue of 5 to 10 modules | Up to 15 individually chosen concepts (Phase 5 direction) | DEC-007, DEC-021 (Accepted) |
+| Active Pool | Spaced-repetition queue of 5 to 10 modules, adapted Leitner/SM-2; a module enters only after it has been taught once | Up to 3 modules; a session builder introduces new concepts in module order (no first-teach rule); a fixed review ladder of 1, 3, 7, 14, 30 days per concept (half right moves up, a fail steps down, a confirmed wrong idea goes back to 1 day) | DEC-025, DEC-029 (Accepted) |
 | Gemini unavailable during import | Not described for segmentation | Offline draft of about 200-word page or paragraph groups that break and take titles at meaningful bookmarks, otherwise heading-like lines or page numbers; the PDF file name is the module title | DEC-021 (Accepted; amended twice on 2026-11-23) |
 | PDF text extraction details | Not described | Repeated headers/footers stripped; code indentation preserved | DEC-022 (Accepted) |
 | Evaluation of explanations | Per-submission `EvaluationResult` with an `accuracy_score`, feedback, and Lino's dialogue | Lino listens after each lesson (reaction and needs); at the end of a session Lino does seatwork on stored questions, graded with code-checked quotes; Lino's score is counted by code; Lino's needs choose later lessons; correction ladder for wrong ideas | DEC-026, DEC-028 (Accepted) |
@@ -1290,6 +1463,14 @@ Differences between the built application's design and research paper Draft v0.7
 | Gemini retries | Not described | One retry of the same model after a 503, then the backup model list | DEC-028 (Accepted; amends DEC-023) |
 | XP from evaluation | `raw_xp` returned with each evaluation | No XP in Phase 4; progression is to be based on Lino's code-counted seatwork score, never on Gemini-reported numbers | DEC-026, DEC-028 (Accepted) |
 | Language | Not described | English only for explanations and Lino's replies (for now) | DEC-028 (Accepted) |
+| XP source | `raw_xp` from each evaluated submission | 5 XP per lesson (up to 3), 10 per correct seatwork answer (Lino's code-counted score), 5 per improvement on a concept | DEC-029 (Accepted) |
+| Daily bonus | Daily Soft-Capped XP Bonus: pet-tier and streak multipliers on the first 200 XP in a rolling 24-hour window, then base rate (or a "15% return rate") | Double XP for the first finished session of each calendar day in Manila time; no other cap and no multipliers | DEC-029 (Accepted) |
+| Pet evolution | Egg → Hatchling (500 XP, 1.2×) → Adult Duck (2,500 XP, 1.5×; 5,000 in Rule 4) | Egg at sign-up with customisation → Duckling after the tutorial (first finished session) → Young Duck (1,200 XP) → Adult Duck (3,500 XP, about a month for an average student); no XP multipliers | DEC-029 (Accepted) |
+| Streaks | Increment per new calendar day; reset after 48 hours unless a Streak Freeze is consumed; streak multipliers | +1 per new Manila day with a finished session, reset to 1 after a missed day, best streak kept; no multiplier; Streak Freeze postponed to Phase 8 | DEC-029 (Accepted) |
+| Currency and wallet | Net XP converted to coins in a Wallet each session | Postponed to Phase 8 (Marketplace) | DEC-029 (Accepted) |
+| Ranks and titles | Not described ("user rank" mentioned only) | 20 academic ranks (Kindergarten to Professor) from total Mastery Points (concepts' places on the review ladder, fading when overdue); rank down only after 7 days below, one tier at a time; titles per subject area from Undergraduate up, never lost but can become rusty; up to 3 titles on the profile | DEC-029 (Accepted) |
+| Non-punitive design | "No hard lockout or stamina loss"; non-punitive bonus | Eight written principles and a checklist for every feature (never block studying, never take away what was earned, mistakes become learning, honest but never accusing, and more) | DEC-008, DEC-029 (Accepted) |
+| User accounts | User authentication (method not specified) | Username and password (hashed), Flask-Login cookie sessions, owners on modules and sessions | DEC-029 (Accepted) |
 
 ---
 
