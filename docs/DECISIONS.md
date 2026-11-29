@@ -63,17 +63,17 @@ Do not replace these technologies without explicit approval.
 ### DEC-002 — Learning Modes
 **Classification:** From research paper
 
-**Decision status:** Not recorded
+**Decision status:** Accepted, as refined by DEC-027 and DEC-031
 
-Bybe supports five learning modes:
+**Approval source:** Project owner, explicit `APPROVE DEC-031 and DEC-027`, 2026-11-29. DEC-027 says that accepting it confirms this set with its refinements.
 
-1. Feynman Essay
-2. Socratic Back-and-Forth
-3. Lino's Mind Trace
-4. Analogy Craft
-5. Jargon Flashcards
+The research paper's five learning modes were Feynman Essay, Socratic Back-and-Forth, Lino's Mind Trace, Analogy Craft, and Jargon Flashcards. Bybe's five lesson types, as accepted:
 
-**Proposed change (DEC-027, Proposed 2026-11-25):** confirm the five types with refinements: rename Jargon Flashcards to "Jargon Buster" (explaining, not rote recall), broaden Lino's Mind Trace to "Lino tries it" (applying what he was taught), and add a clarification step to Analogy Craft used only when Lino needs it. Not accepted.
+1. **Teach Lino:** the Feynman Essay and Socratic Back-and-Forth merged (DEC-031).
+2. **Knowledge Check:** new. Once per session, before seatwork, the student asks Lino one question (DEC-031).
+3. **Lino's Mind Trace**, broadened to "Lino tries it" (DEC-027; the name is still open).
+4. **Analogy Craft**, with a clarification step used only when Lino needs it (DEC-027).
+5. **Jargon Buster**, renamed from Jargon Flashcards (DEC-027).
 
 ### DEC-003 — PDF Import Restrictions
 **Classification:** From research paper
@@ -880,6 +880,12 @@ Example: a student imports an OOP module, confirms the preview, and adds the mod
 
 **Approval source:** Project owner, explicit `APPROVE: dec 26 and dec 28`, 2026-11-25, after the step 4.0 experiment confirmed the design on real concepts (see DEC-028). Approved scope: the whole proposal below. Its open questions stay open, to be settled in the proposals for the phases that build each part, except open question 1 (simplicity), which DEC-028 settles: simplicity is shown as a note only and never used for rewards. Item 11 (offline mode) does not apply to Phase 4 lessons, which are unavailable while Gemini is unavailable (DEC-028 item 8); whether later phases get an offline mode is to be decided then. Parts that need the session builder or the module-based Active Pool also depend on DEC-025, which is still Proposed.
 
+**Amended by DEC-031 (Accepted 2026-11-29):**
+- In item 2's table, "No open needs" now leads to **Teach Lino** (the next new concept, which the student explains first), and the Socratic Back-and-Forth rows become Teach Lino turns.
+- Item 3's example mix of lessons uses the DEC-031 types.
+- Item 10's request budget counts 1 request per Teach Lino turn and 1 per session for the Knowledge Check (DEC-031 item 5).
+- Correction ladder steps 1–2 (item 6) happen inside Teach Lino's back-and-forth.
+
 **Proposal source:** Project owner, in discussions on 2026-11-24 and 2026-11-25. The project owner asked for sessions that feel like teaching "a real curious human", with lesson types that follow from Lino's state (wanting to learn more, wanting to clarify, being confused, not understanding a jargon word). The project owner proposed the three-part session (teaching, Lino's seatwork, grading), with seatwork and grading at the end of the session and progression based on grading. The project owner described this as one of the most important systems in Bybe. Claude Code contributed the needs-based design, the correction ladder, and the honesty mechanism for seatwork. Recorded by `RECORD PROPOSAL: Lino's curiosity, correction ladder, and seatwork session shape`, 2026-11-25.
 
 **Implementation status:** In Progress. Foundations implemented in Phase 4 under DEC-028 (verified 2026-11-26): Lino listens after each lesson (reaction and needs, saved with the attempt); seatwork questions written once from the concept's text and stored; one grading request per session with quote-checked verdicts, "Lino believes", and Lino's score counted by code; correction ladder step 1 (Lino's curious question about a wrong idea) and step 3 (the mistake marked in grading). Not yet: the session builder and Lino's needs choosing lessons (Phase 5, with DEC-025), the other lesson types and multi-turn teaching with correction ladder steps 2 and 4 (Phase 6), screens (Phase 7).
@@ -1016,11 +1022,15 @@ Example: a student imports an OOP module, confirms the preview, and adds the mod
 ### DEC-027 — Refining the Five Lesson Types
 **Classification:** Working design direction
 
-**Decision status:** Proposed
+**Decision status:** Accepted, as amended by DEC-031
+
+**Approval source:** Project owner, explicit `APPROVE DEC-031 and DEC-027`, 2026-11-29. Approved scope: the whole proposal below, as amended by DEC-031. Item 1's set is DEC-031's five types; the Feynman Essay and Socratic Back-and-Forth in the review table and in item 6 are now Teach Lino; item 7's build order is replaced by DEC-031 item 7. Accepting it records DEC-002 as Accepted with these refinements. Its open questions stay open, to be settled in `PROPOSE: Phase 6`.
 
 **Proposal source:** Project owner asked on 2026-11-25 whether the five lesson types are a good selection for Bybe, each with its own benefit while staying focused on learning by teaching. Claude Code reviewed them and suggested three refinements. Recorded by `RECORD PROPOSAL: refine the five lesson types`, 2026-11-25. **Revised** the same day by `RECORD PROPOSAL: need-driven clarification in Analogy Craft`: the project owner found a required "where does it break?" step unnecessary ("like saying is it LITERALLY like my obviously non literal analogy") and proposed a clarification step instead, used "only when necessary and needed", since lesson types and their steps follow Lino's needs and current state.
 
 **Implementation status:** Not Started (Feynman Essay in Phase 4; the others in Phase 6)
+
+**Amended by DEC-031 (Accepted 2026-11-29):** the Feynman Essay and Socratic Back-and-Forth are merged into **Teach Lino**; **Knowledge Check** is added (once per session, the student asks Lino one question); item 7's build order is replaced.
 
 **Context:**
 
@@ -1112,7 +1122,7 @@ Each type answers a different need and relies on a different mechanism, so the s
 
 **Required approvals:** acceptance by the project owner (`APPROVE:`), which would also record DEC-002 as Accepted with these refinements.
 
-**Paper differences (if accepted):** "Jargon Flashcards" renamed "Jargon Buster" and framed as explaining; Lino's Mind Trace broadened to applying (flowcharts, code traces, worked examples); Analogy Craft adds a clarification step used only when Lino needs it, and the analogy itself is not graded (seatwork shows how well it worked), replacing the paper's "demonstrate whether the comparisons are accurate"; follow-up steps in every type are need-driven; a Phase 6 build order. These would be added under "Paper Revisions Needed".
+**Paper differences:** "Jargon Flashcards" renamed "Jargon Buster" and framed as explaining; Lino's Mind Trace broadened to applying (flowcharts, code traces, worked examples); Analogy Craft adds a clarification step used only when Lino needs it, and the analogy itself is not graded (seatwork shows how well it worked), replacing the paper's "demonstrate whether the comparisons are accurate"; follow-up steps in every type are need-driven; a Phase 6 build order (now DEC-031's). Added under "Paper Revisions Needed" (2026-11-29).
 
 ### DEC-028 — Phase 4: Feynman Lesson, Lino's Listening, Seatwork, and Grading
 **Classification:** Working decision
@@ -1120,6 +1130,14 @@ Each type answers a different need and relies on a different mechanism, so the s
 **Decision status:** Accepted
 
 **Approval source:** Project owner, explicit `APPROVE: dec 26 and dec 28`, 2026-11-25. Approved scope: the whole decision below, including the project owner's choices listed under "Proposal source". Its three open questions (question rotation, timeout values and retry pause, the starter profanity list) are settled during implementation. It supersedes DEC-005 and DEC-006 and amends DEC-023, as described under "Consequences".
+
+**Affected by DEC-031 (Accepted 2026-11-29), from Phase 6:**
+- The Feynman lesson becomes Teach Lino's first turn.
+- The 25-word minimum is lowered for that opener.
+- Lino's listening hears the earlier turns of the conversation.
+- The stored lesson type `feynman` may be renamed (DEC-031 open question 9).
+
+Whether any of this comes early, in Phase 7, is DEC-031 open question 8. Until then this decision is unchanged.
 
 **Proposal source:** `PROPOSE: Phase 4` (revised, 2026-11-25), the project owner's choices in the following discussion, and the step 4.0 experiment (two rounds on 2026-11-25). Recorded by `RECORD PROPOSAL: Phase 4 (DEC-028)`, 2026-11-25. Project owner's choices so far:
 
@@ -1566,7 +1584,7 @@ Recorded by `RECORD PROPOSAL: Phase 5 (DEC-029)`, 2026-11-28.
    *Note (2026-11-29): the Library and Active Pool items above were written before the DEC-029 amendment "simpler Library and Active Pool" (Accepted 2026-11-28), which Phase 7 follows: concepts are ticked in the Library only while a module is out of the pool, teaching happens only in the Active Pool, and "focus mode" became "Choose what to teach" (one pool module, chosen concepts, with counts and groups shown step by step). The screen list is in `docs/design/SCREEN_BRIEF.md`.*
 3. **The teaching screen is built to grow:** a shared frame (concept title, Lino, progress) with a slot for each lesson type's own part, so Phase 6 adds lesson types without rebuilding the screens. The Socratic chat is expected to need its own part for back-and-forth turns.
 4. **Lino's art:** Jacob's approved illustrations and animations are used if ready; otherwise a simple placeholder SVG Lino with a few expressions (curious, happy, confused, thinking) and the four growth stages, replaced when the approved art arrives. Their readiness is checked at the start of Phase 7.
-5. **Phase 6 after Phase 7** starts with Socratic Back-and-Forth and Jargon Buster (DEC-027's order, still Proposed), adding each lesson type to the existing screens and to the session builder's choice of lesson type (DEC-026).
+5. **Phase 6 after Phase 7** starts with Socratic Back-and-Forth and Jargon Buster (DEC-027's order, still Proposed), adding each lesson type to the existing screens and to the session builder's choice of lesson type (DEC-026). *(Order replaced by DEC-031 item 7, Accepted 2026-11-29: Teach Lino's back-and-forth, then Knowledge Check, Jargon Buster, Analogy Craft, and Lino's Mind Trace.)*
 
 **Rationale:**
 
@@ -1592,6 +1610,146 @@ Recorded by `RECORD PROPOSAL: Phase 5 (DEC-029)`, 2026-11-28.
 3. Whether Phase 7 is built in two passes (first every core screen working, then visual polish) to protect the demo date. Claude Code's leaning: yes.
 
 **Paper differences:** none; the research paper does not set a development order.
+
+---
+
+### DEC-031 — Teach Lino (Feynman Essay and Socratic Back-and-Forth Merged) and Knowledge Check
+**Classification:** Working design direction
+
+**Decision status:** Accepted
+
+**Approval source:** Project owner, explicit `APPROVE DEC-031 and DEC-027`, 2026-11-29, together with DEC-027. Approved scope:
+- the whole proposal below, as revised on 2026-11-29 (a single Knowledge Check question per session);
+- its amendments to DEC-026 (item 2's table, item 3's example, item 10's budget) and its effects on DEC-028's lesson (from Phase 6);
+- recording DEC-002 as Accepted with these five types.
+
+Its open questions stay open: Claude Code's leanings are not adopted. They are settled in `PROPOSE: Phase 6`, except open question 8, which is settled in `PROPOSE: Phase 7`.
+
+**Proposal source:** Project owner, in discussion on 2026-11-29. The project owner found the Feynman Essay a poor way to start a new concept ("it involves a lot of cognitive load to generate a whole paragraph explaining it, as opposed to socratic back and forth"), and proposed merging it with Socratic Back-and-Forth: "the first action (for a new concept) is to always start it with the user, who needs to explain in any amount of words, what is _____ … After that the user and duck goes back and forth (socratic) until the cap, which switches to another lesson type if not satisfied yet". The project owner also proposed reversing the roles: "the user can ask up to three questions to Lino to check his knowledge now before the seatwork at the end, the user can then spot if theres gaps in his answers and fix them then and there." The project owner then clarified that the other lesson types stay: "we still keep the different lesson types, except feynman essay and socratic dialogue, which get merged, then we add a new type where we get to question lino." Claude Code compared the options and suggested the guard rails in items 2–4 (rewards never based on Lino being "satisfied", never forcing another lesson type, and Lino answering only from what he was taught). Recorded by `RECORD PROPOSAL: merge Feynman and Socratic into Teach Lino, add Knowledge Check (Quiz Lino)`, 2026-11-29. **Revised** the same day after discussing the request cost: the project owner chose a single Knowledge Check question per session, "at the very end before a seatwork, where user picks where to spend that question on the three concepts they taught in that session".
+
+**Implementation status:** Not Started (Phase 6, per DEC-030's order; the Phase 7 teaching screen is to be laid out as a conversation so Teach Lino fits it, item 6)
+
+**Context:**
+
+- **The Feynman Essay is built** (Phase 4, DEC-028): an explanation of 25–600 words; Lino listens once per explanation and replies in 1–3 sentences, ending with at most one question; the student can explain again, and each explanation is a separate lesson that Lino hears on its own, without the earlier ones.
+- **DEC-027 (Proposed)** keeps the research paper's five lesson types with refinements: Feynman Essay, Socratic Back-and-Forth, Lino's Mind Trace (broadened to "Lino tries it"), Analogy Craft, and Jargon Buster; Socratic first in Phase 6.
+- **DEC-026 (Accepted)** has Lino's needs choose the lesson type (item 2: "No open needs" → Feynman Essay; a wrong idea or a missing point → Socratic Back-and-Forth), and its correction ladder steps 1–2 need back-and-forth (item 6). Its open question 3 suggests an optional retry after grading ("teach Lino what he missed").
+- **Starting from a blank box is the hardest kind of recall.** It builds memory well, but asks a lot before the student has written anything. Questions are cues: easier to start, but if Lino asks them before the student says anything, he hands over the outline of the concept, and questions taken from the notes give away answers ("Why can't it be empty?").
+- **DEC-027's teaching mechanisms:** (1) explaining from scratch, (2) answering the learner's questions, (3) spotting and fixing the learner's mistakes, (4) simplifying, (5) analogies. Teachable-agent research (for example, Betty's Brain) has students quiz their agent to see what it learned.
+- **Gemini budget (DEC-026 item 10):** about 5–7 requests per session today; Flash-Lite allows about 500 requests a day for the whole project (DEC-023).
+
+**Proposal:**
+
+1. **Five lesson types:**
+
+   | Lesson type | What happens | Lino's need (DEC-026) | Mechanism |
+   |---|---|---|---|
+   | **Teach Lino** (Feynman Essay and Socratic Back-and-Forth merged) | The student explains "What is X?" in their own words, then they and Lino go back and forth | A new concept; a wrong idea; a missing point | 1, 2, 3 |
+   | **Knowledge Check** (new; informally "Quiz Lino") | Once per session, just before seatwork, the student asks Lino one question about a concept they chose, and fixes the gap they find | Checking before seatwork (item 3) | 3 |
+   | **Lino's Mind Trace / Lino Tries It** | As in DEC-027 item 3 | Lost the steps | 3 |
+   | **Analogy Craft** | As in DEC-027 item 4 | Confused; too complicated | 5, 4 |
+   | **Jargon Buster** | As in DEC-027 item 2 | Did not understand a word | 4 |
+
+   This replaces DEC-027's Feynman Essay and Socratic Back-and-Forth with Teach Lino and adds Knowledge Check. The other three types are unchanged from DEC-027. There are still five types.
+2. **Teach Lino:**
+   - **The student always speaks first on a new concept.** Lino asks "What is *concept*?" (a line from the session builder's templates), and the student explains it in any amount of words. The minimum is much lower than today's 25 words (open question 2). The student decides what to say first, so Lino never hands over the outline.
+   - **Then the student and Lino go back and forth.** Each turn, Lino asks one question from his open needs, in DEC-026's priority order: a wrong idea (correction ladder steps 1–2), a missing point, then an unexplained word. The student answers. Lino hears the earlier turns of the conversation, so he builds on them and doesn't repeat himself. His questions come from what the student said or left out, never from the notes' answers.
+   - **It ends early** when Lino has no open needs ("Ohhh, I get it now!"), or at the **turn cap** (open question 1). The student can move to the next concept at any turn.
+   - **If Lino still has needs at the end,** the session builder picks the lesson type that fits the remaining need (DEC-026 item 2): an unexplained word → Jargon Buster, confused → Analogy Craft, lost steps → Lino's Mind Trace. This happens later in the same session if there is room, otherwise at the next review. **It is never forced** (DEC-029's non-punitive principles): leftover needs stay in Lino's memory (`open_needs`), and the concept comes back at its review.
+   - **Everything the student says in every turn counts as teaching** for seatwork (DEC-026 item 4).
+3. **Knowledge Check:**
+   - **Once per session, at the very end, just before seatwork.** The student gets **one question** to ask Lino. They choose which of the session's taught concepts to spend it on (for example, one of the 3 in a planned session), to see what he learned.
+   - **Lino answers only from what the student taught him,** with seatwork's honesty rules (DEC-026 item 4). Gemini judges whether the student's explanations answer the question and quotes them; code checks that the quotes exist; Lino's answer is built from those quotes, or "You didn't tell me about this one yet!"
+   - **The student judges Lino's answer.** When they spot a gap or a mistake, **"Fix it"** opens a Teach Lino turn on that concept, which counts for seatwork. Then seatwork starts.
+   - **It is not graded.** Seatwork remains the check, and its questions are never shown. The student's questions never count as teaching (only explanations do), so a question that contains its own answer ("Is a primary key unique?") does not raise Lino's seatwork score.
+   - **The free checks run on the question** (in English, respectful, about the chosen concept), so a rejected question costs no request, and the student can rewrite it.
+   - **It is optional:** the student can skip it and go straight to seatwork.
+   - **Having one question makes it a choice:** the student has to decide which concept they are least sure Lino learned. That choice is itself a moment of reflection.
+   - **How it differs from Lino's Mind Trace:** in Mind Trace, Lino shows his work and the student finds the mistake. In Knowledge Check, the student chooses what to test.
+4. **Rewards follow DEC-029, unchanged:**
+   - A Teach Lino conversation is **one lesson**, however many turns it has, so teaching XP (10 per lesson, up to 3 per session) cannot be raised by adding turns.
+   - **XP never depends on Gemini saying Lino is satisfied,** which the student's wording could sway (the same reason DEC-028 keeps simplicity out of rewards). XP stays based on teaching and on Lino's code-counted seatwork score.
+   - Whether a Knowledge Check counts as a lesson for XP is open question 5.
+5. **Gemini requests:** each Teach Lino turn costs 1 request (listening, as today), the Knowledge Check costs 1 per session (plus 1 if "Fix it" is used), and grading costs 1. A concept taught for the first time ever also costs 1 to write its stored seatwork questions (DEC-028). Planning, Lino's template lines, and the free checks cost nothing.
+
+   | Session of 3 concepts | Requests (reviews to all new) | Sessions a day on Flash-Lite's 500 (whole project) |
+   |---|---|---|
+   | Today (Feynman Essay, one explanation each) | 4–7 | about 70–125 |
+   | DEC-031, about 2 turns per concept | about 8–12 | about 40–60 |
+   | DEC-031, about 3 turns per concept (the cap) | about 11–15 | about 35–45 |
+
+   The single Knowledge Check question, the turn cap, and ending early (item 2) keep this down. The real cost is to be measured in Phase 6. Spreading tasks across models that each have their own daily allowance (DEC-023), for example listening on Flash-Lite and grading on Flash, would also raise the limit. That only needs a settings change.
+6. **Phase 7 (before Phase 6, DEC-030):**
+   - The teaching screen is laid out as a **conversation**: the student's explanation is the first message, then Lino's reply, then "Answer Lino" adds a turn on the same concept. The current backend already allows several explanations of one concept per session.
+   - Whether Phase 7 also lets Lino hear the earlier turns and lowers the opener's minimum (small backend changes that make the demo feel like Teach Lino) is to be settled in `PROPOSE: Phase 7`.
+7. **Proposed Phase 6 build order** (replaces DEC-027 item 7):
+   1. Teach Lino's back-and-forth (Lino hears earlier turns, the turn cap, ending early, correction ladder steps 1–2);
+   2. Knowledge Check (reuses seatwork's honesty rules and the free checks);
+   3. Jargon Buster;
+   4. Analogy Craft;
+   5. Lino's Mind Trace / Lino Tries It.
+
+**Rationale:**
+
+- **Easier to start, still the student's own recall.** The student starts the concept in their own words, at any length, then Lino's questions do the rest. They are cues aimed at real gaps, so the outline still comes from the student.
+- **More natural.** One conversation per concept is how real tutoring feels, and it is the project owner's goal of teaching "a real curious human" (DEC-026).
+- **The student-led check is metacognitive.** Testing your student is what real teachers do. It shows the student their own teaching gaps before seatwork, and it uses the teachable-agent idea of quizzing the agent.
+- **Little new machinery.** It reuses what is built: listening and needs, `open_needs` in Lino's memory, the seatwork honesty rules, the free checks, and the session builder's template lines.
+- **Still five types,** each covering a need, so the set stays easy to explain.
+
+**Alternatives considered:**
+
+- **Keep the Feynman Essay as the way to start a new concept** (DEC-027). The strongest unprompted recall, but a high effort before the student writes anything.
+- **Socratic from the first turn** (Lino asks before the student explains). Lowest effort, but Lino supplies the outline, and on a new concept his questions would either be generic or taken from the notes, which gives away answers.
+- **The Feynman Essay with prompts** (sentence starters such as "It is…", "We use it to…", and an optional key-terms hint). A smaller change that can still help on the Phase 7 screen, but the student still writes one long answer.
+- **One dialogue as the only lesson type** (the project owner's first idea, 2026-11-29). Simplest, but loses the other types' needs; the project owner chose to keep them.
+- **XP when Lino is satisfied.** Rejected: Gemini's opinion can be swayed by the student's wording.
+- **Switching straight to another lesson type until Lino is satisfied.** Rejected: keeping a student on one concept feels like a punishment (DEC-029). Leftover needs come back later instead.
+- **Checking Lino's knowledge only after grading** (DEC-026 open question 3's retry). Gives feedback after the score instead of before it; whether both are wanted is open question 6.
+- **Grading the Knowledge Check.** Rejected: seatwork is already the check, and grading the student's own questions would be hard to make fair.
+- **Up to 3 Knowledge Check questions** (the first version of this proposal). More checking, but up to 3 requests per session. Replaced by one question that the student places on the concept they choose.
+
+**Consequences:**
+
+- **Amends DEC-027 (Proposed):** items 1, 6, and 7, and its review table; the two would be approved together.
+- **Amends DEC-026 (Accepted):**
+  - item 2's table: "No open needs" → Teach Lino (next new concept); the Socratic rows → Teach Lino turns;
+  - item 3's example mix of lessons;
+  - item 10's request budget: per turn, and per Knowledge Check question.
+
+  The rest of DEC-026 is unchanged. Changing an accepted decision needs the project owner's explicit approval.
+- **Affects DEC-028 (Accepted, implemented):**
+  - The Feynman lesson becomes Teach Lino's first turn.
+  - The 25-word minimum (`LESSON_MIN_WORDS`) changes for the opener.
+  - Lino's listening request gains the earlier turns.
+  - The stored `lesson_type` value (`feynman`) may be renamed (open question 9).
+- **DEC-002 (Not recorded):** the paper's five modes change, so DEC-002 would be confirmed with this set.
+- **Docs to update when accepted:**
+  - `PROJECT_CONTEXT.md` §4 and §7
+  - the Phase 6 roadmap tasks
+  - the screen brief (`docs/design/SCREEN_BRIEF.md`)
+  - the research paper revision
+- **More Gemini requests per session** (item 5): about 8–15, against 4–7 today.
+
+**Open questions (to be settled at approval or in `PROPOSE: Phase 6`, except 8, which is for `PROPOSE: Phase 7`):**
+
+1. **The turn cap** per Teach Lino conversation (DEC-026 said about 3 Socratic turns per lesson). Claude Code's leaning: about 4 of Lino's questions.
+2. **The opener's minimum:** truly any length, or about one sentence (about 5 words), so the copy and language checks still have something to read.
+3. **How a review opens:** the same "What is *concept*?", or Lino's "forgetting" line with what he remembers ("I think you told me about… remind me?", DEC-026 item 2).
+4. Whether the session builder can also pick Knowledge Check as a review type, in addition to the one question before seatwork. Claude Code's leaning: not at first; keep it to the one question.
+5. Whether the Knowledge Check counts as a lesson for teaching XP. Claude Code's leaning: no; its reward is a better seatwork score.
+6. Whether DEC-026 open question 3's retry after grading is still wanted alongside Knowledge Check.
+7. **Names:** "Teach Lino", and "Knowledge Check" (or "Quiz Lino") on screen; DEC-027 open question 1 (Mind Trace or Lino Tries It) stays open.
+8. Whether Phase 7 lets Lino hear the earlier turns and lowers the opener's minimum (item 6).
+9. Whether the stored lesson type `feynman` is renamed (for example to `teach`) for existing lessons.
+
+**Required approvals:** acceptance by the project owner (`APPROVE:`), together with DEC-027, which it amends. The changes to DEC-026 (item 2's table, item 3's example, item 10's budget) and to DEC-028's lesson are amendments to accepted decisions and need the same explicit approval.
+
+**Paper differences:**
+- the Feynman Essay and Socratic Back-and-Forth merged into Teach Lino, which starts with the student's own explanation of any length;
+- a new Knowledge Check, in which the student questions Lino, not described in the paper.
+
+Added under "Paper Revisions Needed" (2026-11-29).
 
 ---
 
@@ -1634,6 +1792,7 @@ Differences between the built application's design and research paper Draft v0.7
 | Non-punitive design | "No hard lockout or stamina loss"; non-punitive bonus | Eight written principles and a checklist for every feature (never block studying, never take away what was earned, mistakes become learning, honest but never accusing, and more) | DEC-008, DEC-029 (Accepted) |
 | User accounts | User authentication (method not specified) | Username and password (hashed), Flask-Login cookie sessions, owners on modules and sessions | DEC-029 (Accepted) |
 | Account level | Not described | A level from lifetime XP with no cap (250 XP for level 2, then 60 more per level); never goes down; level-ups are celebrated, with rewards possible from Phase 8 | DEC-029 (Accepted; amended 2026-11-28) |
+| Learning modes | Five modes: Feynman Essay, Socratic Back-and-Forth, Lino's Mind Trace, Analogy Craft, Jargon Flashcards | Five lesson types: **Teach Lino** (Feynman and Socratic merged: the student explains first at any length, then a back-and-forth until Lino has no questions or a turn cap); **Knowledge Check** (new: once per session, before seatwork, the student asks Lino one question about a concept they choose, and can fix the gap); Lino's Mind Trace broadened to applying ("Lino tries it": flowcharts, code traces, worked examples); Analogy Craft with a clarification only when Lino needs it, the analogy itself not graded; Jargon Flashcards renamed Jargon Buster and framed as explaining; every follow-up step need-driven; a Phase 6 build order | DEC-002, DEC-027, DEC-031 (Accepted 2026-11-29) |
 
 ---
 

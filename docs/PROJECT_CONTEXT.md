@@ -33,24 +33,24 @@ The application's educational scope is limited to Computer Science and Informati
 
 Students provide study material, teach its concepts to Lino, receive feedback, and earn progression rewards.
 
-The research paper specifies five learning modes:
+Bybe has five lesson types (DEC-002, DEC-027, DEC-031, Accepted 2026-11-29). They refine the research paper's five modes; the differences are listed under "Paper Revisions Needed" in `DECISIONS.md`. Lino's needs decide which type comes next, and no type or follow-up step is mandatory.
 
-### Feynman Essay
-Students explain a concept using clear, simple language. The system evaluates completeness, simplicity, and conceptual accuracy.
+### Teach Lino
+The Feynman Essay and Socratic Back-and-Forth merged into one conversation. On a new concept, the student always speaks first: Lino asks "What is *concept*?" and the student explains it in their own words, at any length. Then the student and Lino go back and forth. Each turn, Lino asks one curious question about a wrong idea, a missing point, or an unexplained word. The conversation ends early when Lino has nothing left to ask, or at a turn cap. Any needs left over are handled by the type that fits them, later in the session or at the next review, and the student is never forced to stay on a concept.
 
-### Socratic Back-and-Forth
-Lino participates in a multi-turn dialogue and asks probing questions that encourage deeper understanding.
+### Knowledge Check
+New, not in the paper. Once per session, just before seatwork, the student asks Lino one question about a concept they choose from the session. Lino answers only from what the student taught him. If his answer shows a gap, the student can "Fix it" with one more Teach Lino turn. It is optional and not graded.
 
-### Lino's Mind Trace
-Students inspect a visual representation of Lino's reasoning steps and identify or correct logical mistakes.
+### Lino's Mind Trace (or "Lino Tries It")
+Lino applies what he was taught to something concrete (a flowchart, a short code trace, or a worked example), and the student finds and fixes where he went wrong. Offered only for concepts that suit it.
 
 ### Analogy Craft
-Students explain computing concepts through real-world analogies and demonstrate whether the comparisons are accurate.
+The student explains a concept through a real-world analogy. Lino asks for a clarification only when part of it is vague or could plant a wrong idea. The analogy itself is not graded; Lino's seatwork shows how well it worked.
 
-### Jargon Flashcards
-Students translate complex technical terminology into understandable explanations.
+### Jargon Buster
+Renamed from Jargon Flashcards. Lino holds up a term he didn't understand, and the student explains it in a sentence or two. It is a teaching activity, not recall from a card.
 
-**Initial implementation priority:** Feynman Essay. The other modes will be developed incrementally.
+**Built so far:** Teach Lino's first step (Phase 4: one explanation, Lino's reaction, explain again). The back-and-forth and the other types come in Phase 6, after the frontend (DEC-030). Its build order is Teach Lino's back-and-forth, Knowledge Check, Jargon Buster, Analogy Craft, then Lino's Mind Trace. Open details (the turn cap, the opener's minimum, names) are settled in `PROPOSE: Phase 6`.
 
 ## 5. Technology Stack
 
@@ -88,7 +88,7 @@ URL importing and interpretation of embedded images are outside the defined scop
 
 ## 7. Student Submission and AI Evaluation
 
-A session follows **teach → seatwork → grade** (DEC-026, DEC-028). Built so far with the Feynman Essay:
+A session follows **teach → seatwork → grade** (DEC-026, DEC-028). Built so far, with Teach Lino's first step (the Feynman Essay as built in Phase 4):
 
 1. **Free checks first** (no AI): the explanation must be 25–600 words, in English, without rude words, and not copied from the notes.
 2. **Lino listens** (Gemini): he replies in 1–3 short, curious sentences about what the student said, ending with at most one question about a wrong idea, a missing point, or an unexplained word. He never teaches, corrects, or hints at the answer. What he still needs (wrong ideas, unsure ideas, missing points, unexplained terms) is saved with the lesson. The student can explain again or move on.
@@ -98,7 +98,12 @@ A session follows **teach → seatwork → grade** (DEC-026, DEC-028). Built so 
 
 If Gemini is unavailable, nothing is lost: the lesson is not saved and the student is told "Lino is taking a nap" and can try again, and a session that fails to grade stays open and can be finished later. Importing has an offline fallback (a keyword CS/IT check and an offline concept split).
 
-**Planned (Phase 6, DEC-027, still Proposed):** the other lesson types, including Socratic follow-up questions over several turns, and varying the lesson type while staying on the same concept.
+**Planned (Phase 6, DEC-031, Accepted 2026-11-29):**
+- **Teach Lino becomes a back-and-forth.** Lino hears the earlier turns, the opener's 25-word minimum is lowered, and every turn counts as teaching for seatwork.
+- **An optional Knowledge Check comes between teaching and seatwork:** one question to Lino, answered only from what the student taught, then "Fix it".
+- **The session builder picks the lesson type that fits Lino's remaining needs** while staying on what is being taught (§4).
+- **Rewards are unchanged:** a Teach Lino conversation is one lesson however many turns it has, and XP never depends on Gemini saying Lino is satisfied.
+- **A session would use about 8–15 Gemini requests,** against 4–7 today.
 
 ## 8. Gamification and Progression
 

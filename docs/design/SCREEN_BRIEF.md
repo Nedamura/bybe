@@ -154,9 +154,19 @@ Error: "Choose 1 to 6 ticked concepts from this module to teach."
 
 ## 6. Teaching (one lesson), the heart of the app
 
+**Lay it out as a conversation (chat bubbles), not a single essay box.** DEC-031 (accepted 2026-11-29) merges the Feynman Essay and Socratic Back-and-Forth into one lesson, **Teach Lino**:
+- Lino asks "What is *concept*?" and the student explains in their own words, at any length.
+- Then the student and Lino go back and forth until Lino has no questions left.
+
+Today's backend already supports the start of this: the student's first explanation, Lino's reply, then "Answer Lino" as another turn on the same concept. DEC-031 also adds **Knowledge Check** later (Phase 6):
+- Once per session, just before seatwork, the student picks one of the concepts they taught and asks Lino one question about it.
+- If his answer shows a gap, the student can "Fix it", or they can skip the check.
+
+Leave room for it between the last lesson and seatwork, but don't design it in detail yet.
+
 **Required:**
 - **The current concept's title at the top** (the project owner's requirement). It changes when the session moves to the next concept.
-- **A writing box** for the explanation, 25–600 words, with a live word count.
+- **A message box** for the explanation, with a live word count. Today it takes 25–600 words; DEC-031 lowers the minimum (in Phase 6, or earlier if decided at `PROPOSE: Phase 7`) for the first message.
 - **Lino** listening, with his reply in a speech bubble after the student sends their explanation.
 - **Progress through the session,** for example "Lesson 2 of 3".
 - **The seatwork questions are never shown while teaching.**
@@ -167,7 +177,7 @@ Error: "Choose 1 to 6 ticked concepts from this module to teach."
 2. **Lino thinks** (loading).
 3. **Lino replies** in 1–3 curious sentences, often ending with one question, such as "So a primary key is like a name tag for each row? What happens if two rows have the same one?"
 4. **The student chooses:**
-   - **Explain more:** answer Lino's question or add to the explanation, on the same concept.
+   - **Answer Lino:** reply to his question, or add more about the same concept. This is another turn in the conversation.
    - **Next concept**
    - **Finish session:** goes to Seatwork.
 
@@ -239,7 +249,7 @@ Error: "Choose 1 to 6 ticked concepts from this module to teach."
 ## Not in the app yet (don't design these now)
 
 - **Phase 8:** coins, the wallet, the shop/Marketplace, Streak Freezes, sharing modules with others.
-- **Phase 6:** lesson types other than the Feynman Essay (Socratic chat, Lino's Mind Trace flowcharts, Analogy Craft, Jargon Flashcards). The teaching screen only needs a slot for them.
+- **Phase 6:** the other lesson types, such as Knowledge Check, Lino's Mind Trace flowcharts, Analogy Craft and Jargon Buster. The teaching screen only needs a slot for them.
 - **Not built in the backend yet:**
   - deleting or renaming a module after saving
   - a list of past sessions
