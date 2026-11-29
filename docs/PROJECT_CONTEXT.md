@@ -4,7 +4,7 @@
 
 **Reference material:** Bybe Research Paper, Draft v0.7, October 2026 (not binding; see DEC-019)
 
-**Project stage:** Initial development
+**Project stage:** Backend core complete (Phases 0–5, 2026-11-29); building the frontend (Phase 7). Progress: `docs/ROADMAP.md`.
 
 ## 1. Project Overview
 
@@ -88,31 +88,33 @@ URL importing and interpretation of embedded images are outside the defined scop
 
 ## 7. Student Submission and AI Evaluation
 
-The research paper defines the following processing pipeline:
+A session follows **teach → seatwork → grade** (DEC-026, DEC-028). Built so far with the Feynman Essay:
 
-1. Receive and sanitize the student's explanation.
-2. Run local Tier-1 validation, including minimum length, profanity filtering, and anti-copy similarity checks.
-3. Perform Tier-2 which checks user answer relevance to the specific lesson question and if it answered it.
-4. Evaluate an accepted explanation through Google Gemini.
-5. Keep asking questions tailored to get more explanations or context from user via socrathic method (until we reach a cap for the session end).
-6. Vary the lesson type while maintaining consistency on what is currently being taught. 
-7. Return structured accuracy feedback and Lino's dialogue.
-8. Apply progression and reward rules.
+1. **Free checks first** (no AI): the explanation must be 25–600 words, in English, without rude words, and not copied from the notes.
+2. **Lino listens** (Gemini): he replies in 1–3 short, curious sentences about what the student said, ending with at most one question about a wrong idea, a missing point, or an unexplained word. He never teaches, corrects, or hints at the answer. What he still needs (wrong ideas, unsure ideas, missing points, unexplained terms) is saved with the lesson. The student can explain again or move on.
+3. **Seatwork** at the end of the session: Lino answers up to 6 questions from the notes using only what the student taught him.
+4. **Grading** (Gemini, checked by code): each answer is correct, wrong (only when the same mistake was confirmed while listening), not taught, or unsure (not counted). Lino's score is counted by code, and a summary from Lino is shown.
+5. **Progress** is awarded in the same save (see §8).
 
-The backend must provide a local heuristic fallback for supported AI operations when Gemini is unavailable.
+If Gemini is unavailable, nothing is lost: the lesson is not saved and the student is told "Lino is taking a nap" and can try again, and a session that fails to grade stays open and can be finished later. Importing has an offline fallback (a keyword CS/IT check and an offline concept split).
+
+**Planned (Phase 6, DEC-027, still Proposed):** the other lesson types, including Socratic follow-up questions over several turns, and varying the lesson type while staying on the same concept.
 
 ## 8. Gamification and Progression
 
-The research paper specifies:
+As decided in DEC-029 (Accepted 2026-11-28) and its amendments, and built in Phase 5. Progress is never punitive: nothing earned is taken away, and studying is never blocked.
 
-- XP and in-game currency.
-- Lino's evolution through Egg, Hatchling, and Adult Duck stages.
-- Daily streak tracking.
-- A daily soft-capped XP bonus.
-- An Active Pool for spaced repetition.
-- A first-teach requirement before placing a module in the Active Pool.
+- **Library and Active Pool:** the Library holds a student's modules; there they tick which concepts to study (only while the module is out of the pool). Teaching happens only in the **Active Pool**, which holds up to **3 modules**. Removing a module pauses it; Lino remembers its concepts.
+- **Sessions:** "Start session" plans up to 3 lessons (due reviews first, then new concepts taking turns between modules). "Choose what to teach" lets the student pick concepts from one pool module, with counts and groups (needs fixing, due, new, practice) shown step by step.
+- **Spaced repetition:** a fixed review ladder of 1, 3, 7, 14, and 30 days per concept; a good score moves a concept up, a weak one down, and a wrong idea brings it back tomorrow.
+- **XP and the account level:** XP from teaching, Lino's seatwork score, and improvement; the first session of each day earns double.
+- **Lino's growth:** Egg → Duckling → Young Duck (Level 5) → Adult Duck (Level 10).
+- **Daily streaks**, with the best streak kept.
+- **Mastery Points and ranks:** points per concept from the review ladder, slowly fading when overdue or set aside (never below 1); 20 ranks from Kindergarten to Professor, going down a tier only after a 7-day warning.
+- **Titles per subject area** (12 areas), such as "Undergraduate in Databases" up to "Professor of Databases": never lost, but they become rusty and can be polished again.
+- **Planned (Phase 8):** in-game currency, the wallet, Streak Freezes, and the Marketplace.
 
-The Active pool is capped by concept, around 15 concepts is the max. (e.g The user selects a module to add to the pool, that module contains 7 concepts, the pool then becomes 7/15)
+The research paper's daily soft-capped bonus, its first-teach requirement, and a concept-based pool of about 15 were replaced; see "Paper Revisions Needed" in `DECISIONS.md`.
 
 ## 9. Additional Research Scope
 

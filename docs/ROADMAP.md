@@ -3,7 +3,7 @@
 **Project:** Bybe  
 **Reference material:** Bybe Research Paper, Draft v0.7 (not binding; see DEC-019)  
 **Development approach:** Incremental, test-driven where practical  
-**Current phase:** Phase 3 — Domain Validation and Module Persistence completed 2026-11-23 (steps 3.0–3.2 on 2026-11-22, steps 3.3–3.7 on 2026-11-23); next is Phase 4 — First Learning Experience: Feynman Essay
+**Current phase:** Phase 5 — User Progression and Gamification completed 2026-11-29; next is Phase 7 — Frontend and Lino Integration (before Phase 6, per DEC-030). See "Current priority" below.
 
 ## 1. Purpose
 
