@@ -117,6 +117,7 @@ def test_a_new_module_plans_its_first_three_concepts(client, clock, concept_ids)
         "module_id": module_of(concept_ids),
         "module_title": "Data structures",
         "reason": "new",
+        "needs_fixing": False,
         "lesson_type": "feynman",
         "lino_line": first["lino_line"],
     }
@@ -161,6 +162,8 @@ def test_a_wrong_idea_comes_first_then_the_most_overdue(client, clock, concept_i
     assert [lesson["concept_id"] for lesson in lessons][:2] == [concept_ids[2], concept_ids[1]]
     mixed_up = [line.format(title="Lists") for line in LINES["wrong_idea"]]
     assert lessons[0]["lino_line"] in mixed_up
+    # The app tags it "Needs fixing" (screen brief 5); the other review is a plain review
+    assert [lesson["needs_fixing"] for lesson in lessons][:2] == [True, False]
 
 
 def test_a_concept_not_yet_due_is_not_planned(client, clock, concept_ids):

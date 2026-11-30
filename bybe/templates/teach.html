@@ -1,0 +1,34 @@
+{% extends "app_base.html" %}
+
+{# Teach (Figma "TEACH page"): Lino's line for today, the lessons he would plan, and the two ways
+   to start: "Start session" (Lino picks) or "Choose what to teach". frontend/src/teach.ts fills it
+   in from POST /api/sessions/plan (a preview that saves nothing). #}
+
+{% block title %}Teach · Bybe{% endblock %}
+
+{% block main %}
+  <header class="stage-header"><p class="label">Teach</p></header>
+
+  <section class="teach-hero">
+    <div class="lino-says">
+      <img class="lino-says__lino" data-lino-image src="{{ url_for('static', filename='lino/happy.svg') }}"
+           width="119" height="161" alt="">
+      <p class="speech" data-lino-line>&nbsp;</p>
+    </div>
+    <h1 class="page-title teach-hero__title">What shall we teach <em>Lino</em> today?</h1>
+    <p class="page-intro">Lino learns best when you explain concepts in your own words.</p>
+  </section>
+
+  <p class="page-problem" data-page-problem role="alert" hidden></p>
+
+  <section class="card plan-card" data-plan aria-labelledby="plan-heading">
+    <p class="label card__label">Next session</p>
+    <h2 class="card__title" id="plan-heading">Loading…</h2>
+  </section>
+
+  <div class="hero__actions" data-actions></div>
+{% endblock %}
+
+{% block scripts %}
+  <script type="module" src="{{ url_for('static', filename='js/teach.js') }}"></script>
+{% endblock %}

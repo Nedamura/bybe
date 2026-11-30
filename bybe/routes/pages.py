@@ -3,14 +3,17 @@
 Each page is a Flask template with one TypeScript file (compiled into bybe/static/js/) that calls
 the JSON API. Pages that need an account send signed-out visitors to sign in.
 
-GET /                     Home
-GET /teach                Teach (step 7.5)
-GET /library              Library: the student's modules
-GET /library/import       Import a module
-GET /library/<module_id>  Module details
-GET /profile              Profile (step 7.9)
-GET /login    Log in
-GET /signup   Create an account
+GET /                           Home
+GET /teach                      Teach: start a session, or choose what to teach
+GET /teach/choose               Choose what to teach, step 1: a pool module
+GET /teach/choose/<module_id>   Choose what to teach, step 2: its concepts
+GET /session/<session_id>       A teaching session: its plan (the lessons come in step 7.7)
+GET /library                    Library: the student's modules
+GET /library/import             Import a module
+GET /library/<module_id>        Module details
+GET /profile                    Profile (step 7.9)
+GET /login                      Log in
+GET /signup                     Create an account
 """
 
 from pathlib import Path
@@ -20,7 +23,7 @@ from flask_login import current_user, login_required
 
 from bybe.extensions import db
 from bybe.importing.subject_areas import SUBJECT_AREAS
-from bybe.models import StudyModule, utc_now
+from bybe.models import StudyModule, TeachingSession, utc_now
 from bybe.progress.pool import pool_summary
 from bybe.progress.rules import manila_day
 
@@ -109,18 +112,41 @@ def module_details(module_id):
     )
 
 
-# Pages of the app frame that later steps build (DEC-033). Until then they show a short note, so
-# the sidebar's links work.
-COMING_LATER = {
-    "teach": ("Teach", "7.5"),
-    "profile": ("Profile", "7.9"),
-}
-
-
 @bp.get("/teach")
 @login_required
 def teach():
-    return coming_later("teach")
+    return render_template("teach.html", active_page="teach")
+
+
+@bp.get("/teach/choose")
+@login_required
+def choose_module():
+    return render_template("choose_module.html")
+
+
+@bp.get("/teach/choose/<int:module_id>")
+@login_required
+def choose_concepts(module_id):
+    module = db.session.get(StudyModule, module_id)
+    if module is None or module.user_id != current_user.id:
+        abort(404)
+    return render_template("choose_concepts.html", module=module)
+
+
+@bp.get("/session/<int:session_id>")
+@login_required
+def teaching_session(session_id):
+    found = db.session.get(TeachingSession, session_id)
+    if found is None or found.user_id != current_user.id:
+        abort(404)  # other students' sessions stay hidden, as in the API
+    return render_template("session.html", teaching_session=found)
+
+
+# Pages of the app frame that later steps build (DEC-033). Until then they show a short note, so
+# the sidebar's links work.
+COMING_LATER = {
+    "profile": ("Profile", "7.9"),
+}
 
 
 @bp.get("/profile")

@@ -1677,6 +1677,331 @@ h1, h2, h3 {
   }
 }
 
+/* ------------------------------------------------------------------ focused pages (no sidebar)
+ * Figma "TEACH — Choose what to teach" and "SESSION": a back button, the place, and the step.
+ */
+
+.focus {
+  max-width: 832px;
+  margin: 0 auto;
+  padding: 40px 24px 64px;
+}
+
+.focus__bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(37, 37, 37, 0.15);
+}
+
+.focus__place,
+.focus__step {
+  margin: 0;
+}
+
+.focus__step {
+  margin-left: auto;
+}
+
+.back-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--bybe-ink);
+  border-radius: 8px;
+  background: var(--bybe-cream);
+}
+
+.back-button:hover {
+  box-shadow: var(--press-shadow-s);
+}
+
+.focus__main {
+  outline: none;
+}
+
+/* Lino with a speech bubble (Figma "Speech bubble") */
+.lino-says {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin: 32px 0 8px;
+}
+
+.lino-says--center {
+  justify-content: center;
+}
+
+.lino-says__lino {
+  flex: none;
+  width: 96px;
+  height: auto;
+}
+
+.speech {
+  position: relative;
+  max-width: 440px;
+  margin: 0;
+  padding: 16px 22px;
+  border: 2px solid var(--bybe-ink);
+  border-radius: var(--radius-l);
+  background: var(--bybe-surface);
+  box-shadow: var(--press-shadow-m);
+  font: italic 400 1.125rem/1.4 var(--font-display);
+}
+
+.speech::before {
+  content: "";
+  position: absolute;
+  left: -11px;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  border-left: 2px solid var(--bybe-ink);
+  border-bottom: 2px solid var(--bybe-ink);
+  background: var(--bybe-surface);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+/* Teach */
+
+.teach-hero__title {
+  margin-top: 24px;
+}
+
+.plan-card {
+  margin-top: 8px;
+}
+
+/* Choose what to teach */
+
+.choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 20px 12px 12px;
+  border: 1px solid var(--bybe-ink);
+  border-radius: var(--radius-m);
+  background: var(--bybe-surface);
+  color: var(--bybe-text);
+  text-decoration: none;
+}
+
+a.choice:hover {
+  box-shadow: var(--press-shadow-s);
+}
+
+.choice--off {
+  opacity: 0.6;
+}
+
+.choice__number {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 60px;
+  border: 1px solid rgba(37, 37, 37, 0.2);
+  border-radius: 4px;
+  background: #f6e9b2;
+  font: 700 0.75rem/1 var(--font-label);
+}
+
+.choice__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.choice__title {
+  font: 400 1.75rem/1.15 var(--font-display);
+  overflow-wrap: anywhere;
+}
+
+.choice__counts {
+  color: rgba(37, 37, 37, 0.7);
+  font-size: 0.8125rem;
+}
+
+.choice__arrow {
+  font-size: 1.25rem;
+}
+
+.concept-group {
+  margin-top: 20px;
+}
+
+.concept-group__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+}
+
+.concept-group__head .label {
+  margin: 0;
+}
+
+.concept-group__hint {
+  color: rgba(37, 37, 37, 0.6);
+  font-size: 0.8125rem;
+}
+
+.pick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid rgba(37, 37, 37, 0.25);
+  border-radius: var(--radius-m);
+  background: var(--bybe-surface);
+  cursor: pointer;
+}
+
+.pick:has(.tick:checked) {
+  border-color: var(--bybe-ink);
+  box-shadow: var(--press-shadow-s);
+}
+
+.pick--off {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.pick__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pick__title {
+  font-weight: 700;
+  font-size: 1.0625rem;
+  overflow-wrap: anywhere;
+}
+
+.pick__overdue {
+  color: rgba(37, 37, 37, 0.65);
+  font-size: 0.8125rem;
+}
+
+.choose-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(37, 37, 37, 0.15);
+}
+
+.choose-footer .label {
+  margin: 0;
+}
+
+/* Session plan */
+
+.session-plan__title {
+  margin-top: 24px;
+  text-align: center;
+}
+
+.lesson-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lesson-plan__item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  border: 2px solid var(--bybe-ink);
+  border-radius: var(--radius-m);
+  background: var(--bybe-surface);
+}
+
+.lesson-plan__number {
+  color: rgba(37, 37, 37, 0.5);
+  font: 700 0.75rem/1 var(--font-label);
+}
+
+.lesson-plan__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.lesson-plan__title {
+  font-weight: 700;
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+}
+
+.lesson-plan__module {
+  color: rgba(37, 37, 37, 0.7);
+  font: 400 0.6875rem/1.5 var(--font-label);
+}
+
+.lesson-plan__line {
+  margin-top: 4px;
+  color: rgba(37, 37, 37, 0.85);
+  font: italic 400 1rem/1.4 var(--font-display);
+}
+
+.session-plan__note {
+  margin: 10px 0 0;
+  text-align: right;
+  color: var(--bybe-text-secondary);
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 600px) {
+  .lino-says {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .speech::before {
+    display: none;
+  }
+
+  .lesson-plan__item,
+  .pick {
+    flex-wrap: wrap;
+  }
+}
+
 /* A narrow screen: the sidebar goes above the page (the phone tab bar comes in step 7.10) */
 @media (max-width: 900px) {
   .app {

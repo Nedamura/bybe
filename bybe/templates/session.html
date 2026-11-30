@@ -1,0 +1,54 @@
+{% extends "focus_base.html" %}
+{% from "_lesson_macros.html" import lesson_tag %}
+{% set back_href = url_for("pages.home") %}
+{% set back_label = "Back to Home" %}
+{% set place = "Session" %}
+{% set plan = teaching_session.plan or {} %}
+{% set lessons = plan.get("lessons", []) %}
+{% set step = (lessons | length) ~ (" lesson" if lessons | length == 1 else " lessons") %}
+
+{# A teaching session (screen brief 5, Session plan): the lessons saved with the session when it
+   started, so a refresh never changes them. Flask renders the plan, so it shows at once. The
+   teaching chat itself comes in step 7.7. #}
+
+{% block title %}Session · Bybe{% endblock %}
+
+{% block main %}
+  <section class="session-plan" data-session data-session-id="{{ teaching_session.id }}">
+    <div class="lino-says lino-says--center">
+      <img class="lino-says__lino" src="{{ url_for('static', filename='lino/happy.svg') }}" width="119" height="161" alt="">
+      <p class="speech">{{ plan.get("lino_line", "") }}</p>
+    </div>
+
+    <h1 class="page-title session-plan__title">Today's lessons</h1>
+
+    {% if teaching_session.is_finished %}
+      <p class="notice">This session is finished. Its results come with step 7.8.</p>
+    {% endif %}
+
+    <ol class="lesson-plan">
+      {% for lesson in lessons %}
+        <li class="lesson-plan__item">
+          <span class="lesson-plan__number" aria-hidden="true">{{ "%02d" | format(loop.index) }}</span>
+          <div class="lesson-plan__text">
+            <span class="lesson-plan__title">{{ lesson.concept_title }}</span>
+            <span class="lesson-plan__module">{{ lesson.module_title }}</span>
+            <span class="lesson-plan__line">“{{ lesson.lino_line }}”</span>
+          </div>
+          {{ lesson_tag(lesson) }}
+        </li>
+      {% else %}
+        <li class="notice">There are no lessons in this session.</li>
+      {% endfor %}
+    </ol>
+
+    {% if lessons and not teaching_session.is_finished %}
+      <div class="actions-end">
+        <button class="button button--large" type="button" disabled aria-describedby="begin-note">
+          Begin the first lesson
+        </button>
+      </div>
+      <p class="session-plan__note" id="begin-note">The teaching screen comes in step 7.7 of Phase 7.</p>
+    {% endif %}
+  </section>
+{% endblock %}

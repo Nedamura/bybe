@@ -70,6 +70,8 @@ def lesson(concept, reason, kind, today):
         "module_id": concept.study_module_id,
         "module_title": concept.study_module.title,
         "reason": reason,
+        # A review of a wrong idea Lino believes: the app tags it "Needs fixing" (screen brief 5)
+        "needs_fixing": kind == "wrong_idea",
         "lesson_type": "feynman",  # the only lesson type until Phase 6
         "lino_line": lino_line(kind, concept, today),
     }

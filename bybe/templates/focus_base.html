@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{# A focused page without the sidebar (Figma "TEACH — Choose what to teach" and "SESSION"): a
+   back button, where the student is, and the step. Pages set `back_href`, `back_label`,
+   `place` and, if any, `step`. #}
+
+{% block content %}
+  <a class="skip-link" href="#main">Skip to the page</a>
+  <div class="focus">
+    <header class="focus__bar">
+      <a class="back-button" href="{{ back_href }}" aria-label="{{ back_label }}">
+        <img src="{{ url_for('static', filename='icons/arrow-left.svg') }}" width="18" height="18" alt="">
+      </a>
+      <p class="label focus__place">{{ place }}</p>
+      {% if step %}<p class="label focus__step">{{ step }}</p>{% endif %}
+    </header>
+    <main class="focus__main" id="main" tabindex="-1">
+      {% block main %}{% endblock %}
+    </main>
+  </div>
+{% endblock %}

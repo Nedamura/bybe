@@ -1,0 +1,13 @@
+{# The tag shown on a planned lesson (screen brief 5): Needs fixing, Review, New, or Practice.
+   The same rule as lessonTag() in frontend/src/lessons.ts. #}
+{% macro lesson_tag(lesson) -%}
+  {%- if lesson.needs_fixing -%}
+    <span class="tag tag--fix">Needs fixing</span>
+  {%- elif lesson.reason == "review" -%}
+    <span class="tag tag--due">Review</span>
+  {%- elif lesson.reason == "practice" -%}
+    <span class="tag tag--practice">Practice</span>
+  {%- else -%}
+    <span class="tag tag--new">New</span>
+  {%- endif -%}
+{%- endmacro %}

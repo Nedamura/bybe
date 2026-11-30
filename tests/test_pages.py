@@ -5,11 +5,12 @@ TypeScript build is pointed out."""
 import json
 
 import pytest
+from markupsafe import escape
 from conftest import put_in_pool, sign_up_and_in
 
 from bybe.extensions import db
 from bybe.importing.subject_areas import SUBJECT_AREAS
-from bybe.models import Concept, StudyModule
+from bybe.models import Concept, StudyModule, TeachingSession
 from bybe.routes.pages import counts_text, safe_next
 
 DEV_NOTICE = "The page scripts haven't been built yet"
@@ -153,7 +154,7 @@ def test_stylesheet_fades_between_pages_and_keeps_the_sidebar_still(anonymous_cl
     assert "prefers-reduced-motion: reduce" in css
 
 
-@pytest.mark.parametrize(("path", "step"), [("/teach", "7.5"), ("/profile", "7.9")])
+@pytest.mark.parametrize(("path", "step"), [("/profile", "7.9")])
 def test_pages_built_later_are_already_in_the_frame(client, path, step):
     response = client.get(path)
 
@@ -165,7 +166,17 @@ def test_pages_built_later_are_already_in_the_frame(client, path, step):
 
 
 @pytest.mark.parametrize(
-    "path", ["/teach", "/library", "/library/import", "/library/1", "/profile"]
+    "path",
+    [
+        "/teach",
+        "/teach/choose",
+        "/teach/choose/1",
+        "/session/1",
+        "/library",
+        "/library/import",
+        "/library/1",
+        "/profile",
+    ],
 )
 def test_app_pages_need_an_account(anonymous_client, path):
     response = anonymous_client.get(path)
@@ -355,3 +366,81 @@ def test_pages_show_no_notice_once_the_typescript_is_built(app, anonymous_client
     page = anonymous_client.get("/login").get_data(as_text=True)
 
     assert DEV_NOTICE not in page
+
+
+# ---------------------------------------------------------------- Teach (step 7.5)
+
+
+def test_teach_page_loads_in_the_frame(client):
+    page = client.get("/teach").get_data(as_text=True)
+
+    assert 'class="nav-item nav-item--active" href="/teach"' in page
+    assert "What shall we teach <em>Lino</em> today?" in page
+    assert "data-plan" in page and "data-actions" in page
+    assert '<script type="module" src="/static/js/teach.js">' in page
+
+
+def test_choose_pages_are_focused_pages_without_the_sidebar(client):
+    module = pool_module(client.user, "Databases 101", ["Primary keys"])
+
+    step_1 = client.get("/teach/choose").get_data(as_text=True)
+    step_2 = client.get(f"/teach/choose/{module.id}").get_data(as_text=True)
+
+    for page in (step_1, step_2):
+        assert '<aside class="sidebar">' not in page
+        assert 'class="back-button"' in page
+    assert "Step 1 of 2" in step_1 and 'href="/teach"' in step_1
+    assert "Step 2 of 2" in step_2 and 'href="/teach/choose"' in step_2
+    assert f'data-module-id="{module.id}"' in step_2
+    assert 'data-max="6"' in step_2 and "Choose 1–6 concepts" in step_2
+
+
+def test_choose_page_of_another_students_module_is_not_found(app, client):
+    other = sign_up_and_in(app, "someone_else")
+    module = pool_module(other.user, "Their notes", ["Secrets"])
+
+    assert client.get(f"/teach/choose/{module.id}").status_code == 404
+
+
+def start_session(client):
+    response = client.post("/api/sessions")
+    assert response.status_code == 201
+    return response.get_json()
+
+
+def test_session_page_shows_the_saved_plan(client):
+    pool_module(client.user, "Databases 101", ["Primary keys", "<b>Foreign</b> keys"])
+    started = start_session(client)
+
+    page = client.get(f"/session/{started['id']}").get_data(as_text=True)
+
+    assert '<aside class="sidebar">' not in page
+    assert "2 lessons" in page
+    assert '<span class="lesson-plan__title">Primary keys</span>' in page
+    assert "&lt;b&gt;Foreign&lt;/b&gt; keys" in page and "<b>Foreign</b>" not in page
+    assert page.count('<span class="tag tag--new">New</span>') == 2
+    for lesson in started["plan"]["lessons"]:
+        assert str(escape(lesson["lino_line"])) in page  # as Flask writes it into the page
+    assert str(escape(started["plan"]["lino_line"])) in page
+
+
+def test_session_page_tags_a_wrong_idea_as_needs_fixing(client):
+    pool_module(client.user, "Databases 101", ["Primary keys"])
+    started = start_session(client)
+    started["plan"]["lessons"][0].update(reason="review", needs_fixing=True)
+    session = db.session.get(TeachingSession, started["id"])
+    session.plan = started["plan"]
+    db.session.commit()
+
+    page = client.get(f"/session/{started['id']}").get_data(as_text=True)
+
+    assert '<span class="tag tag--fix">Needs fixing</span>' in page
+
+
+def test_another_students_session_page_is_not_found(app, client):
+    other = sign_up_and_in(app, "someone_else")
+    pool_module(other.user, "Their notes", ["Secrets"])
+    theirs = start_session(other)
+
+    assert client.get(f"/session/{theirs['id']}").status_code == 404
+    assert client.get("/session/9999").status_code == 404

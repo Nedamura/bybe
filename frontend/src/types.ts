@@ -168,8 +168,20 @@ export interface PlannedLesson {
   module_id: number;
   module_title: string;
   reason: LessonReason;
+  /** A review of a wrong idea Lino believes ("Needs fixing"). Missing in plans saved before
+   * step 7.5, which counts as false. */
+  needs_fixing?: boolean;
   lesson_type: string;
   lino_line: string;
+}
+
+/** A teaching session as POST /api/sessions and GET /api/sessions/<id> return it. Only the
+ * fields the pages use so far; the lessons and results are typed in steps 7.7 and 7.8. */
+export interface TeachingSession {
+  id: number;
+  created_at: string;
+  finished_at: string | null;
+  plan: Plan;
 }
 
 /** The session builder's situations (`bybe/progress/planner.py`). */

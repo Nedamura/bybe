@@ -1,0 +1,32 @@
+{% extends "focus_base.html" %}
+{% set back_href = url_for("pages.choose_module") %}
+{% set back_label = "Back to the modules" %}
+{% set place = "Teach / Choose what to teach" %}
+{% set step = "Step 2 of 2" %}
+
+{# Choose what to teach, step 2 (Figma "TEACH — Databases 101 — Choose concepts", screen brief 4):
+   the module's ticked concepts in groups, most important first, each with its Mastery Points.
+   The student ticks 1 to SESSION_MAX_LESSONS of them and starts. frontend/src/choose_concepts.ts
+   fills it in from GET /api/pool/<module_id>/concepts. #}
+
+{% block title %}{{ module.title }} · Choose what to teach · Bybe{% endblock %}
+
+{% block main %}
+  <div data-choose data-module-id="{{ module.id }}" data-max="{{ config.SESSION_MAX_LESSONS }}">
+    <h1 class="page-title">{{ module.title }}</h1>
+    <p class="page-intro">Choose 1–{{ config.SESSION_MAX_LESSONS }} concepts to teach in this session.</p>
+    <p class="page-problem" data-page-problem role="alert" hidden></p>
+    <div data-concept-groups>
+      <p class="module-list__loading">Loading concepts…</p>
+    </div>
+    <div class="choose-footer">
+      <p class="label" data-selected-count aria-live="polite">0 / {{ config.SESSION_MAX_LESSONS }} selected</p>
+      <button class="button" type="button" data-start disabled
+              data-busy-text="Getting your session ready…">Start session</button>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script type="module" src="{{ url_for('static', filename='js/choose_concepts.js') }}"></script>
+{% endblock %}

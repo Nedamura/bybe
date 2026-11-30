@@ -6,7 +6,8 @@ import { get, post } from "./api.js";
 import { startAppFrame } from "./app_frame.js";
 import { el, fill, formatDay, staticUrl } from "./dom.js";
 import { required } from "./forms.js";
-import type { Account, LessonReason, Mastery, Plan, PlanSituation, Progress } from "./types.js";
+import { planRow } from "./lessons.js";
+import type { Account, Mastery, Plan, PlanSituation, Progress } from "./types.js";
 
 startAppFrame();
 void showHome();
@@ -141,12 +142,6 @@ function mainButton(label: string, href: string): HTMLAnchorElement {
 
 // ------------------------------------------------------------------ Next up
 
-const REASON_TAG: Record<LessonReason, { text: string; tag: string }> = {
-  review: { text: "Review", tag: "tag--due" },
-  new: { text: "New", tag: "tag--new" },
-  practice: { text: "Practice", tag: "tag--practice" },
-};
-
 function showNextUp(plan: Plan): void {
   const card = required<HTMLElement>("[data-next-up]");
   const label = el("p", { class: "label card__label", text: "Next up" });
@@ -177,20 +172,7 @@ function showNextUp(plan: Plan): void {
         card,
         label,
         heading(plan.situation === "catching_up" ? "Reviews first today" : "Lino's plan"),
-        el("ul", { class: "plan-list" }, ...plan.lessons.map((lesson) => {
-          const reason = REASON_TAG[lesson.reason];
-          return el(
-            "li",
-            { class: "plan-list__item" },
-            el(
-              "span",
-              { class: "plan-list__text" },
-              el("strong", { text: lesson.concept_title }),
-              el("span", { class: "plan-list__module", text: lesson.module_title }),
-            ),
-            el("span", { class: `tag ${reason.tag}`, text: reason.text }),
-          );
-        })),
+        el("ul", { class: "plan-list" }, ...plan.lessons.map(planRow)),
         plan.overdue_count > 0
           ? body(`${plan.overdue_count} ${plan.overdue_count === 1 ? "review is" : "reviews are"} overdue.`)
           : null,
