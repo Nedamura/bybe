@@ -1139,6 +1139,14 @@ Each type answers a different need and relies on a different mechanism, so the s
 
 Whether any of this comes early, in Phase 7, is DEC-031 open question 8. Until then this decision is unchanged.
 
+**Amended by DEC-033 (Accepted 2026-11-30), in Phase 7 step 7.6:**
+- Replies in a conversation have their own, lower minimum (a setting, starting at 3 words). The first explanation keeps 25 until Phase 6.
+- Lino hears the earlier messages on the same concept in the session.
+- `SESSION_MAX_LESSONS` counts concepts, not messages, and messages per concept have their own cap (starting at 4).
+- Teaching XP counts a conversation once.
+
+The rename of `feynman` stays with Phase 6.
+
 **Proposal source:** `PROPOSE: Phase 4` (revised, 2026-11-25), the project owner's choices in the following discussion, and the step 4.0 experiment (two rounds on 2026-11-25). Recorded by `RECORD PROPOSAL: Phase 4 (DEC-028)`, 2026-11-25. Project owner's choices so far:
 
 - Lessons are **unavailable when Gemini is unavailable** (no offline lesson evaluator), "to keep it simple" with about two weeks left before the demo.
@@ -1348,7 +1356,7 @@ Recorded by `RECORD PROPOSAL: Phase 5 (DEC-029)`, 2026-11-28.
    - Awarded at `finish`, in the same database transaction as the grading results. An `xp_ledger` table keeps one row per awarded session (base XP, whether doubled, awarded XP, Manila date). The finish response gains a `progress` block (XP awarded, total XP, Lino's stage, whether he grew, streak, rank, rank-up, new or polished titles).
 4. **Lino's growth** (visual milestones, separate from ranks):
    - 🥚 **Egg** at sign-up, after **customising the duck** (a name and one of a few colours, stored with the account; the screen is Phase 7; further cosmetics wait for the Marketplace, Phase 8).
-   - 🐣 **Duckling** when the egg cracks after the **tutorial**: for now, the student's first finished teaching session. Phase 7 adds guided tutorial screens, possibly with a built-in sample concept.
+   - 🐣 **Duckling** when the egg cracks after the **tutorial**: for now, the student's first finished teaching session. Phase 7 adds guided tutorial screens, possibly with a built-in sample concept. *(DEC-033, Accepted 2026-11-30: Phase 7 adds "Name the egg" in Pass 2; the guided first teach on a sample concept is postponed.)*
    - 🦆 **Young Duck** at **Level 5** (1,360 lifetime XP; amended 2026-11-28, first to 1,100 XP with the account level, then to 1,360 with the XP tweak).
    - **Adult Duck** (final form) at **Level 10** (4,410 lifetime XP; amended 2026-11-28, first to 3,600 XP with the account level, then to 4,410 with the XP tweak): about a month for an average student.
    - **Account level** from lifetime XP (amendment of 2026-11-28, Accepted; see "Amendment: account level" at the end of this entry).
@@ -1609,6 +1617,11 @@ Recorded by `RECORD PROPOSAL: Phase 5 (DEC-029)`, 2026-11-28.
 2. Whether Jacob's illustrations will be ready for Phase 7.
 3. Whether Phase 7 is built in two passes (first every core screen working, then visual polish) to protect the demo date. Claude Code's leaning: yes.
 
+*Settled by DEC-033 (Accepted 2026-11-30):*
+1. The demo is on 2026-12-05, and the date does not cut what Phase 7 delivers.
+2. Placeholder SVG Lino art is used until Jacob's illustrations are ready.
+3. Two passes, with a checkpoint.
+
 **Paper differences:** none; the research paper does not set a development order.
 
 ---
@@ -1627,7 +1640,7 @@ Its open questions stay open: Claude Code's leanings are not adopted. They are s
 
 **Proposal source:** Project owner, in discussion on 2026-11-29. The project owner found the Feynman Essay a poor way to start a new concept ("it involves a lot of cognitive load to generate a whole paragraph explaining it, as opposed to socratic back and forth"), and proposed merging it with Socratic Back-and-Forth: "the first action (for a new concept) is to always start it with the user, who needs to explain in any amount of words, what is _____ … After that the user and duck goes back and forth (socratic) until the cap, which switches to another lesson type if not satisfied yet". The project owner also proposed reversing the roles: "the user can ask up to three questions to Lino to check his knowledge now before the seatwork at the end, the user can then spot if theres gaps in his answers and fix them then and there." The project owner then clarified that the other lesson types stay: "we still keep the different lesson types, except feynman essay and socratic dialogue, which get merged, then we add a new type where we get to question lino." Claude Code compared the options and suggested the guard rails in items 2–4 (rewards never based on Lino being "satisfied", never forcing another lesson type, and Lino answering only from what he was taught). Recorded by `RECORD PROPOSAL: merge Feynman and Socratic into Teach Lino, add Knowledge Check (Quiz Lino)`, 2026-11-29. **Revised** the same day after discussing the request cost: the project owner chose a single Knowledge Check question per session, "at the very end before a seatwork, where user picks where to spend that question on the three concepts they taught in that session".
 
-**Implementation status:** Not Started (Phase 6, per DEC-030's order; the Phase 7 teaching screen is to be laid out as a conversation so Teach Lino fits it, item 6)
+**Implementation status:** Not Started (Phase 6, per DEC-030's order; the Phase 7 teaching screen is to be laid out as a conversation so Teach Lino fits it, item 6). Teach Lino's replies (Lino hearing the earlier messages, a reply minimum, the caps) are brought forward to Phase 7 step 7.6 by DEC-033.
 
 **Context:**
 
@@ -1740,7 +1753,7 @@ Its open questions stay open: Claude Code's leanings are not adopted. They are s
 5. Whether the Knowledge Check counts as a lesson for teaching XP. Claude Code's leaning: no; its reward is a better seatwork score.
 6. Whether DEC-026 open question 3's retry after grading is still wanted alongside Knowledge Check.
 7. **Names:** "Teach Lino", and "Knowledge Check" (or "Quiz Lino") on screen; DEC-027 open question 1 (Mind Trace or Lino Tries It) stays open.
-8. Whether Phase 7 lets Lino hear the earlier turns and lowers the opener's minimum (item 6).
+8. Whether Phase 7 lets Lino hear the earlier turns and lowers the opener's minimum (item 6). *Settled by DEC-033 (Accepted 2026-11-30): yes for Lino hearing the earlier messages and for a lower minimum on replies. The opener keeps 25 words until Phase 6.*
 9. Whether the stored lesson type `feynman` is renamed (for example to `teach`) for existing lessons.
 
 **Required approvals:** acceptance by the project owner (`APPROVE:`), together with DEC-027, which it amends. The changes to DEC-026 (item 2's table, item 3's example, item 10's budget) and to DEC-028's lesson are amendments to accepted decisions and need the same explicit approval.
@@ -1801,7 +1814,118 @@ Added under "Paper Revisions Needed" (2026-11-29).
 2. The compiler settings, for example strict mode (Claude Code's leaning: strict on, so empty values must be handled) and ES modules in the browser.
 3. Whether and how frontend code is tested (for example a small set of browser checks), alongside the existing pytest suite.
 
+*Settled by DEC-033 (Accepted 2026-11-30):*
+1. Sources in `frontend/src/`, compiled into `bybe/static/js/`, not committed.
+2. `strict` mode and ES modules.
+3. pytest for the page routes, `tsc` type checking, and a browser checklist. Automated browser tests wait for Phase 9.
+
 **Paper differences:** the research paper's tools list JavaScript for the frontend. Added under "Paper Revisions Needed" (2026-11-30).
+
+---
+
+### DEC-033 — Phase 7: Frontend Build Plan
+**Classification:** Working decision
+
+**Decision status:** Accepted
+
+**Approval source:** Project owner, 2026-11-30: "J1, demo date is 2026-12-05 but dont let that get in the way for stuff we should deliver or do, after which APPROVE", following `PROPOSE Phase 7`. Before that, the project owner chose to keep option A as proposed ("ok lets keep it as is"), with Lino reading every reply rather than planning his questions upfront. Approved scope: the plan below, with option A for the teaching chat and J1 for who writes the code.
+
+**Proposal source:** Claude Code's `PROPOSE Phase 7` (2026-11-30). It reviewed the roadmap, DEC-029 to DEC-032, `docs/design/SCREEN_BRIEF.md`, the backend's routes and limits, and the project owner's Figma file "Bybe - High-Fidelity Wireframes": about 150 desktop screens, a Components page, and a Moodboard.
+
+**Implementation status:** Not Started
+
+**Context:**
+
+- **The Figma file covers the screen brief's 8 screens.** It also includes Jargon Buster, Analogy Craft, Mind Trace, Knowledge Check, and a first-time tutorial. Some screens show features the backend does not have, and the session plan list and several error screens are missing.
+- **The approved teaching screen is a chat** (DEC-031 item 6), but the backend blocks short replies in three ways:
+  - every explanation needs at least 25 words (`LESSON_MIN_WORDS`);
+  - Lino hears each explanation on its own, without the earlier ones;
+  - each explanation counts toward the session's 6-lesson cap (`SESSION_MAX_LESSONS`) and toward teaching XP.
+- **Teaching-session requests** (decided 2026-11-30): with Lino reading every reply, a 3-concept session uses about 7–10 Gemini requests at 2 messages per concept, and 13–16 at the cap of 4. The Knowledge Check (Phase 6) adds 1–2 more. A cheaper design was considered and not chosen: Lino plans his questions upfront and the replies are read once at the end, about 2 requests per concept, but Lino could not react to what the student actually wrote.
+- **The demo is on 2026-12-05.** The project owner asked that the date not get in the way of what should be delivered.
+
+**Decision:**
+
+1. **Pages:** separate Flask pages (sign-in, Home, Library, Teach, a session, Profile), each with its own TypeScript file calling the existing JSON API. There is no client-side router (DEC-032: no framework). Signed-out visitors to a page are sent to sign-in. The API keeps its JSON `401` reply.
+2. **TypeScript layout** (settles DEC-032 open questions 1–2):
+   - sources in `frontend/src/`, compiled into `bybe/static/js/`;
+   - the compiled files are not committed: they are built with `npm run build`, or with `npm run watch` while developing;
+   - `strict` mode, browser ES modules, and no output when there are type errors;
+   - shared `api.ts` (one request helper: it always sends JSON and handles both error formats) and `types.ts` (reply types copied from the routes).
+3. **Two passes, with a checkpoint** (settles DEC-030 open question 3):
+   - **Pass 1:** every core screen works end to end, using the Figma colours, fonts, and layout.
+   - **Checkpoint:** the core loop works in the browser.
+   - **Pass 2:** the Figma details, Lino's moods and simple reactions, "Name the egg", and the phone layout.
+4. **Teach Lino replies, brought forward from Phase 6** (option A; settles DEC-031 open question 8):
+   - Lino hears the earlier messages on the same concept in the session.
+   - Replies have a lower minimum than the first explanation. Both are settings, starting at 3 words for a reply, while the first explanation keeps 25.
+   - The session cap counts concepts, not messages. Messages per concept have their own cap, starting at 4.
+   - A conversation earns teaching XP once, as one lesson (DEC-031 item 4).
+   - The student can move on at any time, and when Lino has nothing left to ask, the screen suggests moving on.
+   - What stays in Phase 6: the planner choosing lesson types, the Knowledge Check, the other types, the opener's final minimum and the final cap (DEC-031 open questions 1–2), and renaming the stored `feynman` value (open question 9).
+5. **Lino's art** (settles DEC-030 open question 2): the five placeholder expressions from the Moodboard (curious, happy, confused, thinking, sleepy) and the egg, as SVG files, until Jacob's illustrations are ready. One module maps Lino's mood to an image, so swapping the art is a small change. "Sleepy" is also used for "Lino is taking a nap". The duck photograph in the Figma screens is not used, because Bybe does not own it.
+6. **Figma items with no backend:**
+
+   | Item | Phase 7 |
+   |---|---|
+   | Report Card: XP, Mastery Points, streak, Lino's score, level and rank changes, time spent (from the session's start and finish times) | Built |
+   | Report Card: retention score, session stars, letter grade, currency, the other lesson-type counts | Left out (do not exist; currency is Phase 8, the other types are Phase 6) |
+   | Home: retention rate and the weekly Consistency Ledger | Replaced with existing data (streak, next review day, the pool's counts) |
+   | Deleting a module | Later (needs backend rules for sessions, Lino's memory, and Mastery Points, and a non-punitive check); the design is kept |
+   | Tutorial: "Name the egg" | Pass 2 (sign-up already takes Lino's name and colour) |
+   | Tutorial: a first teach on a built-in sample concept, and the egg cracking | Later (needs backend work; the egg already hatches after the first finished session, DEC-029) |
+   | Filler wording ("Est. 1926", "Wassup Homie", "Proof 084-B", and similar) | Replaced with the screen brief's plain wording |
+
+7. **Missing screens** (the session plan list, "Lino is taking a nap", sign-in errors, explanation refusals) are built from the screen brief's wording in Pass 1. Figma designs for them are optional.
+8. **Layout:** desktop first. The phone layout (the Figma phone tab bar) comes in Pass 2.
+9. **Testing** (settles DEC-032 open question 3):
+   - pytest tests for the page routes (each page loads, and signed-out visitors are sent to sign-in), plus backend tests for item 4;
+   - `tsc` type checking in every build;
+   - a written browser checklist per screen, covering the main path and its error states.
+
+   Automated browser tests wait for Phase 9.
+10. **Who writes the code:** Claude Code builds each step and explains what is new; the project owner reviews and tests it in the browser (option J1).
+11. **The demo** (settles DEC-030 open question 1): 2026-12-05. The date does not cut scope or lower the quality bar for what Phase 7 delivers. Whatever is finished and working by then is shown.
+
+**Steps:**
+
+| Step | Work |
+|---|---|
+| **Pass 1** | |
+| 7.1 | Setup: `package.json`, `tsconfig.json`, build scripts; a pages blueprint, base template, and static files; sign-in redirects for pages; `api.ts`, `types.ts`; CSS colour and font variables; page-route tests |
+| 7.2 | Sign up and Log in, with their errors |
+| 7.3 | App frame (sidebar with the Active Pool) and Home |
+| 7.4 | Library: list, Import (upload or paste, checking, review, save, with the error screens), module details, ticking concepts, subject area, adding to and removing from the Active Pool |
+| 7.5 | Teach: the session plan ("Start session") and Choose what to teach |
+| 7.6 | Backend: Teach Lino replies (item 4), with tests |
+| 7.7 | The teaching chat, with "Lino is taking a nap" and the refusal messages |
+| 7.8 | Seatwork, the answer reveal, the Report Card, and the level-up, rank-up, and streak moments |
+| 7.9 | Profile (Lino's name and colour, titles, stats) |
+| **Checkpoint** | The core loop works in the browser |
+| **Pass 2** | |
+| 7.10 | Figma styling; Lino's SVG moods and simple reactions; "Name the egg"; phone layout |
+| 7.11 | Browser checklist, basic accessibility (keyboard, focus, contrast), then `UPDATE` |
+
+**Alternatives considered:**
+
+- **For the chat:** option B kept the backend unchanged, so every message had to be a full 25-word explanation and the chat would not fit. Option C waited for Phase 6, so the demo would show a one-shot explanation.
+- **For the pages:** a single-page app needed a hand-written router.
+- **For the code:** J2 (worked examples, the student types the code) and J3 (a mix) teach more but are slower.
+- **For the compiled JavaScript:** committing it is simpler to run, but the `.js` and `.ts` files can drift apart.
+
+**Consequences:**
+
+- **Amends DEC-028:**
+  - follow-up replies have their own minimum;
+  - Lino hears the earlier messages on the same concept;
+  - `SESSION_MAX_LESSONS` counts concepts;
+  - teaching XP counts a conversation once.
+- **Settles:** DEC-030 open questions 1–3, DEC-031 open question 8, DEC-032 open questions 1–3.
+- **DEC-029:** the tutorial screens with a sample concept are postponed (item 6).
+- **The project owner runs `npm install` and `npm run build`** (or `watch`) after pulling, as well as `flask run`. Node.js v26.13.1 is installed (2026-11-30).
+- **`PROJECT_CONTEXT.md` §7** describes the back-and-forth as Phase 6. Updating it needs the project owner's approval.
+
+**Paper differences:** a lower minimum for replies in a Teach Lino conversation. This updates the "Explanation length" row under "Paper Revisions Needed" (2026-11-30).
 
 ---
 
@@ -1829,7 +1953,7 @@ Differences between the built application's design and research paper Draft v0.7
 | Evaluation of explanations | Per-submission `EvaluationResult` with an `accuracy_score`, feedback, and Lino's dialogue | Lino listens after each lesson (reaction and needs); at the end of a session Lino does seatwork on stored questions, graded with code-checked quotes; Lino's score is counted by code; Lino's needs choose later lessons; correction ladder for wrong ideas | DEC-026, DEC-028 (Accepted) |
 | Copy-paste check | `difflib.SequenceMatcher` above 0.80 against segments of the reference text | Share of the explanation's 3-word phrases found in the concept's text; 0.40 or more is rejected | DEC-028 (Accepted) |
 | Tier 2 for submissions | Relevance check | "On topic" and "in English", judged inside Lino's listening request (no separate request) | DEC-028 (Accepted) |
-| Explanation length | Minimum 25 words (Feynman Essay) | 25–600 words | DEC-028 (Accepted) |
+| Explanation length | Minimum 25 words (Feynman Essay) | 25–600 words for the first explanation; replies in a Teach Lino conversation have a lower minimum (starting at 3 words) | DEC-028, DEC-033 (Accepted) |
 | Gemini unavailable during lessons | Local heuristic evaluator (circuit breaker) | No offline lesson evaluator: lessons are unavailable, sessions stay open, finished work is never lost | DEC-028 (Accepted) |
 | Gemini retries | Not described | One retry of the same model after a 503, then the backup model list | DEC-028 (Accepted; amends DEC-023) |
 | XP from evaluation | `raw_xp` returned with each evaluation | No XP in Phase 4; progression is to be based on Lino's code-counted seatwork score, never on Gemini-reported numbers | DEC-026, DEC-028 (Accepted) |
