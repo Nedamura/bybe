@@ -16,15 +16,43 @@ from pathlib import Path
 from flask import Blueprint, current_app, redirect, render_template, request
 from flask_login import current_user, login_required
 
+from bybe.models import utc_now
+from bybe.progress.pool import pool_summary
+from bybe.progress.rules import manila_day
+
 bp = Blueprint("pages", __name__)
 
 
 @bp.app_context_processor
-def frontend_build():
-    """Tell templates whether the TypeScript has been compiled, so a missing build is obvious
-    while developing instead of a page that silently does nothing."""
+def template_helpers():
+    """Values every template can use.
+
+    frontend_built: whether the TypeScript has been compiled, so a missing build is obvious while
+        developing instead of a page that silently does nothing.
+    active_pool(): the signed-in student's Active Pool, as GET /api/pool returns it. The sidebar
+        calls it, so the pool is in the page from the start instead of appearing a moment later.
+        It only reads; nothing is saved.
+    """
     built = (Path(current_app.static_folder) / "js" / "api.js").is_file()
-    return {"frontend_built": built}
+
+    def active_pool():
+        return pool_summary(current_user.id, current_app.config, manila_day(utc_now()))
+
+    return {"frontend_built": built, "active_pool": active_pool}
+
+
+@bp.app_template_filter("counts_text")
+def counts_text(counts):
+    """A pool module's counts as the sidebar shows them: "1 to fix · 3 due · 5 new", leaving out
+    the zeros (screen brief 2), or "Nothing due today"."""
+    parts = []
+    if counts["needs_fixing"]:
+        parts.append(f"{counts['needs_fixing']} to fix")
+    if counts["due"]:
+        parts.append(f"{counts['due']} due")
+    if counts["new"]:
+        parts.append(f"{counts['new']} new")
+    return " · ".join(parts) if parts else "Nothing due today"
 
 
 def safe_next(value):

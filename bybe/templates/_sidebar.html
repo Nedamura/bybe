@@ -1,5 +1,7 @@
 {# The sidebar (Figma "Sidebar" component): the logo, the four main pages, the Active Pool, and the
-   signed-in student. The pool list is filled in by frontend/src/app_frame.ts from GET /api/pool. #}
+   signed-in student. The pool is put into the page by Flask (active_pool() in
+   bybe/routes/pages.py), so it never flashes "Loading…" when a page opens. #}
+{% set pool = active_pool() %}
 {% set nav_items = [
   ("home", "Home", url_for("pages.home")),
   ("teach", "Teach", url_for("pages.teach")),
@@ -29,10 +31,35 @@
   <section class="sidebar__pool" aria-labelledby="pool-heading">
     <div class="sidebar__pool-head">
       <h2 class="label" id="pool-heading">Active Pool</h2>
-      <span class="pill" data-pool-count aria-label="Modules in your Active Pool"></span>
+      <span class="pill" data-pool-count
+            aria-label="{{ pool.modules | length }} of {{ pool.max_modules }} modules in your Active Pool">
+        {{- pool.modules | length }} / {{ pool.max_modules -}}
+      </span>
     </div>
     <ul class="pool-list" data-pool-list>
-      <li class="pool-list__loading">Loading…</li>
+      {% for module in pool.modules %}
+        <li>
+          <a class="pool-item" href="/library/{{ module.id }}">
+            <img src="{{ url_for('static', filename='icons/folder.svg') }}" width="16" height="16" alt="">
+            <span class="pool-item__text">
+              <span class="pool-item__title">{{ module.title }}</span>
+              <span class="pool-item__counts">{{ module.counts | counts_text }}</span>
+            </span>
+          </a>
+        </li>
+      {% endfor %}
+      {# The first free place links to the Library; the others are just shown as empty. #}
+      {% for slot in range(pool.max_modules - pool.modules | length) %}
+        <li>
+          {% if loop.first %}
+            <a class="pool-slot pool-slot--add" href="{{ url_for('pages.library') }}">
+              <span class="pool-slot__plus" aria-hidden="true">+</span>Add a module
+            </a>
+          {% else %}
+            <span class="pool-slot"><span class="pool-slot__plus" aria-hidden="true">+</span>Empty slot</span>
+          {% endif %}
+        </li>
+      {% endfor %}
     </ul>
   </section>
 

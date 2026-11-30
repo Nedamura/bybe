@@ -38,6 +38,42 @@
   --press-shadow-m: 4px 4px 0 var(--bybe-ink);
 }
 
+/* ------------------------------------------------------------------ moving between pages
+ * Each screen is its own page (DEC-033), so a click loads a new page. Browsers that support
+ * view transitions (Edge, Chrome) fade from one page to the next instead of flashing blank, and
+ * keep the sidebar perfectly still. Other browsers simply load the page as usual.
+ */
+
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 160ms;
+}
+
+/* The sidebar is the same on every page: show the new one at once, without any fade */
+.sidebar {
+  view-transition-name: sidebar;
+}
+
+::view-transition-group(sidebar),
+::view-transition-new(sidebar) {
+  animation: none;
+}
+
+::view-transition-old(sidebar) {
+  display: none;
+}
+
+/* People who ask their device for less motion get plain page loads */
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
+
 /* ------------------------------------------------------------------ base */
 
 *,
@@ -577,12 +613,6 @@ h1, h2, h3 {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.pool-list__loading,
-.pool-list__problem {
-  color: var(--bybe-text-secondary);
-  font-size: 0.75rem;
 }
 
 .pool-item {

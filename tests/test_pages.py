@@ -3,8 +3,11 @@ signed-in students past the account pages), the API keeps answering with JSON, a
 TypeScript build is pointed out."""
 
 import pytest
+from conftest import put_in_pool
 
-from bybe.routes.pages import safe_next
+from bybe.extensions import db
+from bybe.models import Concept, StudyModule
+from bybe.routes.pages import counts_text, safe_next
 
 DEV_NOTICE = "The page scripts haven't been built yet"
 
@@ -71,6 +74,80 @@ def test_home_has_the_pieces_its_script_fills_in(client):
                  "data-next-up", "data-mastery", "data-page-problem"):
         assert hook in page
     assert "Hi, tester!" in page
+
+
+def pool_module(user, title, concept_titles):
+    """A module with ticked concepts, in the student's Active Pool."""
+    module = StudyModule(user_id=user.id, title=title, content="Sample notes.")
+    for position, concept_title in enumerate(concept_titles):
+        module.concepts.append(Concept(position=position, title=concept_title, content="Notes."))
+    db.session.add(module)
+    db.session.commit()
+    put_in_pool(module)
+    return module
+
+
+def test_sidebar_arrives_with_the_active_pool_filled_in(client):
+    module = pool_module(client.user, "Databases 101", ["Primary keys", "Foreign keys"])
+
+    page = client.get("/").get_data(as_text=True)
+
+    sidebar = page.split('<aside class="sidebar">')[1].split("</aside>")[0]
+    assert "Loading" not in sidebar
+    assert f'<a class="pool-item" href="/library/{module.id}">' in page
+    assert '<span class="pool-item__title">Databases 101</span>' in page
+    assert '<span class="pool-item__counts">2 new</span>' in page
+    assert 'data-pool-count' in page and ">1 / 3<" in page
+    assert page.count("pool-slot--add") == 1
+    assert page.count(">Empty slot<") == 1
+
+
+def test_sidebar_shows_three_free_places_for_an_empty_pool(client):
+    page = client.get("/library").get_data(as_text=True)
+
+    assert ">0 / 3<" in page
+    assert page.count("pool-slot--add") == 1
+    assert page.count(">Empty slot<") == 2
+
+
+def test_sidebar_shows_module_titles_as_text_not_html(client):
+    pool_module(client.user, "<b>Joins</b> & Keys", ["Inner joins"])
+
+    page = client.get("/").get_data(as_text=True)
+
+    assert "&lt;b&gt;Joins&lt;/b&gt; &amp; Keys" in page
+    assert "<b>Joins</b>" not in page
+
+
+@pytest.mark.parametrize(
+    ("counts", "text"),
+    [
+        ({"needs_fixing": 1, "due": 3, "new": 5}, "1 to fix · 3 due · 5 new"),
+        ({"needs_fixing": 0, "due": 2, "new": 5}, "2 due · 5 new"),
+        ({"needs_fixing": 1, "due": 0, "new": 0}, "1 to fix"),
+        ({"needs_fixing": 0, "due": 0, "new": 0}, "Nothing due today"),
+    ],
+)
+def test_pool_counts_leave_out_the_zeros(counts, text):
+    assert counts_text(counts) == text
+
+
+def test_pages_fetch_links_early_but_never_run_them(anonymous_client):
+    page = anonymous_client.get("/login").get_data(as_text=True)
+
+    assert '<script type="speculationrules">' in page
+    assert '"prefetch"' in page
+    assert "prerender" not in page.split('<script type="speculationrules">')[1].split("</script>")[0]
+
+
+def test_stylesheet_fades_between_pages_and_keeps_the_sidebar_still(anonymous_client):
+    response = anonymous_client.get("/static/css/bybe.css")
+    css = response.get_data(as_text=True)
+    response.close()
+
+    assert "@view-transition {\n  navigation: auto;" in css.replace("\r\n", "\n")
+    assert "view-transition-name: sidebar;" in css
+    assert "prefers-reduced-motion: reduce" in css
 
 
 @pytest.mark.parametrize(
