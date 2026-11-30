@@ -139,6 +139,7 @@ const PROBLEM_TITLES: Record<string, string> = {
   TOO_MANY_PAGES: "This PDF has too many pages",
   TOO_FEW_WORDS: "These notes are too short",
   TOO_MANY_WORDS: "These notes are too long",
+  NOTHING_TO_TEACH: "Lino couldn't find anything to learn here",
 };
 
 function showImportProblem(error: ApiError): void {
@@ -164,12 +165,17 @@ const titleInput = required<HTMLInputElement>("[data-review-title]");
 const areaSelect = required<HTMLSelectElement>("[data-review-area]");
 const saveProblem = required<HTMLElement>("[data-save-problem]");
 
+/** Skipped parts this short are headings left on their own, not shown in "Skipped parts". */
+const SHORT_HEADING_WORDS = 6;
+
+/** Concepts the student chose to leave out on the review screen, by position (DEC-034). */
+const leftOut = new Set<number>();
+
 function showReview(found: ImportPreview): void {
   titleInput.value = found.suggested_title || "My notes";
   areaSelect.value = found.subject_area;
   required<HTMLElement>("[data-offline-note]").hidden = !found.offline_mode;
-  required<HTMLElement>("[data-review-count]").textContent =
-    `${found.concepts.length} ${found.concepts.length === 1 ? "concept" : "concepts"}`;
+  leftOut.clear();
 
   fill(
     required<HTMLUListElement>("[data-review-list]"),
@@ -180,7 +186,9 @@ function showReview(found: ImportPreview): void {
         attrs: { type: "button", "aria-label": `Read ${concept.title}` },
       });
       read.addEventListener("click", () => showConcept(conceptDialog, concept));
-      return el(
+      // The student has the final say: a concept that isn't really teaching content can go
+      const leaveOut = el("input", { attrs: { type: "checkbox" } });
+      const card = el(
         "li",
         { class: "review-card" },
         el(
@@ -192,18 +200,30 @@ function showReview(found: ImportPreview): void {
             ? el("span", { class: "key-terms" },
                 ...concept.key_terms.map((term) => el("span", { class: "chip", text: term })))
             : null,
+          el("label", { class: "leave-out" }, leaveOut, "Leave this out"),
         ),
         read,
       );
+      leaveOut.addEventListener("change", () => {
+        if (leaveOut.checked) leftOut.add(concept.position);
+        else leftOut.delete(concept.position);
+        card.classList.toggle("review-card--left-out", leaveOut.checked);
+        updateReviewCount();
+      });
+      return card;
     }),
   );
+  updateReviewCount();
 
+  // A skipped part that is only a short heading ("Stacks") has nothing worth showing: Gemini
+  // sometimes leaves a heading on its own, while its concept keeps the text that explains it
+  const worthShowing = found.skipped.filter((part) => countWords(part.content) > SHORT_HEADING_WORDS);
   const skipped = required<HTMLDetailsElement>("[data-skipped]");
-  skipped.hidden = found.skipped.length === 0;
-  required<HTMLElement>("[data-skipped-count]").textContent = `(${found.skipped.length})`;
+  skipped.hidden = worthShowing.length === 0;
+  required<HTMLElement>("[data-skipped-count]").textContent = `(${worthShowing.length})`;
   fill(
     required<HTMLElement>("[data-skipped-list]"),
-    ...found.skipped.map((part) => el("p", { class: "skipped__part", text: excerpt(part.content, 220) })),
+    ...worthShowing.map((part) => el("p", { class: "skipped__part", text: excerpt(part.content, 220) })),
   );
 
   saveProblem.hidden = true;
@@ -214,14 +234,32 @@ function showReview(found: ImportPreview): void {
 const saveButton = required<HTMLButtonElement>("[data-save]");
 saveButton.addEventListener("click", () => void whileBusy(saveButton, save));
 
+function keptConcepts(): ImportPreview["concepts"] {
+  return (preview?.concepts ?? []).filter((concept) => !leftOut.has(concept.position));
+}
+
+/** "4 concepts · 1 left out"; saving needs at least one concept kept. */
+function updateReviewCount(): void {
+  const total = preview?.concepts.length ?? 0;
+  const kept = keptConcepts().length;
+  required<HTMLElement>("[data-review-count]").textContent =
+    `${total} ${total === 1 ? "concept" : "concepts"}` +
+    (total > kept ? ` · ${total - kept} left out` : "");
+  saveButton.disabled = kept === 0;
+  saveProblem.textContent = kept === 0 ? "Keep at least one concept, or start over with different notes." : "";
+  saveProblem.hidden = kept !== 0;
+}
+
 async function save(): Promise<void> {
   if (preview === null) return;
+  const kept = keptConcepts();
+  if (kept.length === 0) return;
   saveProblem.hidden = true;
   const result = await post<ModuleDetails>("/api/modules", {
     title: titleInput.value.trim(),
     content: preview.text,
     subject_area: areaSelect.value,
-    concepts: preview.concepts.map(({ title, content, key_terms }) => ({ title, content, key_terms })),
+    concepts: kept.map(({ title, content, key_terms }) => ({ title, content, key_terms })),
   });
   if (!result.ok) {
     saveProblem.textContent = result.error.message;

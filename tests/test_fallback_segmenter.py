@@ -62,3 +62,13 @@ def test_does_not_hide_other_errors():
 
     with pytest.raises(ValueError):
         splitter.split(PAGES, bookmarks=[])
+
+
+def test_notes_with_nothing_to_teach_are_not_split_offline_instead():
+    from bybe.importing.exceptions import NothingToTeach
+
+    splitter = make_splitter(error=NothingToTeach("NOTHING_TO_TEACH", "Nothing explains an idea."))
+
+    # Gemini read the notes and found nothing to teach (DEC-034): no offline draft is made
+    with pytest.raises(NothingToTeach):
+        splitter.split(PAGES, bookmarks=[])

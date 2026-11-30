@@ -99,3 +99,24 @@ def test_analyze_saves_nothing(client):
 
 def test_the_app_builds_one_module_importer(app):
     assert isinstance(app.extensions["module_importer"], ModuleImporter)
+
+
+class NothingToTeachSplitter:
+    """Stands in for the splitter when every part of the notes only asks or lists (DEC-034)."""
+
+    def split(self, pages, bookmarks):
+        from bybe.importing.exceptions import NothingToTeach
+
+        raise NothingToTeach("NOTHING_TO_TEACH", "Lino couldn't find anything to learn.")
+
+
+def test_analyze_says_when_the_notes_have_nothing_to_teach(app, client):
+    app.extensions["module_importer"].segmenter = NothingToTeachSplitter()
+
+    response = client.post(ANALYZE_URL, json={"text": "\n\n".join([CS_PAGE] * 3)})
+
+    assert response.status_code == 400
+    assert response.get_json() == {
+        "error_code": "NOTHING_TO_TEACH",
+        "error": "Lino couldn't find anything to learn.",
+    }

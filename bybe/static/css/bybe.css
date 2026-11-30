@@ -1625,6 +1625,37 @@ h1, h2, h3 {
   margin-top: 6px;
 }
 
+/* "Leave this out" on the import review screen (DEC-034) */
+.leave-out {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin-top: 8px;
+  color: rgba(37, 37, 37, 0.75);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.leave-out input {
+  accent-color: var(--bybe-ink);
+}
+
+.review-card--left-out {
+  border-style: dashed;
+  background: var(--bybe-paper);
+}
+
+.review-card--left-out .review-card__title,
+.review-card--left-out .concept-row__excerpt,
+.review-card--left-out .key-terms {
+  opacity: 0.45;
+}
+
+.review-card--left-out .review-card__title {
+  text-decoration: line-through;
+}
+
 .skipped {
   margin-top: 16px;
   padding: 10px 14px;

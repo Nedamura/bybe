@@ -19,5 +19,10 @@ class OffTopicMaterialException(StudyMaterialError):
     """The material is not about computer science or IT."""
 
 
+class NothingToTeach(StudyMaterialError):
+    """Every part of the material only asks, introduces, or lists, and none explains an idea
+    (DEC-034), so there is no concept to teach."""
+
+
 class UngroundedConceptException(StudyMaterialError):
     """A concept's text or key terms are not taken from the module's own text."""

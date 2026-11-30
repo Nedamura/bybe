@@ -2,6 +2,7 @@ import pytest
 
 from bybe.ai.exceptions import AIServiceUnavailable
 from bybe.ai.gemini_segmenter import AnswerCache, GeminiSegmenter, SegmentAnswer
+from bybe.importing.exceptions import NothingToTeach
 from bybe.importing.segmentation import join_pages
 
 PAGES = [
@@ -19,8 +20,12 @@ GOOD_ANSWER = SegmentAnswer.model_validate(
             {"start_line": 4, "first_words": "A foreign key points", "concept": "Foreign keys"},
         ],
         "key_terms": [
-            {"concept": "Primary keys", "key_terms": ["primary key", "B-tree"]},
-            {"concept": "Foreign keys", "key_terms": ["foreign key"]},
+            {
+                "concept": "Primary keys",
+                "key_terms": ["primary key", "B-tree"],
+                "explains_something": True,
+            },
+            {"concept": "Foreign keys", "key_terms": ["foreign key"], "explains_something": True},
         ],
     }
 )
@@ -147,3 +152,82 @@ def test_the_cache_drops_its_oldest_answer_when_full():
     assert cache.get("a") is None
     assert cache.get("b") == "answer b"
     assert cache.get("c") == "answer c"
+
+
+# ---------------------------------------------------------------- only concepts that explain (DEC-034)
+
+ICEBREAKER_PAGES = [
+    "Opening Challenge\nWhat happens if the university database disappears tomorrow?",  # 1-2
+    "A primary key identifies each row.\nNo two rows share a primary key.",  # lines 3-4
+]
+
+
+def icebreaker_answer(explains):
+    """Gemini labelled the opening challenge a concept, but says whether it explains anything."""
+    return SegmentAnswer.model_validate(
+        {
+            "suggested_title": "Databases",
+            "sections": [
+                {"start_line": 1, "first_words": "Opening Challenge", "concept": "Introduction"},
+                {"start_line": 3, "first_words": "A primary key identifies", "concept": "Keys"},
+            ],
+            "key_terms": [
+                {"concept": "Introduction", "key_terms": ["database"], "explains_something": explains},
+                {"concept": "Keys", "key_terms": ["primary key"], "explains_something": True},
+            ],
+        }
+    )
+
+
+def test_a_concept_that_explains_nothing_becomes_a_skipped_part():
+    segmenter, _ = make_segmenter(icebreaker_answer(explains=False))
+
+    result = segmenter.split(ICEBREAKER_PAGES)
+
+    assert [concept.title for concept in result.concepts] == ["Keys"]
+    assert result.skipped[0].content.startswith("Opening Challenge")
+
+
+def test_a_concept_that_explains_something_is_kept():
+    segmenter, _ = make_segmenter(icebreaker_answer(explains=True))
+
+    result = segmenter.split(ICEBREAKER_PAGES)
+
+    assert [concept.title for concept in result.concepts] == ["Introduction", "Keys"]
+
+
+def test_notes_with_nothing_to_teach_are_refused_without_the_offline_split():
+    answer = SegmentAnswer.model_validate(
+        {
+            "suggested_title": "Databases",
+            "sections": [
+                {"start_line": 1, "first_words": "Opening Challenge", "concept": "skip"},
+                {"start_line": 3, "first_words": "A primary key identifies", "concept": "Keys"},
+            ],
+            "key_terms": [
+                {"concept": "Keys", "key_terms": ["primary key"], "explains_something": False},
+            ],
+        }
+    )
+    segmenter, _ = make_segmenter(answer)
+
+    with pytest.raises(NothingToTeach) as refused:
+        segmenter.split(ICEBREAKER_PAGES)
+
+    assert refused.value.error_code == "NOTHING_TO_TEACH"
+    assert "don't explain them" in refused.value.message
+
+
+def test_the_prompt_says_what_a_concept_is_and_what_to_skip():
+    segmenter, gemini = make_segmenter(GOOD_ANSWER)
+
+    segmenter.split(PAGES)
+
+    instructions = gemini.requests[0]["instructions"]
+    assert "A concept must explain something" in instructions
+    for part in ("icebreakers and opening challenges", "discussion or reflection questions",
+                 "agendas", "quizzes and review questions"):
+        assert part in instructions
+    assert "explains_something" in instructions
+    assert "A heading belongs to the section it introduces" in instructions
+
