@@ -149,6 +149,8 @@ export interface PoolModule {
   title: string;
   concept_count: number;
   included_count: number;
+  /** Ticked concepts Lino has learned at least once (DEC-037's module progress). */
+  introduced_count: number;
   counts: StatusCounts;
 }
 
@@ -156,6 +158,8 @@ export interface PoolModule {
 export interface PoolSummary {
   modules: PoolModule[];
   max_modules: number;
+  /** The most urgent module with something to teach ("Next up", DEC-037), or null. */
+  next_up_module_id?: number | null;
 }
 
 /** Why a lesson is in the plan (`bybe/progress/planner.py`). */
@@ -226,4 +230,6 @@ export interface Plan {
   overdue_count: number;
   /** The next review day (a date) when all caught up, otherwise null. */
   next_review_on: string | null;
+  /** The module the session is about (DEC-037). Missing in plans saved before step 7.9c. */
+  module?: { id: number; title: string } | null;
 }

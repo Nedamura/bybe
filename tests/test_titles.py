@@ -209,7 +209,7 @@ def test_a_paused_areas_hint_asks_to_return_it(client):
     titles(client.user.id)
 
     item = titles_summary(client.user.id, TODAY, CONFIG)["shown"][0]
-    assert item["hint"] == "Return your Databases modules to the Active Pool to polish it!"
+    assert item["hint"] == "Return your Databases modules to Studying Now to polish it!"
 
 
 # ---------------------------------------------------------------- the profile

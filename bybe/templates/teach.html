@@ -1,8 +1,9 @@
 {% extends "app_base.html" %}
 
-{# Teach (Figma "TEACH page"): Lino's line for today, the lessons he would plan, and the two ways
-   to start: "Start session" (Lino picks) or "Choose what to teach". frontend/src/teach.ts fills it
-   in from POST /api/sessions/plan (a preview that saves nothing). #}
+{# Teach (Figma "TEACH page", DEC-037): Lino's line, then a card for each Studying Now module with
+   its progress and one main button, Start (Lino plans within that module) or Continue. The most
+   urgent module is marked "Next up". "Choose concepts…" on each card leads to Choose what to
+   teach. frontend/src/teach.ts fills it in from GET /api/pool and POST /api/sessions/plan. #}
 
 {% block title %}Teach · Bybe{% endblock %}
 
@@ -16,24 +17,28 @@
       <p class="speech" data-lino-line>&nbsp;</p>
     </div>
     <h1 class="page-title teach-hero__title">What shall we teach <em>Lino</em> today?</h1>
-    <p class="page-intro">Lino learns best when you explain concepts in your own words.</p>
+    <p class="page-intro">Pick a module you're studying. Lino plans the session from it.</p>
   </section>
 
   <p class="page-problem" data-page-problem role="alert" hidden></p>
 
+  {# Shown by teach.ts only when the unfinished session's module has no card (it left Studying Now) #}
   {% if open_session %}
-    <p class="notice notice--action">
+    <p class="notice notice--action" data-open-notice hidden>
       <span>You have a session you haven't finished. Lino is waiting to hear more.</span>
       <a class="button button--small" href="{{ url_for('pages.teaching_session', session_id=open_session.id) }}">Continue your session</a>
     </p>
   {% endif %}
 
-  <section class="card plan-card" data-plan aria-labelledby="plan-heading">
-    <p class="label card__label">Next session</p>
-    <h2 class="card__title" id="plan-heading">Loading…</h2>
+  <section class="study-now" aria-labelledby="study-now-heading"
+           data-modules
+           data-open-session-id="{{ open_session.id if open_session else '' }}"
+           data-open-module-id="{{ open_module_id or '' }}">
+    <h2 class="label study-now__label" id="study-now-heading">Studying Now</h2>
+    <ul class="module-cards" data-module-cards>
+      <li class="module-card module-card--loading">Loading…</li>
+    </ul>
   </section>
-
-  <div class="hero__actions" data-actions></div>
 {% endblock %}
 
 {% block scripts %}

@@ -101,7 +101,7 @@ def polish_hint(area, due):
     if due:
         concepts = "concept" if due == 1 else "concepts"
         return f"Review {due} {area} {concepts} to polish it!"
-    return f"Return your {area} modules to the Active Pool to polish it!"
+    return f"Return your {area} modules to Studying Now to polish it!"
 
 
 def titles_summary(user_id, today, config):

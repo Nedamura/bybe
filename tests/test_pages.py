@@ -13,6 +13,7 @@ from bybe.extensions import db
 from bybe.importing.subject_areas import SUBJECT_AREAS
 from bybe.models import (
     Concept,
+    ConceptProgress,
     StudyModule,
     TeachingAttempt,
     TeachingSession,
@@ -224,7 +225,7 @@ def test_module_details_page_shows_the_students_module(client):
     assert "<title>Databases 101 · Bybe</title>" in page
     assert f'data-module-id="{module.id}"' in page
     assert '<option value="Databases" selected>Databases</option>' in page
-    assert "Remove this module from your Active Pool to change its concepts." in page
+    assert "Remove this module from Studying Now to change its concepts." in page
     assert "Saved to your Library" not in page
     assert '<script type="module" src="/static/js/module.js">' in page
 
@@ -374,7 +375,7 @@ def test_teach_page_loads_in_the_frame(client):
 
     assert 'class="nav-item nav-item--active" href="/teach"' in page
     assert "What shall we teach <em>Lino</em> today?" in page
-    assert "data-plan" in page and "data-actions" in page
+    assert "data-module-cards" in page  # a card per Studying Now module (DEC-037)
     assert '<script type="module" src="/static/js/teach.js">' in page
 
 
@@ -638,13 +639,18 @@ def test_teach_offers_the_latest_unfinished_session_with_messages(client):
 
     assert "Continue your session" in page
     assert f'href="/session/{older["id"]}"' in page
+    # The module card for that session says Continue (teach.ts reads these)
+    assert f'data-open-session-id="{older["id"]}"' in page
+    assert f'data-open-module-id="{module.id}"' in page
 
 
 def test_teach_offers_nothing_when_no_session_was_taught(client):
     pool_module(client.user, "Databases 101", ["Primary keys"])
     start_session(client)
 
-    assert "Continue your session" not in client.get("/teach").get_data(as_text=True)
+    page = client.get("/teach").get_data(as_text=True)
+    assert "Continue your session" not in page
+    assert 'data-open-session-id=""' in page
 
 
 def test_milestones_come_after_the_report_card(client, fake_lino):
@@ -796,3 +802,28 @@ def test_profile_shows_a_rusty_title_with_a_hint(client):
     assert '<p class="certificate__level">Undergraduate</p>' in page
     assert '<p class="certificate__area">in Databases</p>' in page
     assert "to polish it!" in page
+
+
+def remember_due(user, concept):
+    """Give Lino a memory of a concept that is due for review today."""
+    today = manila_day(utc_now())
+    db.session.add(
+        ConceptProgress(
+            user_id=user.id, concept_id=concept.id, step=1, next_review_on=today,
+            last_graded_on=today - timedelta(days=3), times_graded=1, last_correct=2,
+            last_out_of=3, open_needs={},
+        )
+    )
+    db.session.commit()
+
+
+def test_the_session_plan_groups_reviews_and_new_concepts(client):
+    module = pool_module(client.user, "Databases 101", ["Primary keys", "Foreign keys"])
+    remember_due(client.user, module.concepts[0])
+    started = start_session(client)
+
+    page = client.get(f"/session/{started['id']}").get_data(as_text=True)
+
+    assert page.index("Quick reviews") < page.index("Primary keys")
+    assert page.index("Primary keys") < page.index("New in Databases 101")
+    assert page.index("New in Databases 101") < page.index("Foreign keys")

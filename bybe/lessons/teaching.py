@@ -102,8 +102,8 @@ def teach_lesson(teaching_session, concept, explanation, services, config):
     if not is_active(concept, pool_module_ids(teaching_session.user_id)):
         raise NotInPool(
             "NOT_IN_POOL",
-            "Lino can only learn concepts from your Active Pool. Add this module (with the "
-            "concept ticked) to your Active Pool to teach it.",
+            "Lino can only learn concepts from Studying Now. Add this module (with the "
+            "concept ticked) to Studying Now to teach it.",
         )
 
     checked = check_explanation(explanation, concept.content, config, reply=bool(earlier))

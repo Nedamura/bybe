@@ -151,7 +151,7 @@ function showNextUp(plan: Plan): void {
 
   switch (plan.situation) {
     case "empty_pool":
-      fill(card, label, heading("Your Active Pool is empty"),
+      fill(card, label, heading("Nothing in Studying Now yet"),
         body("Add a module from your Library so you and Lino can study together."));
       return;
     case "nothing_ticked":
@@ -171,7 +171,9 @@ function showNextUp(plan: Plan): void {
       fill(
         card,
         label,
-        heading(plan.situation === "catching_up" ? "Reviews first today" : "Lino's plan"),
+        // The module Lino would plan from (DEC-037), with the lessons he'd pick
+        heading(plan.module ? plan.module.title : "Lino's plan"),
+        plan.situation === "catching_up" ? body("Reviews first today.") : null,
         el("ul", { class: "plan-list" }, ...plan.lessons.map(planRow)),
         plan.overdue_count > 0
           ? body(`${plan.overdue_count} ${plan.overdue_count === 1 ? "review is" : "reviews are"} overdue.`)

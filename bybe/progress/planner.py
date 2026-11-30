@@ -1,9 +1,11 @@
-"""The session builder (DEC-029): plans a session from the student's Active Pool.
+"""The session builder (DEC-029, DEC-036, DEC-037): plans a session from one Studying Now module.
 
+Sessions start from a module (DEC-037): the student picks a module card, or, with no module given,
+Lino plans for the "Next up" module (next_up_entry). Within that module:
 1. Reviews first, at most PLAN_MAX_REVIEWS: concepts with a wrong idea Lino believes, then the
    most overdue.
-2. Then new concepts, taking turns between the pool's modules (each in its own order), up to
-   PLAN_MAX_LESSONS lessons in all. None while PLAN_NO_NEW_WHEN_OVERDUE or more are overdue.
+2. Then new concepts in the module's order, up to PLAN_MAX_LESSONS lessons in all. None while
+   PLAN_NO_NEW_WHEN_OVERDUE or more of this module's reviews are overdue (catch-up per module).
 3. Any room left goes to more reviews.
 
 Or the student chooses one pool module and up to SESSION_MAX_LESSONS of its ticked concepts
@@ -12,11 +14,12 @@ Or the student chooses one pool module and up to SESSION_MAX_LESSONS of its tick
 Lino's lines come from templates, so planning costs no Gemini requests. today is a Manila day.
 """
 
+from datetime import date
+
 from bybe.progress.pool import (
     PRACTICE,
     PoolError,
     concept_status,
-    is_active,
     memories_of,
     pool_module_ids,
     pool_of,
@@ -49,7 +52,7 @@ LINES = {
 }
 SITUATION_LINES = {
     READY: "Ready when you are! Let's learn together.",
-    EMPTY_POOL: "Add a module to your Active Pool so we can study together!",
+    EMPTY_POOL: "Add a module to Studying Now so we can study together!",
     NOTHING_TICKED: "Tick some concepts in your Library so I have something to learn!",
     ALL_CAUGHT_UP: "We're all caught up! Come back when it's time for a review.",
     CATCHING_UP: "I've forgotten a few things. Let's review before we learn anything new!",
@@ -79,24 +82,41 @@ def lesson(concept, reason, kind, today):
     }
 
 
-def plan_session(user_id, config, today):
-    """Lino picks: the planned lessons and the situation, as the app shows them before a session."""
+def plan_session(user_id, config, today, module_id=None):
+    """Lino picks: the planned lessons and the situation, as the app shows them before a session.
+
+    module_id: the Studying Now module to plan from (a module card's Start). None: the "Next up"
+    module. Raises PoolError if module_id is not in the student's pool.
+    """
     pool = pool_of(user_id)
     if not pool:
         return plan_reply([], EMPTY_POOL, overdue=0, next_review_on=None)
+    if module_id is not None:
+        entry = next((entry for entry in pool if entry.study_module_id == module_id), None)
+        if entry is None:
+            raise PoolError("NOT_IN_POOL", "Add this module to Studying Now to teach it.")
+        return plan_module(entry.study_module, user_id, config, today)
 
-    pool_ids = {entry.study_module_id for entry in pool}
-    by_module = [
-        [concept for concept in entry.study_module.concepts if is_active(concept, pool_ids)]
-        for entry in pool
-    ]
-    concepts = [concept for module_concepts in by_module for concept in module_concepts]
+    entry = next_up_entry(pool, user_id, today)
+    if entry is not None:
+        return plan_module(entry.study_module, user_id, config, today)
+    # Nothing to teach in any module: nothing ticked, or all caught up
+    concepts = [concept for entry in pool for concept in ticked(entry.study_module)]
     if not concepts:
         return plan_reply([], NOTHING_TICKED, overdue=0, next_review_on=None)
+    upcoming = [memory.next_review_on for memory in memories_of(user_id, concepts).values()]
+    return plan_reply([], ALL_CAUGHT_UP, 0, min(upcoming) if upcoming else None)
+
+
+def plan_module(module, user_id, config, today):
+    """The plan for one Studying Now module (DEC-037): its reviews first, then its new concepts
+    in order. The catch-up rule counts this module's overdue reviews only."""
+    concepts = ticked(module)
+    if not concepts:
+        return plan_reply([], NOTHING_TICKED, overdue=0, next_review_on=None, module=module)
 
     memories = memories_of(user_id, concepts)
     order = {concept.id: n for n, concept in enumerate(concepts)}
-
     due = [concept for concept in concepts if is_due(memories, concept, today)]
     due.sort(
         key=lambda concept: (
@@ -105,9 +125,7 @@ def plan_session(user_id, config, today):
             order[concept.id],
         )
     )
-    new = taking_turns(
-        [[concept for concept in group if concept.id not in memories] for group in by_module]
-    )
+    new = [concept for concept in concepts if concept.id not in memories]
     overdue = sum(1 for concept in due if memories[concept.id].next_review_on < today)
     catching_up = overdue >= config["PLAN_NO_NEW_WHEN_OVERDUE"]
 
@@ -122,16 +140,48 @@ def plan_session(user_id, config, today):
 
     if not lessons:
         upcoming = [memory.next_review_on for memory in memories.values()]
-        return plan_reply([], ALL_CAUGHT_UP, overdue, min(upcoming) if upcoming else None)
-    return plan_reply(lessons, CATCHING_UP if catching_up else READY, overdue, None)
+        return plan_reply(
+            [], ALL_CAUGHT_UP, overdue, min(upcoming) if upcoming else None, module=module
+        )
+    return plan_reply(
+        lessons, CATCHING_UP if catching_up else READY, overdue, None, module=module
+    )
 
 
-def taking_turns(groups):
-    """One from each group in turn: [[a1, a2], [b1]] gives [a1, b1, a2]."""
-    turns = []
-    for n in range(max((len(group) for group in groups), default=0)):
-        turns.extend(group[n] for group in groups if n < len(group))
-    return turns
+def ticked(module):
+    """The module's ticked concepts, in order (the module is in the pool)."""
+    return [concept for concept in module.concepts if concept.included]
+
+
+def next_up_entry(pool, user_id, today):
+    """The most urgent Studying Now module with something to teach today, or None (DEC-037):
+    a wrong idea Lino believes first, then the most overdue review, then the module studied
+    longest ago (never studied counts as longest ago), then pool order."""
+    candidates = []
+    for position, entry in enumerate(pool):
+        concepts = ticked(entry.study_module)
+        memories = memories_of(user_id, concepts)
+        due = [memories[concept.id] for concept in concepts if is_due(memories, concept, today)]
+        has_new = any(concept.id not in memories for concept in concepts)
+        if not due and not has_new:
+            continue
+        last_studied = max((memory.last_graded_on for memory in memories.values()), default=None)
+        candidates.append(
+            (
+                not any(memory.has_wrong_idea for memory in due),
+                min((memory.next_review_on for memory in due), default=date.max),
+                last_studied or date.min,
+                position,
+                entry,
+            )
+        )
+    return min(candidates, key=lambda item: item[:4])[4] if candidates else None
+
+
+def next_up_module_id(user_id, today):
+    """The id of the "Next up" module, or None (for the Teach page's highlighted card)."""
+    entry = next_up_entry(pool_of(user_id), user_id, today)
+    return entry.study_module_id if entry else None
 
 
 def plan_chosen(user_id, module, concept_ids, config, today):
@@ -141,7 +191,7 @@ def plan_chosen(user_id, module, concept_ids, config, today):
     SESSION_MAX_LESSONS different ticked concepts of that module.
     """
     if module.id not in pool_module_ids(user_id):
-        raise PoolError("NOT_IN_POOL", "Add this module to your Active Pool to teach it.")
+        raise PoolError("NOT_IN_POOL", "Add this module to Studying Now to teach it.")
     limit = config["SESSION_MAX_LESSONS"]
     ticked = {concept.id: concept for concept in module.concepts if concept.included}
     if (
@@ -168,7 +218,7 @@ def plan_chosen(user_id, module, concept_ids, config, today):
             lessons.append(lesson(concept, PRACTICE, "practice", today))
         else:
             lessons.append(lesson(concept, REVIEW, review_kind(memory), today))
-    return plan_reply(lessons, CHOSEN, overdue=0, next_review_on=None)
+    return plan_reply(lessons, CHOSEN, overdue=0, next_review_on=None, module=module)
 
 
 def is_whole_number(value):
@@ -185,11 +235,28 @@ def review_kind(memory):
     return "wrong_idea" if memory.has_wrong_idea else "review"
 
 
-def plan_reply(lessons, situation, overdue, next_review_on):
+def plan_reply(lessons, situation, overdue, next_review_on, module=None):
+    line = summary_line(lessons, module) if situation == READY else SITUATION_LINES[situation]
     return {
         "lessons": lessons,
         "situation": situation,
-        "lino_line": SITUATION_LINES[situation],
+        "lino_line": line,
         "overdue_count": overdue,
         "next_review_on": next_review_on.isoformat() if next_review_on else None,
+        # The module the session is about (DEC-037); None for an empty pool
+        "module": {"id": module.id, "title": module.title} if module is not None else None,
     }
+
+
+def summary_line(lessons, module):
+    """Lino's one-line summary of a ready session (DEC-036 item 3), such as
+    "Today: 2 new ideas and 1 quick review from Data structures!"."""
+    news = sum(1 for item in lessons if item["reason"] == NEW)
+    reviews = len(lessons) - news
+    parts = []
+    if news:
+        parts.append(f"{news} new {'idea' if news == 1 else 'ideas'}")
+    if reviews:
+        parts.append(f"{reviews} quick {'review' if reviews == 1 else 'reviews'}")
+    where = f" from {module.title}" if module is not None else ""
+    return f"Today: {' and '.join(parts)}{where}!"

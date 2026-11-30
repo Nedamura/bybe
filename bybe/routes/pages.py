@@ -125,7 +125,25 @@ def module_details(module_id):
 @bp.get("/teach")
 @login_required
 def teach():
-    return render_template("teach.html", active_page="teach", open_session=session_to_continue())
+    open_session = session_to_continue()
+    return render_template(
+        "teach.html",
+        active_page="teach",
+        open_session=open_session,
+        open_module_id=session_module_id(open_session),
+    )
+
+
+def session_module_id(teaching_session):
+    """The module a session is about, so its module card can say "Continue" (DEC-037): the
+    plan's module, or, for plans saved before step 7.9c, its first lesson's module."""
+    if teaching_session is None:
+        return None
+    plan = teaching_session.plan or {}
+    if plan.get("module"):
+        return plan["module"]["id"]
+    lessons = plan.get("lessons") or []
+    return lessons[0]["module_id"] if lessons else None
 
 
 def session_to_continue():

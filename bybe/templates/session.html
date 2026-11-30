@@ -39,8 +39,21 @@
 
       <h1 class="page-title session-plan__title">Today's lessons</h1>
 
+      {# Lessons in the planned order, with a heading wherever the kind changes (DEC-036 item 3):
+         "Quick reviews" (reviews and needs fixing), "New in <module>", or "Practice" #}
       <ol class="lesson-plan">
         {% for lesson in lessons %}
+          {% set group = "Practice" if lesson.reason == "practice"
+                         else ("New in " ~ lesson.module_title) if lesson.reason == "new"
+                         else "Quick reviews" %}
+          {% set previous = loop.previtem %}
+          {% set previous_group = none if previous is not defined
+                                  else "Practice" if previous.reason == "practice"
+                                  else ("New in " ~ previous.module_title) if previous.reason == "new"
+                                  else "Quick reviews" %}
+          {% if group != previous_group %}
+            <li class="lesson-plan__group"><h2 class="label">{{ group }}</h2></li>
+          {% endif %}
           <li class="lesson-plan__item">
             <span class="lesson-plan__number" aria-hidden="true">{{ "%02d" | format(loop.index) }}</span>
             <div class="lesson-plan__text">

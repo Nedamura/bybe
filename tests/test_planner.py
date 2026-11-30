@@ -74,9 +74,10 @@ def test_an_empty_pool_has_nothing_to_plan(client, clock):
     assert reply == {
         "lessons": [],
         "situation": "empty_pool",
-        "lino_line": "Add a module to your Active Pool so we can study together!",
+        "lino_line": "Add a module to Studying Now so we can study together!",
         "overdue_count": 0,
         "next_review_on": None,
+        "module": None,
     }
 
 
@@ -182,17 +183,123 @@ def test_unticked_concepts_are_not_planned(client, clock, concept_ids):
     assert [concept_id for concept_id, _ in planned(client)] == concept_ids[1:]
 
 
-def test_new_concepts_take_turns_between_modules(client, clock, concept_ids):
+# ---------------------------------------------------------------- one module per session (DEC-037)
+
+
+def plan_for(client, module_id):
+    response = client.post(PLAN_URL, json={"module_id": module_id})
+    assert response.status_code == 200
+    return response.get_json()
+
+
+def test_a_session_plans_from_one_module_only(client, clock, concept_ids):
     second = big_module(client, 2, "Added second")  # Data structures is already in the pool
     add_to_pool(client, second.id)
 
-    lessons = plan(client)["lessons"]
+    reply = plan(client)  # no module: the Next up module
 
-    assert [(lesson["module_title"], lesson["concept_title"]) for lesson in lessons] == [
-        ("Data structures", "Stacks"),
-        ("Added second", "Topic 1"),
-        ("Data structures", "Queues"),
+    assert {lesson["module_title"] for lesson in reply["lessons"]} == {"Data structures"}
+    assert [lesson["concept_title"] for lesson in reply["lessons"]] == [
+        "Stacks", "Queues", "Lists",
     ]
+    assert reply["module"] == {"id": module_of(concept_ids), "title": "Data structures"}
+
+
+def test_a_module_card_plans_from_its_own_module(client, clock, concept_ids):
+    second = big_module(client, 2, "Added second")
+    add_to_pool(client, second.id)
+
+    reply = plan_for(client, second.id)
+
+    assert [lesson["concept_title"] for lesson in reply["lessons"]] == ["Topic 1", "Topic 2"]
+    assert reply["module"] == {"id": second.id, "title": "Added second"}
+    assert reply["lino_line"] == "Today: 2 new ideas from Added second!"
+
+
+def test_a_module_outside_studying_now_cannot_be_planned(client, clock, concept_ids):
+    outside = big_module(client, 2, "Not added")
+
+    response = client.post(PLAN_URL, json={"module_id": outside.id})
+
+    assert response.status_code == 400
+    assert response.get_json()["error_code"] == "NOT_IN_POOL"
+
+
+def test_another_students_module_cannot_be_planned(app, client, clock, concept_ids):
+    other = sign_up_and_in(app, "other")
+
+    response = other.post(PLAN_URL, json={"module_id": module_of(concept_ids)})
+
+    assert response.status_code == 404
+    assert response.get_json()["error_code"] == "MODULE_NOT_FOUND"
+
+
+def test_next_up_prefers_a_module_with_a_wrong_idea(client, clock, concept_ids):
+    second = big_module(client, 2, "Added second")
+    add_to_pool(client, second.id)
+    remember(client, second.concepts[0].id, due_in_days=0, wrong_idea=True)
+
+    assert plan(client)["module"]["title"] == "Added second"
+    assert client.get("/api/pool").get_json()["next_up_module_id"] == second.id
+
+
+def test_next_up_prefers_the_most_overdue_review(client, clock, concept_ids):
+    second = big_module(client, 2, "Added second")
+    add_to_pool(client, second.id)
+    remember(client, concept_ids[0], due_in_days=-1)
+    remember(client, second.concepts[0].id, due_in_days=-4)
+
+    assert plan(client)["module"]["title"] == "Added second"
+
+
+def test_next_up_otherwise_picks_the_module_studied_longest_ago(client, clock, concept_ids):
+    second = big_module(client, 2, "Added second")
+    add_to_pool(client, second.id)
+    remember(client, concept_ids[0], due_in_days=5)  # Data structures was studied 3 days ago
+
+    assert plan(client)["module"]["title"] == "Added second"  # never studied counts as longest
+
+
+def test_next_up_skips_a_module_with_nothing_to_teach(client, clock, concept_ids):
+    second = big_module(client, 1, "Added second")
+    add_to_pool(client, second.id)
+    remember(client, second.concepts[0].id, due_in_days=5)  # learned and not due yet
+
+    assert plan(client)["module"]["title"] == "Data structures"
+
+
+def test_catching_up_counts_only_the_chosen_modules_reviews(client, clock, concept_ids):
+    behind = big_module(client, 10, "Behind")
+    add_to_pool(client, behind.id)
+    for concept in behind.concepts[:8]:
+        remember(client, concept.id, due_in_days=-2)
+
+    assert plan_for(client, behind.id)["situation"] == "catching_up"
+    fresh = plan_for(client, module_of(concept_ids))
+    assert fresh["situation"] == "ready"  # the other module's overdue reviews don't block it
+    assert [lesson["reason"] for lesson in fresh["lessons"]] == ["new", "new", "new"]
+
+
+def test_starting_a_session_from_a_module_card(client, clock, concept_ids):
+    second = big_module(client, 2, "Added second")
+    add_to_pool(client, second.id)
+
+    response = client.post("/api/sessions", json={"module_id": second.id})
+
+    assert response.status_code == 201
+    saved = response.get_json()["plan"]
+    assert saved["module"]["title"] == "Added second"
+    assert [lesson["concept_title"] for lesson in saved["lessons"]] == ["Topic 1", "Topic 2"]
+
+
+def test_the_pool_shows_how_many_concepts_were_introduced(client, clock, concept_ids):
+    remember(client, concept_ids[0], due_in_days=0)
+    remember(client, concept_ids[1], due_in_days=3)
+
+    module = client.get("/api/pool").get_json()["modules"][0]
+
+    assert (module["introduced_count"], module["included_count"]) == (2, 4)
+    assert module["counts"] == {"needs_fixing": 0, "due": 1, "new": 2}
 
 
 def test_many_overdue_reviews_mean_reviews_only(client, clock):

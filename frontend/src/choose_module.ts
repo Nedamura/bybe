@@ -26,8 +26,8 @@ async function showModules(): Promise<void> {
       el(
         "li",
         { class: "empty-state" },
-        el("h2", { class: "empty-state__title", text: "Your Active Pool is empty" }),
-        el("p", { text: "Add a module to your Active Pool from your Library, then choose its concepts here." }),
+        el("h2", { class: "empty-state__title", text: "Nothing in Studying Now yet" }),
+        el("p", { text: "Add a module to Studying Now from your Library, then choose its concepts here." }),
         el("a", { class: "button", attrs: { href: "/library" }, text: "Open Library" }),
       ),
     );

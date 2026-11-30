@@ -1,19 +1,22 @@
-// Teach (step 7.5): Lino's line, the lessons he would plan, and the two ways to start a session.
-// "Start session" saves a new session with a fresh plan (POST /api/sessions, no Gemini) and opens
-// its page, which shows the plan (screen brief 5).
+// Teach (step 7.9c, DEC-037): a card for each Studying Now module, with its progress and one main
+// button. Start saves a new session that Lino plans within that module (POST /api/sessions with
+// {"module_id"}, no Gemini) and opens it; Continue opens the unfinished session for that module.
+// The most urgent module is marked "Next up". Data: GET /api/pool and POST /api/sessions/plan
+// (a preview for Lino's line; it saves nothing).
 
-import { post } from "./api.js";
+import { get, post } from "./api.js";
 import { startAppFrame } from "./app_frame.js";
-import { el, fill, formatDay, staticUrl } from "./dom.js";
+import { el, fill, staticUrl } from "./dom.js";
 import { required, whileBusy } from "./forms.js";
-import { planRow } from "./lessons.js";
 import { goTo } from "./navigation.js";
-import type { Plan, PlanSituation, TeachingSession } from "./types.js";
+import type { Plan, PlanSituation, PoolModule, PoolSummary, TeachingSession } from "./types.js";
 
 startAppFrame();
-const card = required<HTMLElement>("[data-plan]");
-const actions = required<HTMLElement>("[data-actions]");
+const section = required<HTMLElement>("[data-modules]");
+const cards = required<HTMLUListElement>("[data-module-cards]");
 const pageProblem = required<HTMLElement>("[data-page-problem]");
+const openSessionId = Number(section.dataset.openSessionId) || null;
+const openModuleId = Number(section.dataset.openModuleId) || null;
 
 const MOOD: Record<PlanSituation, string> = {
   ready: "happy",
@@ -27,17 +30,14 @@ const MOOD: Record<PlanSituation, string> = {
 void showTeach();
 
 async function showTeach(): Promise<void> {
-  const result = await post<Plan>("/api/sessions/plan");
-  if (!result.ok) {
-    showProblem(result.error.message);
-    fill(card);
+  const [pool, plan] = await Promise.all([get<PoolSummary>("/api/pool"), post<Plan>("/api/sessions/plan")]);
+  if (!pool.ok || !plan.ok) {
+    showProblem(!pool.ok ? pool.error.message : !plan.ok ? plan.error.message : "");
+    fill(cards);
     return;
   }
-  const plan = result.data;
-  required<HTMLImageElement>("[data-lino-image]").src = staticUrl(`lino/${MOOD[plan.situation]}.svg`);
-  required<HTMLElement>("[data-lino-line]").textContent = plan.lino_line;
-  showPlan(plan);
-  showActions(plan);
+  showLino(plan.data);
+  showCards(pool.data);
 }
 
 function showProblem(message: string): void {
@@ -45,70 +45,106 @@ function showProblem(message: string): void {
   pageProblem.hidden = false;
 }
 
-function showPlan(plan: Plan): void {
-  const label = el("p", { class: "label card__label", text: "Next session" });
-  const heading = (text: string) =>
-    el("h2", { class: "card__title", text, attrs: { id: "plan-heading" } });
-  const body = (text: string) => el("p", { class: "card__text", text });
+function showLino(plan: Plan): void {
+  required<HTMLImageElement>("[data-lino-image]").src = staticUrl(`lino/${MOOD[plan.situation]}.svg`);
+  required<HTMLElement>("[data-lino-line]").textContent = plan.lino_line;
+}
 
-  if (plan.lessons.length > 0) {
+// ------------------------------------------------------------------ the module cards
+
+function showCards(pool: PoolSummary): void {
+  if (pool.modules.length === 0) {
     fill(
-      card,
-      label,
-      heading(
-        plan.situation === "catching_up"
-          ? `Reviews first: ${plan.overdue_count} are overdue`
-          : `Lino plans ${plan.lessons.length} ${plan.lessons.length === 1 ? "lesson" : "lessons"}`,
-      ),
-      el("ul", { class: "plan-list" }, ...plan.lessons.map(planRow)),
+      cards,
+      el("li", { class: "empty-state" },
+        el("h3", { class: "empty-state__title", text: "Nothing in Studying Now yet" }),
+        el("p", { text: "Add a module from your Library, and Lino will plan your sessions from it." }),
+        el("a", { class: "button", attrs: { href: "/library" }, text: "Open Library" })),
     );
     return;
   }
-  switch (plan.situation) {
-    case "empty_pool":
-      fill(card, label, heading("Your Active Pool is empty"),
-        body("Add a module from your Library so you and Lino can study together."));
-      return;
-    case "nothing_ticked":
-      fill(card, label, heading("Nothing ticked yet"),
-        body("Tick some concepts of a pool module in your Library so Lino has something to learn."));
-      return;
-    default:
-      fill(card, label, heading("You're all caught up"),
-        body(plan.next_review_on
-          ? `Next review: ${formatDay(plan.next_review_on)}. You can still choose concepts to practise.`
-          : "You can still choose concepts to practise."));
-  }
+  fill(cards, ...pool.modules.map((module) => moduleCard(module, module.id === pool.next_up_module_id)));
+  // An unfinished session whose module left Studying Now still gets a way back
+  const notice = document.querySelector<HTMLElement>("[data-open-notice]");
+  if (notice && !pool.modules.some((module) => module.id === openModuleId)) notice.hidden = false;
 }
 
-function showActions(plan: Plan): void {
-  const choose = el("a", {
-    class: "text-link",
-    attrs: { href: "/teach/choose" },
-    text: "Choose what to teach →",
-  });
-  if (plan.situation === "empty_pool" || plan.situation === "nothing_ticked") {
-    fill(actions, el("a", { class: "button button--large", attrs: { href: "/library" }, text: "Open Library" }));
-    return;
+function moduleCard(module: PoolModule, nextUp: boolean): HTMLLIElement {
+  const headingId = `module-${module.id}-title`;
+  return el(
+    "li",
+    { class: `module-card${nextUp ? " module-card--next" : ""}`, attrs: { "aria-labelledby": headingId } },
+    nextUp ? el("p", { class: "label module-card__next", text: "Next up" }) : null,
+    el("h3", { class: "module-card__title", text: module.title, attrs: { id: headingId } }),
+    progress(module),
+    el("p", { class: "module-card__needs", text: needsLine(module) }),
+    el("div", { class: "module-card__actions" }, ...actions(module)),
+  );
+}
+
+/** "4 of 9 introduced", with a bar: how far Lino has got through the module. Retention shows
+ * separately, in the needs line (reviews due, needs fixing). */
+function progress(module: PoolModule): HTMLElement {
+  const { introduced_count: introduced, included_count: included } = module;
+  const percent = included > 0 ? Math.round((introduced / included) * 100) : 0;
+  return el(
+    "div",
+    { class: "module-card__progress" },
+    el(
+      "div",
+      {
+        class: "progress-bar",
+        attrs: {
+          role: "progressbar",
+          "aria-label": `Concepts introduced in ${module.title}`,
+          "aria-valuemin": "0",
+          "aria-valuemax": String(included),
+          "aria-valuenow": String(introduced),
+        },
+      },
+      el("span", { class: "progress-bar__fill", attrs: { style: `width: ${percent}%` } }),
+    ),
+    el("span", { class: "module-card__count", text: `${introduced} of ${included} introduced` }),
+  );
+}
+
+function needsLine(module: PoolModule): string {
+  if (module.included_count === 0) return "No concepts ticked yet.";
+  const { needs_fixing: fixing, due, new: fresh } = module.counts;
+  const parts = [
+    fixing ? `${fixing} ${fixing === 1 ? "needs" : "need"} fixing` : "",
+    due ? `${due} ${due === 1 ? "review" : "reviews"} due` : "",
+    fresh ? `${fresh} new left` : "",
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(" · ") : "All caught up. You can still practise.";
+}
+
+function actions(module: PoolModule): HTMLElement[] {
+  const choose = (text: string, main = false) =>
+    el("a", { class: main ? "button" : "text-link", attrs: { href: `/teach/choose/${module.id}` }, text });
+  if (openSessionId !== null && module.id === openModuleId) {
+    return [
+      el("a", { class: "button", attrs: { href: `/session/${openSessionId}` }, text: "Continue" }),
+      choose("Choose concepts…"),
+    ];
   }
-  if (plan.lessons.length === 0) {
-    // All caught up: practising chosen concepts is the way to teach today
-    fill(actions, el("a", { class: "button button--large", attrs: { href: "/teach/choose" },
-      text: "Choose what to teach" }));
-    return;
+  if (module.included_count === 0) {
+    return [el("a", { class: "button", attrs: { href: `/library/${module.id}` }, text: "Tick concepts" })];
   }
+  const { needs_fixing: fixing, due, new: fresh } = module.counts;
+  if (fixing + due + fresh === 0) return [choose("Practise", true)];
   const start = el("button", {
-    class: "button button--large",
-    text: "Start session",
+    class: "button",
+    text: "Start",
     attrs: { type: "button", "data-busy-text": "Getting your session ready…" },
   });
-  start.addEventListener("click", () => void whileBusy(start, startSession));
-  fill(actions, start, choose);
+  start.addEventListener("click", () => void whileBusy(start, () => startSession(module.id)));
+  return [start, choose("Choose concepts…")];
 }
 
-async function startSession(): Promise<void> {
+async function startSession(moduleId: number): Promise<void> {
   pageProblem.hidden = true;
-  const result = await post<TeachingSession>("/api/sessions");
+  const result = await post<TeachingSession>("/api/sessions", { module_id: moduleId });
   if (!result.ok) {
     showProblem(result.error.message);
     return;

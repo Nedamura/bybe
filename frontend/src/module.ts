@@ -78,16 +78,16 @@ function showPoolState(module: ModuleDetails): void {
   if (module.in_pool) {
     const manage = el("button", {
       class: "link-button",
-      text: "Remove from Active Pool",
+      text: "Remove from Studying Now",
       attrs: { type: "button" },
     });
     manage.addEventListener("click", () => void poolDialog.open());
-    fill(place, el("span", { class: "in-pool", text: "✓ In Active Pool" }), manage);
+    fill(place, el("span", { class: "in-pool", text: "✓ Studying now" }), manage);
     return;
   }
   const add = el("button", {
     class: "button button--small",
-    text: "+ Add to Active Pool",
+    text: "+ Add to Studying Now",
     attrs: { type: "button" },
   });
   add.addEventListener("click", async () => {

@@ -65,15 +65,46 @@ def own_concept(concept_id):
     return concept
 
 
-def todays_plan():
-    return plan_session(current_user.id, current_app.config, manila_day(utc_now()))
+def own_module(data):
+    """The module named by data["module_id"] if it belongs to the signed-in student, or None."""
+    module_id = data.get("module_id")
+    whole_number = isinstance(module_id, int) and not isinstance(module_id, bool)
+    module = db.session.get(StudyModule, module_id) if whole_number else None
+    if module is None or module.user_id != current_user.id:
+        return None
+    return module
+
+
+def plan_for(data):
+    """The plan for a request body (DEC-037), or an error reply:
+    - {"module_id", "concept_ids"}: Choose what to teach (that module's chosen concepts);
+    - {"module_id"}: Lino plans within that Studying Now module (a module card's Start);
+    - nothing: Lino plans for the "Next up" module.
+    """
+    today = manila_day(utc_now())
+    module = None
+    if "module_id" in data or "concept_ids" in data:
+        module = own_module(data)
+        if module is None:
+            return error("MODULE_NOT_FOUND", "Study module not found.", 404)
+    try:
+        if "concept_ids" in data:
+            return plan_chosen(
+                current_user.id, module, data.get("concept_ids"), current_app.config, today
+            )
+        return plan_session(
+            current_user.id, current_app.config, today, module.id if module else None
+        )
+    except PoolError as problem:
+        return error(problem.error_code, problem.message, 400)
 
 
 @bp.post("/plan")
 @login_required
 def preview_plan():
-    """What the session builder would plan right now. Saves nothing."""
-    return todays_plan()
+    """What the session builder would plan right now (optionally for {"module_id"}). Saves
+    nothing."""
+    return plan_for(request.get_json(silent=True) or {})
 
 
 @bp.post("")
@@ -81,27 +112,12 @@ def preview_plan():
 def start_session():
     """Start a session with a fresh plan, built here (a plan sent by the browser isn't trusted).
 
-    No body: Lino picks. {"module_id", "concept_ids"}: Choose what to teach (one pool module).
+    No body: Lino plans for the "Next up" module. {"module_id"}: Lino plans within that module.
+    {"module_id", "concept_ids"}: Choose what to teach (one pool module).
     """
-    data = request.get_json(silent=True) or {}
-    if "module_id" in data or "concept_ids" in data:
-        module_id = data.get("module_id")
-        whole_number = isinstance(module_id, int) and not isinstance(module_id, bool)
-        module = db.session.get(StudyModule, module_id) if whole_number else None
-        if module is None or module.user_id != current_user.id:
-            return error("MODULE_NOT_FOUND", "Study module not found.", 404)
-        try:
-            plan = plan_chosen(
-                current_user.id,
-                module,
-                data.get("concept_ids"),
-                current_app.config,
-                manila_day(utc_now()),
-            )
-        except PoolError as problem:
-            return error(problem.error_code, problem.message, 400)
-    else:
-        plan = todays_plan()
+    plan = plan_for(request.get_json(silent=True) or {})
+    if isinstance(plan, tuple):  # an error reply
+        return plan
 
     teaching_session = TeachingSession(user_id=current_user.id, plan=plan)
     db.session.add(teaching_session)

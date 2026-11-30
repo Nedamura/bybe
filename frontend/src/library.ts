@@ -93,12 +93,12 @@ function moduleRow(module: ModuleSummary, poolFull: boolean): HTMLLIElement {
 /** In the pool, a button to add it, or (when the pool is full) a way to make room. */
 function poolControl(module: ModuleSummary, poolFull: boolean): HTMLElement {
   if (module.in_pool) {
-    return el("span", { class: "in-pool", text: "✓ In Active Pool" });
+    return el("span", { class: "in-pool", text: "✓ Studying now" });
   }
   if (poolFull) {
     const manage = el("button", {
       class: "button button--secondary button--small",
-      text: "Manage Active Pool",
+      text: "Manage Studying Now",
       attrs: { type: "button" },
     });
     manage.addEventListener("click", () => void poolDialog.open());
@@ -106,7 +106,7 @@ function poolControl(module: ModuleSummary, poolFull: boolean): HTMLElement {
   }
   const add = el("button", {
     class: "button button--secondary button--small",
-    text: "+ Add to Active Pool",
+    text: "+ Add to Studying Now",
     attrs: { type: "button" },
   });
   add.addEventListener("click", () => void addToPool(module, add));

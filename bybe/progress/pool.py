@@ -84,7 +84,7 @@ def add_to_pool(user_id, module, config, today):
     if len(pool) >= limit:
         raise PoolError(
             "POOL_FULL",
-            f"Your Active Pool already has {limit} modules. Remove one to make room for this one.",
+            f"Studying Now already has {limit} modules. Remove one to make room for this one.",
         )
 
     db.session.add(PoolModule(user_id=user_id, study_module_id=module.id))
@@ -113,7 +113,7 @@ def set_included(user_id, concept, included):
     if concept.study_module_id in pool_module_ids(user_id):
         raise PoolError(
             "MODULE_IN_POOL",
-            "Remove this module from your Active Pool to change its concepts.",
+            "Remove this module from Studying Now to change its concepts.",
         )
     concept.included = included
 
@@ -162,15 +162,18 @@ def pool_summary(user_id, config, today):
     modules = []
     for entry in pool_of(user_id):
         concepts = entry.study_module.concepts
+        included = sum(1 for concept in concepts if concept.included)
+        counts = status_counts(concepts_by_status(user_id, entry.study_module, today, config))
         modules.append(
             {
                 "id": entry.study_module_id,
                 "title": entry.study_module.title,
                 "concept_count": len(concepts),
-                "included_count": sum(1 for concept in concepts if concept.included),
-                "counts": status_counts(
-                    concepts_by_status(user_id, entry.study_module, today, config)
-                ),
+                "included_count": included,
+                # Ticked concepts Lino has learned at least once (DEC-037's module progress);
+                # retention shows separately, in the due and needs-fixing counts
+                "introduced_count": included - counts[NEW],
+                "counts": counts,
             }
         )
     return {"modules": modules, "max_modules": config["POOL_MAX_MODULES"]}

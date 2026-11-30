@@ -18,6 +18,7 @@ from bybe.progress.pool import (
     pool_summary,
     remove_from_pool,
 )
+from bybe.progress.planner import next_up_module_id
 from bybe.progress.rules import manila_day
 
 bp = Blueprint("pool", __name__, url_prefix="/api/pool")
@@ -28,7 +29,10 @@ def today():
 
 
 def summary():
-    return pool_summary(current_user.id, current_app.config, today())
+    """The pool summary, with the "Next up" module's id for the Teach page (DEC-037)."""
+    reply = pool_summary(current_user.id, current_app.config, today())
+    reply["next_up_module_id"] = next_up_module_id(current_user.id, today())
+    return reply
 
 
 def own_pool_entry(module_id):
@@ -41,7 +45,7 @@ def own_pool_entry(module_id):
 
 
 def not_in_pool():
-    return {"error": "That module is not in your Active Pool."}, 404
+    return {"error": "That module is not in Studying Now."}, 404
 
 
 @bp.get("")

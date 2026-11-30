@@ -10,7 +10,7 @@ import { el, fill, staticUrl } from "./dom.js";
 import { required } from "./forms.js";
 import type { PoolModule, PoolSummary } from "./types.js";
 
-const FULL_INTRO = "All your slots are in use. Remove a module to make room in your Active Pool.";
+const FULL_INTRO = "All your slots are in use. Remove a module to make room in Studying Now.";
 const OPEN_INTRO =
   "The modules you're studying right now. Every session Lino plans comes from these.";
 
@@ -110,7 +110,7 @@ export function setUpPoolDialog(): PoolDialog {
       const { modules, max_modules } = result.data;
       intro.textContent = modules.length >= max_modules ? FULL_INTRO : OPEN_INTRO;
       if (modules.length === 0) {
-        fill(list, el("li", { class: "pool-manage__empty", text: "Your Active Pool is empty." }));
+        fill(list, el("li", { class: "pool-manage__empty", text: "Nothing in Studying Now yet." }));
         return;
       }
       fill(list, ...modules.map((module, index) => row(module, index + 1)));

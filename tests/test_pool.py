@@ -82,7 +82,11 @@ def remember(client, concept_id, due_in_days, wrong_idea=False):
 
 
 def test_a_new_student_has_an_empty_pool(client):
-    assert client.get(POOL_URL).get_json() == {"modules": [], "max_modules": 3}
+    assert client.get(POOL_URL).get_json() == {
+        "modules": [],
+        "max_modules": 3,
+        "next_up_module_id": None,
+    }
 
 
 def test_the_pool_shows_what_each_module_needs(client, clock, concept_ids):
@@ -94,6 +98,7 @@ def test_the_pool_shows_what_each_module_needs(client, clock, concept_ids):
             "title": "Data structures",
             "concept_count": 4,
             "included_count": 4,
+            "introduced_count": 0,
             "counts": {"needs_fixing": 0, "due": 0, "new": 4},
         }
     ]
@@ -290,7 +295,7 @@ def test_ticking_is_refused_while_the_module_is_in_the_pool(client, clock, conce
     assert response.status_code == 409
     assert response.get_json() == {
         "error_code": "MODULE_IN_POOL",
-        "error": "Remove this module from your Active Pool to change its concepts.",
+        "error": "Remove this module from Studying Now to change its concepts.",
     }
     assert db.session.get(Concept, concept_ids[1]).included is True
 
