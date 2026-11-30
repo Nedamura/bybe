@@ -115,7 +115,20 @@ def module_details(module_id):
 @bp.get("/teach")
 @login_required
 def teach():
-    return render_template("teach.html", active_page="teach")
+    return render_template("teach.html", active_page="teach", open_session=session_to_continue())
+
+
+def session_to_continue():
+    """The student's latest unfinished session that has messages in it, or None, so Teach can
+    offer to continue it. A session started but never taught is not offered: starting a new one
+    is the same."""
+    recent = db.session.scalars(
+        db.select(TeachingSession)
+        .where(TeachingSession.user_id == current_user.id, TeachingSession.finished_at.is_(None))
+        .order_by(TeachingSession.id.desc())
+        .limit(5)
+    )
+    return next((found for found in recent if found.attempts), None)
 
 
 @bp.get("/teach/choose")

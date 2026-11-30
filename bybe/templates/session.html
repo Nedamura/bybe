@@ -5,50 +5,133 @@
 {% set place = "Session" %}
 {% set plan = teaching_session.plan or {} %}
 {% set lessons = plan.get("lessons", []) %}
+{% set started = teaching_session.attempts | length > 0 %}
 {% set step = (lessons | length) ~ (" lesson" if lessons | length == 1 else " lessons") %}
 
-{# A teaching session (screen brief 5, Session plan): the lessons saved with the session when it
-   started, so a refresh never changes them. Flask renders the plan, so it shows at once. The
-   teaching chat itself comes in step 7.7. #}
+{# A teaching session (screen briefs 5 and 6). Stages that frontend/src/session.ts shows one at a
+   time:
+     plan       the lessons saved with the session (Flask renders them, so a refresh never
+                changes them and they show at once)
+     teach      the frame (progress, the concept's title, Lino, Next and Finish) around the
+                lesson type's own area; for Teach Lino, a chat (DEC-031, DEC-033)
+     finishing  Lino does his seatwork (POST /api/sessions/<id>/finish)
+   The results come in step 7.8. #}
 
 {% block title %}Session · Bybe{% endblock %}
 
 {% block main %}
-  <section class="session-plan" data-session data-session-id="{{ teaching_session.id }}">
-    <div class="lino-says lino-says--center">
-      <img class="lino-says__lino" src="{{ url_for('static', filename='lino/happy.svg') }}" width="119" height="161" alt="">
-      <p class="speech">{{ plan.get("lino_line", "") }}</p>
-    </div>
+  <div data-session
+       data-session-id="{{ teaching_session.id }}"
+       data-min-words="{{ config.LESSON_MIN_WORDS }}"
+       data-reply-min-words="{{ config.LESSON_REPLY_MIN_WORDS }}"
+       data-max-words="{{ config.LESSON_MAX_WORDS }}"
+       data-max-messages="{{ config.LESSON_MAX_MESSAGES }}">
 
-    <h1 class="page-title session-plan__title">Today's lessons</h1>
-
-    {% if teaching_session.is_finished %}
-      <p class="notice">This session is finished. Its results come with step 7.8.</p>
-    {% endif %}
-
-    <ol class="lesson-plan">
-      {% for lesson in lessons %}
-        <li class="lesson-plan__item">
-          <span class="lesson-plan__number" aria-hidden="true">{{ "%02d" | format(loop.index) }}</span>
-          <div class="lesson-plan__text">
-            <span class="lesson-plan__title">{{ lesson.concept_title }}</span>
-            <span class="lesson-plan__module">{{ lesson.module_title }}</span>
-            <span class="lesson-plan__line">“{{ lesson.lino_line }}”</span>
-          </div>
-          {{ lesson_tag(lesson) }}
-        </li>
-      {% else %}
-        <li class="notice">There are no lessons in this session.</li>
-      {% endfor %}
-    </ol>
-
-    {% if lessons and not teaching_session.is_finished %}
-      <div class="actions-end">
-        <button class="button button--large" type="button" disabled aria-describedby="begin-note">
-          Begin the first lesson
-        </button>
+    {# ---------------------------------------------------------------- plan #}
+    <section class="session-plan" data-stage="plan">
+      <div class="lino-says lino-says--center">
+        <img class="lino-says__lino" src="{{ url_for('static', filename='lino/happy.svg') }}" width="119" height="161" alt="">
+        <p class="speech">{{ plan.get("lino_line", "") }}</p>
       </div>
-      <p class="session-plan__note" id="begin-note">The teaching screen comes in step 7.7 of Phase 7.</p>
-    {% endif %}
-  </section>
+
+      <h1 class="page-title session-plan__title">Today's lessons</h1>
+
+      {% if teaching_session.is_finished %}
+        <p class="notice">This session is finished. Its results come with step 7.8.</p>
+      {% endif %}
+
+      <ol class="lesson-plan">
+        {% for lesson in lessons %}
+          <li class="lesson-plan__item">
+            <span class="lesson-plan__number" aria-hidden="true">{{ "%02d" | format(loop.index) }}</span>
+            <div class="lesson-plan__text">
+              <span class="lesson-plan__title">{{ lesson.concept_title }}</span>
+              <span class="lesson-plan__module">{{ lesson.module_title }}</span>
+              <span class="lesson-plan__line">“{{ lesson.lino_line }}”</span>
+            </div>
+            {{ lesson_tag(lesson) }}
+          </li>
+        {% else %}
+          <li class="notice">There are no lessons in this session.</li>
+        {% endfor %}
+      </ol>
+
+      {% if lessons and not teaching_session.is_finished %}
+        <div class="actions-end">
+          <button class="button button--large" type="button" data-begin>
+            {{ "Continue teaching" if started else "Begin the first lesson" }}
+          </button>
+        </div>
+      {% endif %}
+    </section>
+
+    {# ---------------------------------------------------------------- teach #}
+    <section class="lesson" data-stage="teach" hidden aria-labelledby="concept-title">
+      <div class="lesson__progress">
+        <p class="label" data-lesson-count></p>
+        <div class="lesson__bar" aria-hidden="true"><span class="lesson__bar-fill" data-lesson-bar></span></div>
+      </div>
+
+      <header class="lesson__head">
+        <p class="label lesson__meta" data-lesson-meta></p>
+        {# The current concept's title, always at the top (the project owner's requirement) #}
+        <h1 class="lesson__title" id="concept-title" data-concept-title tabindex="-1"></h1>
+        <img class="lesson__lino" data-lesson-lino src="{{ url_for('static', filename='lino/curious.svg') }}"
+             width="119" height="161" alt="Lino">
+      </header>
+
+      {# The lesson type's own area. Teach Lino is a chat; Phase 6 adds other types here. #}
+      <div class="lesson__area" data-lesson-area>
+        <ol class="chat" data-chat aria-live="polite" aria-label="Your conversation with Lino"></ol>
+
+        <div class="nap" data-nap hidden role="alert">
+          <img src="{{ url_for('static', filename='lino/sleepy.svg') }}" width="119" height="161" alt="">
+          <div>
+            <p class="nap__title">Lino is taking a nap</p>
+            <p class="nap__text">He can't listen right now. Your message is still here, so try again in a few minutes.</p>
+          </div>
+        </div>
+
+        <form class="composer" data-composer novalidate>
+          <label class="label composer__label" for="message" data-composer-label>Explain it to Lino</label>
+          <textarea class="field__input composer__box" id="message" rows="5" data-message
+                    placeholder="Explain it in your own words…"></textarea>
+          <p class="composer__problem" data-message-problem role="alert" hidden></p>
+          <div class="composer__foot">
+            <span class="composer__count" data-word-count aria-live="polite"></span>
+            <button class="button" type="submit" data-send>Send to Lino</button>
+          </div>
+        </form>
+        <p class="notice" data-conversation-done hidden>
+          That's all the messages for this concept in this session. Move on to the next one, or finish the session.
+        </p>
+      </div>
+
+      <div class="lesson__actions">
+        <button class="button button--secondary" type="button" data-finish>Finish session</button>
+        <button class="button" type="button" data-next>Next concept →</button>
+      </div>
+      <div class="finish-ask" data-finish-ask hidden>
+        <p data-finish-text></p>
+        <div class="finish-ask__buttons">
+          <button class="button button--secondary" type="button" data-finish-cancel>Keep teaching</button>
+          <button class="button" type="button" data-finish-confirm>Finish and see Lino's seatwork</button>
+        </div>
+      </div>
+      <p class="page-problem" data-lesson-problem role="alert" hidden></p>
+    </section>
+
+    {# ---------------------------------------------------------------- finishing #}
+    <section class="checking" data-stage="finishing" hidden aria-live="polite">
+      <img src="{{ url_for('static', filename='lino/thinking.svg') }}" width="119" height="161" alt="">
+      <h2 class="checking__title">Lino is doing his seatwork…</h2>
+      <p class="checking__text">He's answering questions using only what you taught him. This can take up to a minute.</p>
+    </section>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  {% if lessons and not teaching_session.is_finished %}
+    <script type="module" src="{{ url_for('static', filename='js/session.js') }}"></script>
+  {% endif %}
 {% endblock %}

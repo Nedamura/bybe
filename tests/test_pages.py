@@ -10,7 +10,7 @@ from conftest import put_in_pool, sign_up_and_in
 
 from bybe.extensions import db
 from bybe.importing.subject_areas import SUBJECT_AREAS
-from bybe.models import Concept, StudyModule, TeachingSession
+from bybe.models import Concept, StudyModule, TeachingAttempt, TeachingSession, utc_now
 from bybe.routes.pages import counts_text, safe_next
 
 DEV_NOTICE = "The page scripts haven't been built yet"
@@ -444,3 +444,82 @@ def test_another_students_session_page_is_not_found(app, client):
 
     assert client.get(f"/session/{theirs['id']}").status_code == 404
     assert client.get("/session/9999").status_code == 404
+
+
+# ---------------------------------------------------------------- the teaching chat (step 7.7)
+
+
+def taught(session_id, concept):
+    """Save a message about a concept in a session, as if the student had taught it."""
+    db.session.add(
+        TeachingAttempt(
+            teaching_session_id=session_id,
+            concept=concept,
+            lesson_type="feynman",
+            explanation="Rows get a unique name tag.",
+            lino_reaction="A name tag! Can two rows share one?",
+            needs={},
+        )
+    )
+    db.session.commit()
+
+
+def test_session_page_has_the_teaching_frame_and_its_limits(client):
+    pool_module(client.user, "Databases 101", ["Primary keys"])
+    started = start_session(client)
+
+    page = client.get(f"/session/{started['id']}").get_data(as_text=True)
+
+    for stage in ("plan", "teach", "finishing"):
+        assert f'data-stage="{stage}"' in page
+    for setting in ('data-min-words="25"', 'data-reply-min-words="3"',
+                    'data-max-words="600"', 'data-max-messages="4"'):
+        assert setting in page
+    assert "data-lesson-area" in page and "data-chat" in page and "data-nap" in page
+    assert "Lino is taking a nap" in page
+    assert "Begin the first lesson" in page
+    assert '<script type="module" src="/static/js/session.js">' in page
+
+
+def test_a_started_session_offers_to_continue(client):
+    module = pool_module(client.user, "Databases 101", ["Primary keys"])
+    started = start_session(client)
+    taught(started["id"], module.concepts[0])
+
+    page = client.get(f"/session/{started['id']}").get_data(as_text=True)
+
+    assert "Continue teaching" in page
+    assert "Begin the first lesson" not in page
+
+
+def test_a_finished_session_has_no_teaching(client):
+    module = pool_module(client.user, "Databases 101", ["Primary keys"])
+    started = start_session(client)
+    taught(started["id"], module.concepts[0])
+    db.session.get(TeachingSession, started["id"]).finished_at = utc_now()
+    db.session.commit()
+
+    page = client.get(f"/session/{started['id']}").get_data(as_text=True)
+
+    assert "This session is finished" in page
+    assert "data-begin" not in page
+    assert "session.js" not in page
+
+
+def test_teach_offers_the_latest_unfinished_session_with_messages(client):
+    module = pool_module(client.user, "Databases 101", ["Primary keys"])
+    older = start_session(client)
+    taught(older["id"], module.concepts[0])
+    start_session(client)  # newer, but never taught: not offered
+
+    page = client.get("/teach").get_data(as_text=True)
+
+    assert "Continue your session" in page
+    assert f'href="/session/{older["id"]}"' in page
+
+
+def test_teach_offers_nothing_when_no_session_was_taught(client):
+    pool_module(client.user, "Databases 101", ["Primary keys"])
+    start_session(client)
+
+    assert "Continue your session" not in client.get("/teach").get_data(as_text=True)

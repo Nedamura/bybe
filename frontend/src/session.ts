@@ -1,0 +1,320 @@
+// A teaching session (step 7.7, screen briefs 5 and 6): the plan, then the teaching frame with
+// the Teach Lino chat, then finishing (Lino's seatwork).
+//
+// Each message the student sends is POST /api/sessions/<id>/lessons. The first message about a
+// concept is the explanation; later ones are replies in the same conversation, which Lino hears
+// together with the earlier turns (DEC-033 item 4). The session's messages come from
+// GET /api/sessions/<id>, so an unfinished session continues where the student left off.
+
+import { get, post, type ApiError } from "./api.js";
+import { el, fill, staticUrl } from "./dom.js";
+import { required } from "./forms.js";
+import type { LessonMessage, PlannedLesson, TeachingSession } from "./types.js";
+
+const root = required<HTMLElement>("[data-session]");
+const sessionId = Number(root.dataset.sessionId);
+const MIN_WORDS = Number(root.dataset.minWords);
+const REPLY_MIN_WORDS = Number(root.dataset.replyMinWords);
+const MAX_WORDS = Number(root.dataset.maxWords);
+const MAX_MESSAGES = Number(root.dataset.maxMessages);
+
+// The frame
+const conceptTitle = required<HTMLElement>("[data-concept-title]", root);
+const lessonMeta = required<HTMLElement>("[data-lesson-meta]", root);
+const lessonCount = required<HTMLElement>("[data-lesson-count]", root);
+const lessonBar = required<HTMLElement>("[data-lesson-bar]", root);
+const lino = required<HTMLImageElement>("[data-lesson-lino]", root);
+const nextButton = required<HTMLButtonElement>("[data-next]", root);
+const finishButton = required<HTMLButtonElement>("[data-finish]", root);
+const lessonProblem = required<HTMLElement>("[data-lesson-problem]", root);
+// The Teach Lino area
+const chat = required<HTMLOListElement>("[data-chat]", root);
+const nap = required<HTMLElement>("[data-nap]", root);
+const composer = required<HTMLFormElement>("[data-composer]", root);
+const composerLabel = required<HTMLElement>("[data-composer-label]", root);
+const messageBox = required<HTMLTextAreaElement>("[data-message]", root);
+const messageProblem = required<HTMLElement>("[data-message-problem]", root);
+const wordCount = required<HTMLElement>("[data-word-count]", root);
+const sendButton = required<HTMLButtonElement>("[data-send]", root);
+const conversationDone = required<HTMLElement>("[data-conversation-done]", root);
+// Finishing
+const finishAsk = required<HTMLElement>("[data-finish-ask]", root);
+
+let plan: PlannedLesson[] = [];
+let index = 0;
+const conversations = new Map<number, LessonMessage[]>(); // concept id -> messages, oldest first
+const drafts = new Map<number, string>(); // concept id -> what the student was typing
+let sending = false;
+
+void load();
+
+async function load(): Promise<void> {
+  const begin = required<HTMLButtonElement>("[data-begin]", root);
+  begin.disabled = true;
+  const result = await get<TeachingSession>(`/api/sessions/${sessionId}`);
+  if (!result.ok) {
+    begin.disabled = false;
+    begin.textContent = "Try again";
+    begin.addEventListener("click", () => window.location.reload(), { once: true });
+    return;
+  }
+  plan = result.data.plan.lessons;
+  for (const message of result.data.lessons) {
+    const messages = conversations.get(message.concept_id) ?? [];
+    messages.push(message);
+    conversations.set(message.concept_id, messages);
+  }
+  begin.disabled = false;
+  begin.addEventListener("click", () => {
+    // Continue at the last concept taught, or start at the first
+    const taught = plan.map((lesson, position) => (messagesAbout(lesson).length > 0 ? position : -1));
+    showStage("teach");
+    showLesson(Math.max(0, ...taught));
+  });
+}
+
+function showStage(stage: "plan" | "teach" | "finishing"): void {
+  for (const section of root.querySelectorAll<HTMLElement>("[data-stage]")) {
+    section.hidden = section.dataset.stage !== stage;
+  }
+  window.scrollTo({ top: 0 });
+}
+
+function messagesAbout(lesson: PlannedLesson): LessonMessage[] {
+  return conversations.get(lesson.concept_id) ?? [];
+}
+
+function current(): PlannedLesson {
+  const lesson = plan[index];
+  if (lesson === undefined) throw new Error("No lesson at this place in the plan");
+  return lesson;
+}
+
+// ------------------------------------------------------------------ the frame
+
+function lessonKind(lesson: PlannedLesson): string {
+  if (lesson.needs_fixing) return "Needs fixing";
+  if (lesson.reason === "review") return "Review";
+  if (lesson.reason === "practice") return "Practice";
+  return "New concept";
+}
+
+function showLesson(position: number): void {
+  saveDraft();
+  index = position;
+  const lesson = current();
+  lessonCount.textContent = `Lesson ${index + 1} of ${plan.length}`;
+  lessonBar.style.width = `${Math.round(((index + 1) / plan.length) * 100)}%`;
+  lessonMeta.textContent = `${lesson.module_title} · ${lessonKind(lesson)}`;
+  conceptTitle.textContent = lesson.concept_title;
+  nextButton.hidden = index >= plan.length - 1;
+  finishAsk.hidden = true;
+  lessonProblem.hidden = true;
+  nap.hidden = true;
+  messageProblem.hidden = true;
+  messageBox.value = drafts.get(lesson.concept_id) ?? "";
+  showChat(lesson);
+  updateComposer();
+  conceptTitle.focus({ preventScroll: true });
+}
+
+function setLino(mood: "curious" | "happy" | "thinking" | "sleepy" | "confused"): void {
+  lino.src = staticUrl(`lino/${mood}.svg`);
+}
+
+// ------------------------------------------------------------------ the chat
+
+function linoBubble(text: string): HTMLLIElement {
+  return el("li", { class: "chat__entry chat__entry--lino" },
+    el("span", { class: "chat__who", text: "Lino" }),
+    el("p", { class: "chat__text", text }));
+}
+
+function studentBubble(text: string): HTMLLIElement {
+  return el("li", { class: "chat__entry chat__entry--you" },
+    el("span", { class: "chat__who", text: "You" }),
+    el("p", { class: "chat__text", text }));
+}
+
+function thinkingBubble(): HTMLLIElement {
+  return el("li", { class: "chat__entry chat__entry--lino chat__entry--thinking", attrs: { "aria-label": "Lino is thinking" } },
+    el("span", { class: "chat__who", text: "Lino" }),
+    el("p", { class: "chat__text" }, el("span", { class: "dots", attrs: { "aria-hidden": "true" } }, "•", "•", "•")));
+}
+
+function showChat(lesson: PlannedLesson): void {
+  const messages = messagesAbout(lesson);
+  // Lino opens with his line for this lesson, such as "Ooh, Primary keys! Can you teach me that one?"
+  const entries = [linoBubble(lesson.lino_line)];
+  for (const message of messages) {
+    entries.push(studentBubble(message.explanation), linoBubble(message.lino_reaction));
+  }
+  fill(chat, ...entries);
+  setLino(messages.length > 0 ? "happy" : "curious");
+}
+
+// ------------------------------------------------------------------ the message box
+
+function countWords(text: string): number {
+  const trimmed = text.trim();
+  return trimmed === "" ? 0 : trimmed.split(/\s+/).length;
+}
+
+function minimumNow(): number {
+  return messagesAbout(current()).length > 0 ? REPLY_MIN_WORDS : MIN_WORDS;
+}
+
+function updateComposer(): void {
+  const sent = messagesAbout(current()).length;
+  const left = MAX_MESSAGES - sent;
+  composer.hidden = left <= 0;
+  conversationDone.hidden = left > 0;
+  composerLabel.textContent = sent === 0 ? "Explain it to Lino" : "Answer Lino";
+  messageBox.placeholder = sent === 0 ? "Explain it in your own words…" : "Write your answer…";
+  sendButton.textContent = sent === 0 ? "Send to Lino" : "Send reply";
+  updateWordCount();
+}
+
+function updateWordCount(): void {
+  const words = countWords(messageBox.value);
+  const minimum = minimumNow();
+  const sent = messagesAbout(current()).length;
+  const left = MAX_MESSAGES - sent;
+  const limits =
+    words < minimum ? ` · at least ${minimum}` : words > MAX_WORDS ? ` · at most ${MAX_WORDS}` : "";
+  const replies = sent > 0 ? ` · ${left} ${left === 1 ? "reply" : "replies"} left` : "";
+  wordCount.textContent = `${words} ${words === 1 ? "word" : "words"}${limits}${replies}`;
+  sendButton.disabled = sending || words < minimum || words > MAX_WORDS;
+}
+
+function saveDraft(): void {
+  const lesson = plan[index];
+  if (lesson) drafts.set(lesson.concept_id, messageBox.value);
+}
+
+messageBox.addEventListener("input", () => {
+  messageProblem.hidden = true;
+  updateWordCount();
+});
+
+// Ctrl+Enter (or Cmd+Enter) sends, as in many chat apps
+messageBox.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+    event.preventDefault();
+    composer.requestSubmit();
+  }
+});
+
+composer.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!sendButton.disabled) void send();
+});
+
+async function send(): Promise<void> {
+  const lesson = current();
+  const text = messageBox.value;
+  sending = true;
+  messageBox.disabled = true;
+  updateWordCount();
+  messageProblem.hidden = true;
+  nap.hidden = true;
+
+  // Show the message at once, with Lino thinking under it
+  const mine = studentBubble(text.trim());
+  const thinking = thinkingBubble();
+  chat.append(mine, thinking);
+  setLino("thinking");
+  thinking.scrollIntoView({ block: "nearest", behavior: "smooth" });
+
+  const result = await post<LessonMessage>(`/api/sessions/${sessionId}/lessons`, {
+    concept_id: lesson.concept_id,
+    explanation: text,
+  });
+
+  sending = false;
+  messageBox.disabled = false;
+  if (!result.ok) {
+    mine.remove();
+    thinking.remove();
+    showSendProblem(result.error);
+    updateWordCount();
+    return;
+  }
+
+  const message = result.data;
+  conversations.set(lesson.concept_id, [...messagesAbout(lesson), message]);
+  // The server saved the tidied text; show that, then Lino's reply
+  mine.replaceWith(studentBubble(message.explanation));
+  thinking.replaceWith(linoBubble(message.lino_reaction));
+  setLino("happy");
+  messageBox.value = "";
+  drafts.delete(lesson.concept_id);
+  updateComposer();
+  if (!composer.hidden) messageBox.focus();
+}
+
+function showSendProblem(error: ApiError): void {
+  if (error.code === "LINO_UNAVAILABLE") {
+    nap.hidden = false; // the message stays in the box, so the student can send it again
+    setLino("sleepy");
+    return;
+  }
+  setLino(messagesAbout(current()).length > 0 ? "happy" : "curious");
+  if (error.code === "CONVERSATION_FULL") {
+    updateComposer();
+    return;
+  }
+  if (error.code === "OFF_TOPIC" || error.code === "NOT_ENGLISH") setLino("confused");
+  messageProblem.textContent = error.message; // every refusal is a friendly sentence
+  messageProblem.hidden = false;
+  messageBox.focus();
+}
+
+// ------------------------------------------------------------------ next and finish
+
+nextButton.addEventListener("click", () => {
+  if (index < plan.length - 1) showLesson(index + 1);
+});
+
+finishButton.addEventListener("click", () => {
+  const taught = plan.filter((lesson) => messagesAbout(lesson).length > 0).length;
+  const finishText = required<HTMLElement>("[data-finish-text]", root);
+  const confirm = required<HTMLButtonElement>("[data-finish-confirm]", root);
+  if (taught === 0) {
+    finishText.textContent = "Teach Lino at least one concept before finishing.";
+    confirm.hidden = true;
+  } else {
+    const untaught = plan.length - taught;
+    finishText.textContent =
+      `Finish now? Lino will do his seatwork on the ${taught} ${taught === 1 ? "concept" : "concepts"} you taught.` +
+      (untaught > 0 ? ` The other ${untaught} can wait for another session.` : "");
+    confirm.hidden = false;
+  }
+  finishAsk.hidden = false;
+  finishAsk.scrollIntoView({ block: "nearest", behavior: "smooth" });
+});
+
+required<HTMLButtonElement>("[data-finish-cancel]", root).addEventListener("click", () => {
+  finishAsk.hidden = true;
+});
+
+required<HTMLButtonElement>("[data-finish-confirm]", root).addEventListener("click", () => void finish());
+
+async function finish(): Promise<void> {
+  saveDraft();
+  showStage("finishing");
+  const result = await post<TeachingSession>(`/api/sessions/${sessionId}/finish`);
+  if (result.ok) {
+    window.location.reload(); // the finished session's page (its results come in step 7.8)
+    return;
+  }
+  // Nothing is lost: the session stays open and can be finished later
+  showStage("teach");
+  finishAsk.hidden = true;
+  lessonProblem.textContent =
+    result.error.code === "LINO_UNAVAILABLE"
+      ? "Lino is taking a nap, so he can't do his seatwork right now. Your lessons are saved: try finishing again in a few minutes."
+      : result.error.message;
+  lessonProblem.hidden = false;
+  if (result.error.code === "LINO_UNAVAILABLE") setLino("sleepy");
+}

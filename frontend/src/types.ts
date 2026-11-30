@@ -175,13 +175,31 @@ export interface PlannedLesson {
   lino_line: string;
 }
 
-/** A teaching session as POST /api/sessions and GET /api/sessions/<id> return it. Only the
- * fields the pages use so far; the lessons and results are typed in steps 7.7 and 7.8. */
+/** One message the student sent while teaching, with Lino's reply (`TeachingAttempt.to_dict`).
+ * Several messages about one concept form one Teach Lino conversation (DEC-033 item 4). */
+export interface LessonMessage {
+  id: number;
+  concept_id: number;
+  concept_title: string;
+  lesson_type: string;
+  explanation: string;
+  lino_reaction: string;
+  needs: unknown;
+  simplicity: number | null;
+  created_at: string;
+  /** Only in the reply to POST /api/sessions/<id>/lessons: replies still allowed. */
+  messages_left?: number;
+}
+
+/** A teaching session as POST /api/sessions and GET /api/sessions/<id> return it. The results
+ * are typed in step 7.8. */
 export interface TeachingSession {
   id: number;
   created_at: string;
   finished_at: string | null;
   plan: Plan;
+  lessons: LessonMessage[];
+  results: unknown;
 }
 
 /** The session builder's situations (`bybe/progress/planner.py`). */

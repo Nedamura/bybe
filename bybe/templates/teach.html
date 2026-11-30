@@ -21,6 +21,13 @@
 
   <p class="page-problem" data-page-problem role="alert" hidden></p>
 
+  {% if open_session %}
+    <p class="notice notice--action">
+      <span>You have a session you haven't finished. Lino is waiting to hear more.</span>
+      <a class="button button--small" href="{{ url_for('pages.teaching_session', session_id=open_session.id) }}">Continue your session</a>
+    </p>
+  {% endif %}
+
   <section class="card plan-card" data-plan aria-labelledby="plan-heading">
     <p class="label card__label">Next session</p>
     <h2 class="card__title" id="plan-heading">Loading…</h2>

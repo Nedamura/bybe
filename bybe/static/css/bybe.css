@@ -1986,7 +1986,236 @@ a.choice:hover {
   font-size: 0.8125rem;
 }
 
+.notice--action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Teaching (Figma "SESSION — Lesson 1 — Teach Lino"): the frame around the lesson type's area */
+
+.lesson__progress {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.lesson__progress .label {
+  flex: none;
+  margin: 0;
+}
+
+.lesson__bar {
+  flex: 1;
+  height: 10px;
+  overflow: hidden;
+  border-radius: var(--radius-round);
+  background: var(--bybe-line);
+}
+
+.lesson__bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-round);
+  background: var(--bybe-action);
+  transition: width 0.3s ease;
+}
+
+.lesson__head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 28px;
+  text-align: center;
+}
+
+.lesson__meta {
+  margin: 0;
+  color: rgba(37, 37, 37, 0.7);
+}
+
+.lesson__title {
+  margin: 6px 0 12px;
+  font: 400 3rem/1.1 var(--font-display);
+  letter-spacing: -0.02em;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+
+.lesson__lino {
+  width: 96px;
+  height: auto;
+}
+
+.lesson__area {
+  margin-top: 20px;
+}
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.chat__entry {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  gap: 16px;
+  padding: 14px 18px;
+  border-radius: var(--radius-m);
+}
+
+.chat__entry--lino {
+  background: var(--bybe-cream);
+}
+
+.chat__who {
+  padding-top: 3px;
+  color: rgba(37, 37, 37, 0.7);
+  font: 700 0.6875rem/1.4 var(--font-label);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.chat__entry--lino .chat__who {
+  color: #88520c;
+}
+
+.chat__text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chat__entry--lino .chat__text {
+  font: 400 1.1875rem/1.45 var(--font-display);
+}
+
+.dots {
+  display: inline-flex;
+  gap: 4px;
+  animation: lino-dots 1.2s ease-in-out infinite;
+}
+
+@keyframes lino-dots {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.composer__label {
+  margin: 0;
+}
+
+.composer__box {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.composer__problem {
+  margin: 0;
+  color: var(--bybe-error);
+  font-size: 0.875rem;
+}
+
+.composer__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.composer__count {
+  color: rgba(37, 37, 37, 0.65);
+  font-size: 0.8125rem;
+}
+
+.nap {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding: 14px 18px;
+  border: 2px solid var(--bybe-ink);
+  border-radius: var(--radius-m);
+  background: var(--bybe-surface);
+}
+
+.nap img {
+  width: 64px;
+  height: auto;
+}
+
+.nap__title {
+  margin: 0 0 2px;
+  font: 400 1.375rem/1.2 var(--font-display);
+}
+
+.nap__text {
+  margin: 0;
+  color: rgba(37, 37, 37, 0.8);
+}
+
+.lesson__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(37, 37, 37, 0.15);
+}
+
+.finish-ask {
+  margin-top: 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--bybe-ink);
+  border-radius: var(--radius-m);
+  background: var(--bybe-cream);
+}
+
+.finish-ask p {
+  margin: 0 0 12px;
+}
+
+.finish-ask__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dots,
+  .lesson__bar-fill {
+    animation: none;
+    transition: none;
+  }
+}
+
 @media (max-width: 600px) {
+  .chat__entry {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .lesson__title {
+    font-size: 2.25rem;
+  }
+
   .lino-says {
     flex-direction: column;
     text-align: center;
