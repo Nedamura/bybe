@@ -47,6 +47,95 @@ export interface Account {
   progress: Progress;
 }
 
+/** One concept of a saved module (`Concept.to_dict` in `bybe/models.py`). */
+export interface Concept {
+  id: number;
+  position: number;
+  title: string;
+  /** Exact text from the module's notes (DEC-021). */
+  content: string;
+  key_terms: string[];
+  /** Ticked: studied in the Active Pool. */
+  included: boolean;
+}
+
+/** A module as GET /api/modules lists it (`list_modules` in `bybe/routes/modules.py`). */
+export interface ModuleSummary {
+  id: number;
+  title: string;
+  description: string | null;
+  content: string;
+  subject_area: string;
+  created_at: string;
+  updated_at: string;
+  concept_count: number;
+  included_count: number;
+  in_pool: boolean;
+}
+
+/** GET /api/modules. */
+export interface ModuleList {
+  modules: ModuleSummary[];
+}
+
+/** GET /api/modules/<id>, and the reply to saving a module (POST /api/modules). */
+export interface ModuleDetails {
+  id: number;
+  title: string;
+  description: string | null;
+  content: string;
+  subject_area: string;
+  created_at: string;
+  updated_at: string;
+  concepts: Concept[];
+  in_pool: boolean;
+}
+
+/** A concept's place in Lino's review schedule (`bybe/progress/pool.py`). */
+export type ConceptStatus = "needs_fixing" | "due" | "new" | "practice";
+
+/** One ticked concept of a pool module (`concepts_by_status` in `bybe/progress/pool.py`). */
+export interface PoolConcept {
+  concept_id: number;
+  title: string;
+  status: ConceptStatus;
+  next_review_on: string | null;
+  days_overdue: number;
+  mastery_points: number;
+}
+
+/** GET /api/pool/<module_id>/concepts. */
+export interface PoolConcepts {
+  module_id: number;
+  title: string;
+  concepts: PoolConcept[];
+}
+
+/** One concept found in imported notes (`analyze` in `bybe/importing/module_importer.py`). */
+export interface PreviewConcept {
+  position: number;
+  title: string;
+  content: string;
+  key_terms: string[];
+  pages: number[];
+}
+
+/** POST /api/modules/analyze: the import preview. Nothing is saved yet. */
+export interface ImportPreview {
+  source: "pdf" | "text";
+  filename: string | null;
+  word_count: number;
+  /** The whole text of the notes; sent back as `content` when saving. */
+  text: string;
+  suggested_title: string;
+  domain: { checked_by: string; reason: string };
+  subject_area: string;
+  /** True when Gemini was unavailable and Bybe split the notes on its own (DEC-021). */
+  offline_mode: boolean;
+  concepts: PreviewConcept[];
+  skipped: { content: string; pages: number[] }[];
+}
+
 /** How many of a module's ticked concepts need fixing, are due, and are new (`status_counts`). */
 export interface StatusCounts {
   needs_fixing: number;

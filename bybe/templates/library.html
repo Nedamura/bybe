@@ -1,0 +1,35 @@
+{% extends "app_base.html" %}
+
+{# Library (Figma "LIBRARY page", screen brief 3): every module the student imported, with its
+   subject area, concept counts, and whether it is in the Active Pool. frontend/src/library.ts
+   fills in the list from GET /api/modules. #}
+
+{% block title %}Library · Bybe{% endblock %}
+
+{% block main %}
+  <header class="stage-header"><p class="label">Library</p></header>
+
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Your <em>Library</em></h1>
+      <p class="page-intro">Your imported notes. Open a module to choose which concepts to study.</p>
+    </div>
+    <a class="button" href="{{ url_for('pages.import_module') }}">
+      Import module
+      <img src="{{ url_for('static', filename='icons/arrow-right.svg') }}" width="18" height="18" alt="">
+    </a>
+  </div>
+
+  <p class="page-problem" data-page-problem role="alert" hidden></p>
+  <p class="section-label label" data-module-count></p>
+  <ul class="module-list" data-module-list aria-live="polite">
+    <li class="module-list__loading">Loading your modules…</li>
+  </ul>
+
+  {% include "_pool_dialog.html" %}
+  <script type="application/json" id="subject-areas">{{ subject_areas | tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+  <script type="module" src="{{ url_for('static', filename='js/library.js') }}"></script>
+{% endblock %}

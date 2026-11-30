@@ -3,20 +3,24 @@
 Each page is a Flask template with one TypeScript file (compiled into bybe/static/js/) that calls
 the JSON API. Pages that need an account send signed-out visitors to sign in.
 
-GET /         Home
-GET /teach    Teach (step 7.5)
-GET /library  Library (step 7.4)
-GET /profile  Profile (step 7.9)
+GET /                     Home
+GET /teach                Teach (step 7.5)
+GET /library              Library: the student's modules
+GET /library/import       Import a module
+GET /library/<module_id>  Module details
+GET /profile              Profile (step 7.9)
 GET /login    Log in
 GET /signup   Create an account
 """
 
 from pathlib import Path
 
-from flask import Blueprint, current_app, redirect, render_template, request
+from flask import Blueprint, abort, current_app, redirect, render_template, request
 from flask_login import current_user, login_required
 
-from bybe.models import utc_now
+from bybe.extensions import db
+from bybe.importing.subject_areas import SUBJECT_AREAS
+from bybe.models import StudyModule, utc_now
 from bybe.progress.pool import pool_summary
 from bybe.progress.rules import manila_day
 
@@ -78,11 +82,37 @@ def home():
     return render_template("home.html", active_page="home")
 
 
+@bp.get("/library")
+@login_required
+def library():
+    return render_template("library.html", active_page="library", subject_areas=SUBJECT_AREAS)
+
+
+@bp.get("/library/import")
+@login_required
+def import_module():
+    return render_template("import.html", active_page="library", subject_areas=SUBJECT_AREAS)
+
+
+@bp.get("/library/<int:module_id>")
+@login_required
+def module_details(module_id):
+    module = db.session.get(StudyModule, module_id)
+    if module is None or module.user_id != current_user.id:
+        abort(404)  # other students' modules stay hidden, as in the API
+    return render_template(
+        "module.html",
+        active_page="library",
+        module=module,
+        subject_areas=SUBJECT_AREAS,
+        just_saved=request.args.get("saved") == "1",
+    )
+
+
 # Pages of the app frame that later steps build (DEC-033). Until then they show a short note, so
 # the sidebar's links work.
 COMING_LATER = {
     "teach": ("Teach", "7.5"),
-    "library": ("Library", "7.4"),
     "profile": ("Profile", "7.9"),
 }
 
@@ -91,12 +121,6 @@ COMING_LATER = {
 @login_required
 def teach():
     return coming_later("teach")
-
-
-@bp.get("/library")
-@login_required
-def library():
-    return coming_later("library")
 
 
 @bp.get("/profile")

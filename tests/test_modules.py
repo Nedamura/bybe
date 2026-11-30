@@ -124,13 +124,34 @@ def test_list_modules_counts_concepts_without_sending_them(client):
     assert all("concepts" not in module for module in modules)
 
 
+def untick_first_concept(module_id):
+    concept = db.session.scalars(
+        db.select(Concept).where(Concept.study_module_id == module_id).order_by(Concept.position)
+    ).first()
+    concept.included = False
+    db.session.commit()
+
+
+def test_list_modules_counts_ticked_concepts(client):
+    first = create_module(client, title="First").get_json()
+    create_module(client, title="Second")
+    add_concepts(first["id"], ["Base case", "Recursive case"])
+    untick_first_concept(first["id"])
+
+    modules = client.get("/api/modules").get_json()["modules"]
+
+    assert [module["included_count"] for module in modules] == [1, 0]
+
+
 @pytest.mark.mysql
 def test_list_modules_counts_concepts_in_mysql(mysql_app):
     client = sign_up_and_in(mysql_app, "tester")
     first = create_module(client, title="First").get_json()
     create_module(client, title="Second")
     add_concepts(first["id"], ["Base case", "Recursive case"])
+    untick_first_concept(first["id"])
 
     modules = client.get("/api/modules").get_json()["modules"]
 
     assert [module["concept_count"] for module in modules] == [2, 0]
+    assert [module["included_count"] for module in modules] == [1, 0]

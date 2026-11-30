@@ -1,0 +1,65 @@
+{% extends "app_base.html" %}
+
+{# Module details (Figma "MODULE DETAILS", screen brief 3b): the module's concepts in order, each
+   with a tick box. Ticks only change while the module is out of the Active Pool (DEC-029).
+   frontend/src/module.ts fills it in from GET /api/modules/<id> (and the pool's concept list,
+   for each concept's status and Mastery Points while the module is in the pool). #}
+
+{% block title %}{{ module.title }} · Bybe{% endblock %}
+
+{% block main %}
+  <header class="stage-header"><p class="label">Library / Module details</p></header>
+
+  <a class="back-link" href="{{ url_for('pages.library') }}">← Back to Library</a>
+
+  {% if just_saved %}
+    <p class="notice" role="status">
+      Saved to your Library. Add it to your Active Pool when you want to start teaching Lino.
+    </p>
+  {% endif %}
+
+  <div data-module data-module-id="{{ module.id }}">
+    <h1 class="page-title">{{ module.title }}</h1>
+
+    <div class="module-meta">
+      <label class="area-select">
+        <span class="visually-hidden">Subject area</span>
+        <select data-subject-area>
+          {% for area in subject_areas %}
+            <option value="{{ area }}"{% if area == module.subject_area %} selected{% endif %}>{{ area }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <div class="module-meta__pool" data-pool-state></div>
+    </div>
+
+    <p class="lock-note" data-lock-note hidden>
+      <span aria-hidden="true">🔒</span> Remove this module from your Active Pool to change its concepts.
+    </p>
+    <p class="page-problem" data-page-problem role="alert" hidden></p>
+
+    <div class="concept-head">
+      <p class="label" data-concept-count></p>
+      <p class="label" data-ticked-count></p>
+    </div>
+    <ul class="concept-list" data-concept-list>
+      <li class="module-list__loading">Loading concepts…</li>
+    </ul>
+  </div>
+
+  <dialog class="dialog dialog--wide" data-concept-dialog aria-labelledby="concept-dialog-heading">
+    <div class="dialog__head">
+      <p class="label" data-concept-dialog-module>{{ module.title }}</p>
+      <button class="dialog__close" type="button" data-dialog-close aria-label="Close">×</button>
+    </div>
+    <h2 class="dialog__title" id="concept-dialog-heading" data-concept-dialog-title></h2>
+    <div class="key-terms" data-concept-dialog-terms></div>
+    <div class="concept-text" data-concept-dialog-text></div>
+  </dialog>
+
+  {% include "_pool_dialog.html" %}
+{% endblock %}
+
+{% block scripts %}
+  <script type="module" src="{{ url_for('static', filename='js/module.js') }}"></script>
+{% endblock %}

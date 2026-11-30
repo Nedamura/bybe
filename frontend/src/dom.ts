@@ -38,6 +38,14 @@ export function fill(parent: Element, ...children: Child[]): void {
   parent.replaceChildren(...children.filter((child): child is Node | string => !!child));
 }
 
+/** The start of some notes on one line, cut at a word, for lists: "Primary keys identify…". */
+export function excerpt(text: string, length = 110): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (flat.length <= length) return flat;
+  const lastSpace = flat.lastIndexOf(" ", length);
+  return `${flat.slice(0, lastSpace > 0 ? lastSpace : length).trimEnd()}…`;
+}
+
 /** The URL of a file in bybe/static/, for example staticUrl("lino/happy.svg"). */
 export function staticUrl(path: string): string {
   return `/static/${path}`;

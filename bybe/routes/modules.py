@@ -1,6 +1,6 @@
 from flask import Blueprint, current_app, request
 from flask_login import current_user, login_required
-from sqlalchemy import func
+from sqlalchemy import case, func
 
 from bybe.extensions import db
 from bybe.importing.exceptions import StudyMaterialError, UngroundedConceptException
@@ -184,8 +184,10 @@ def update_concept(module_id, concept_id):
 @login_required
 def list_modules():
     concept_count = func.count(Concept.id)
+    # How many are ticked (studied), for the Library's "9 concepts · 7 ticked" (screen brief 3)
+    included_count = func.coalesce(func.sum(case((Concept.included, 1), else_=0)), 0)
     rows = db.session.execute(
-        db.select(StudyModule, concept_count)
+        db.select(StudyModule, concept_count, included_count)
         .where(StudyModule.user_id == current_user.id)
         .outerjoin(StudyModule.concepts)
         .group_by(StudyModule.id)
@@ -194,9 +196,10 @@ def list_modules():
 
     in_pool = pool_module_ids(current_user.id)
     modules = []
-    for module, count in rows:
+    for module, count, included in rows:
         data = module.to_dict()
         data["concept_count"] = count
+        data["included_count"] = int(included)
         data["in_pool"] = module.id in in_pool
         modules.append(data)
     return {"modules": modules}

@@ -2,10 +2,13 @@
 signed-in students past the account pages), the API keeps answering with JSON, and a missing
 TypeScript build is pointed out."""
 
+import json
+
 import pytest
-from conftest import put_in_pool
+from conftest import put_in_pool, sign_up_and_in
 
 from bybe.extensions import db
+from bybe.importing.subject_areas import SUBJECT_AREAS
 from bybe.models import Concept, StudyModule
 from bybe.routes.pages import counts_text, safe_next
 
@@ -150,9 +153,7 @@ def test_stylesheet_fades_between_pages_and_keeps_the_sidebar_still(anonymous_cl
     assert "prefers-reduced-motion: reduce" in css
 
 
-@pytest.mark.parametrize(
-    ("path", "step"), [("/teach", "7.5"), ("/library", "7.4"), ("/profile", "7.9")]
-)
+@pytest.mark.parametrize(("path", "step"), [("/teach", "7.5"), ("/profile", "7.9")])
 def test_pages_built_later_are_already_in_the_frame(client, path, step):
     response = client.get(path)
 
@@ -163,12 +164,85 @@ def test_pages_built_later_are_already_in_the_frame(client, path, step):
     assert '<script type="module" src="/static/js/app_frame_only.js">' in page
 
 
-@pytest.mark.parametrize("path", ["/teach", "/library", "/profile"])
-def test_pages_built_later_need_an_account(anonymous_client, path):
+@pytest.mark.parametrize(
+    "path", ["/teach", "/library", "/library/import", "/library/1", "/profile"]
+)
+def test_app_pages_need_an_account(anonymous_client, path):
     response = anonymous_client.get(path)
 
     assert response.status_code == 302
     assert response.headers["Location"] == f"/login?next={path}"
+
+
+# ---------------------------------------------------------------- Library (step 7.4)
+
+
+def test_library_page_loads_with_the_subject_areas(client):
+    response = client.get("/library")
+
+    assert response.status_code == 200
+    page = response.get_data(as_text=True)
+    assert 'class="nav-item nav-item--active" href="/library"' in page
+    assert '<script type="module" src="/static/js/library.js">' in page
+    assert 'href="/library/import"' in page
+    assert "data-module-list" in page and "data-pool-dialog" in page
+    areas = page.split('<script type="application/json" id="subject-areas">')[1].split("</script>")[0]
+    assert json.loads(areas) == list(SUBJECT_AREAS)
+
+
+def test_import_page_loads_with_its_four_stages(client):
+    response = client.get("/library/import")
+
+    assert response.status_code == 200
+    page = response.get_data(as_text=True)
+    for stage in ("choose", "checking", "problem", "review"):
+        assert f'data-stage="{stage}"' in page
+    assert 'accept="application/pdf,.pdf"' in page
+    assert "up to 5 MB and 100 pages · 100–10,000 words" in page
+    assert page.count("<option value=") == len(SUBJECT_AREAS)
+    assert '<script type="module" src="/static/js/import.js">' in page
+
+
+def test_module_details_page_shows_the_students_module(client):
+    module = pool_module(client.user, "Databases 101", ["Primary keys"])
+    module.subject_area = "Databases"
+    db.session.commit()
+
+    response = client.get(f"/library/{module.id}")
+
+    assert response.status_code == 200
+    page = response.get_data(as_text=True)
+    assert "<title>Databases 101 · Bybe</title>" in page
+    assert f'data-module-id="{module.id}"' in page
+    assert '<option value="Databases" selected>Databases</option>' in page
+    assert "Remove this module from your Active Pool to change its concepts." in page
+    assert "Saved to your Library" not in page
+    assert '<script type="module" src="/static/js/module.js">' in page
+
+
+def test_module_details_page_says_when_a_module_was_just_saved(client):
+    module = pool_module(client.user, "Databases 101", ["Primary keys"])
+
+    page = client.get(f"/library/{module.id}?saved=1").get_data(as_text=True)
+
+    assert "Saved to your Library" in page
+
+
+def test_module_details_page_escapes_the_title(client):
+    module = pool_module(client.user, "<b>Joins</b>", ["Inner joins"])
+
+    page = client.get(f"/library/{module.id}").get_data(as_text=True)
+
+    assert "<b>Joins</b>" not in page
+    assert "&lt;b&gt;Joins&lt;/b&gt;" in page
+
+
+def test_another_students_module_page_is_not_found(app, client):
+    other = sign_up_and_in(app, "someone_else")
+    module = pool_module(other.user, "Their notes", ["Secrets"])
+
+    assert client.get(f"/library/{module.id}").status_code == 404
+    assert client.get("/library/9999").status_code == 404
 
 
 @pytest.mark.parametrize(
