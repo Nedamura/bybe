@@ -11,20 +11,22 @@ GET /session/<session_id>       A teaching session: its plan (the lessons come i
 GET /library                    Library: the student's modules
 GET /library/import             Import a module
 GET /library/<module_id>        Module details
-GET /profile                    Profile (step 7.9)
+GET /profile                    Profile: Lino, level, rank, streak, and titles
 GET /login                      Log in
 GET /signup                     Create an account
 """
 
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 from flask import Blueprint, abort, current_app, redirect, render_template, request
 from flask_login import current_user, login_required
 
+from bybe.accounts import LINO_COLORS, LINO_NAME_MAX_LENGTH
 from bybe.extensions import db
 from bybe.importing.subject_areas import SUBJECT_AREAS
 from bybe.models import StudyModule, TeachingSession, utc_now
+from bybe.progress.awards import progress_summary
 from bybe.progress.mastery import rank_summary, total_points
 from bybe.progress.pool import pool_summary
 from bybe.progress.rules import level_progress, manila_day
@@ -48,6 +50,12 @@ def template_helpers():
         return pool_summary(current_user.id, current_app.config, manila_day(utc_now()))
 
     return {"frontend_built": built, "active_pool": active_pool}
+
+
+@bp.app_template_filter("as_date")
+def as_date(value):
+    """A date from the API's "2026-12-06" text, so a template can write it for people."""
+    return date.fromisoformat(value)
 
 
 @bp.app_template_filter("counts_text")
@@ -196,22 +204,54 @@ def minutes_spent(teaching_session):
     return max(1, round(minutes)) if minutes <= 180 else None
 
 
-# Pages of the app frame that later steps build (DEC-033). Until then they show a short note, so
-# the sidebar's links work.
-COMING_LATER = {
-    "profile": ("Profile", "7.9"),
-}
-
-
 @bp.get("/profile")
 @login_required
 def profile():
-    return coming_later("profile")
+    config = current_app.config
+    today = manila_day(utc_now())
+    # The same summary as GET /api/me: opening a page of the app also checks the rank and the
+    # titles (DEC-029), which may start a warning, so it is saved, as the API does
+    progress = progress_summary(current_user, config, today)
+    db.session.commit()
+    return render_template(
+        "profile.html",
+        active_page="profile",
+        progress=progress,
+        week=study_week(current_user, progress["streak"]["days"], today),
+        growth=next_growth(progress, config),
+        birthday=manila_day(current_user.created_at),
+        lino_colors=LINO_COLORS,
+        lino_name_max=LINO_NAME_MAX_LENGTH,
+    )
 
 
-def coming_later(page):
-    title, step = COMING_LATER[page]
-    return render_template("coming_later.html", active_page=page, title=title, step=step)
+def study_week(user, streak_days, today):
+    """This week, Monday to Sunday, with the days the current streak covers ticked. A streak of
+    N days ends on the last study day, so it covers the N days up to it."""
+    monday = today - timedelta(days=today.weekday())
+    studied = set()
+    if user.last_study_day is not None and streak_days > 0:
+        studied = {user.last_study_day - timedelta(days=back) for back in range(streak_days)}
+    days = [
+        {"day": monday + timedelta(days=offset), "studied": monday + timedelta(days=offset) in studied,
+         "today": monday + timedelta(days=offset) == today}
+        for offset in range(7)
+    ]
+    return {"days": days, "studied": sum(1 for day in days if day["studied"])}
+
+
+def next_growth(progress, config):
+    """What Lino grows into next, and how many levels away: for "3 levels until Lino becomes a
+    Young Duck" (DEC-029). None once he is an Adult Duck; the egg hatches with a session."""
+    level = progress["level"]["level"]
+    stage = progress["lino_stage"]
+    if stage == "egg":
+        return {"egg": True}
+    for name, at_level in (("Young Duck", config["YOUNG_DUCK_LEVEL"]),
+                           ("Adult Duck", config["ADULT_DUCK_LEVEL"])):
+        if level < at_level:
+            return {"egg": False, "stage": name, "levels": at_level - level}
+    return None
 
 
 @bp.get("/login")

@@ -1,0 +1,195 @@
+{% extends "app_base.html" %}
+
+{# Profile (Figma "PROFILE — Progress Ledger", screen brief 8): Lino (name, colour, stage; Edit
+   Profile), the level, the rank, the daily streak with this week, and the titles. Flask renders
+   it from the same summary as GET /api/me; frontend/src/profile.ts runs the two dialogs. #}
+
+{% set STAGES = {"egg": "Egg", "duckling": "Duckling", "young_duck": "Young Duck", "adult_duck": "Adult Duck"} %}
+{% set COLOR_NAMES = {"yellow": "Yellow", "white": "White", "brown": "Brown", "grey": "Grey", "blue": "Blue", "pink": "Pink"} %}
+{% set level = progress.level %}
+{% set mastery = progress.mastery %}
+{% set titles = progress.titles %}
+
+{% macro certificate(item) -%}
+  {% set rest = item.title[(item.level | length):] | trim %}
+  <li class="certificate{% if item.rusty %} certificate--rusty{% endif %}">
+    <p class="certificate__status">{{ "Rusty" if item.rusty else "Polished" }}</p>
+    <p class="certificate__level">{{ item.level }}</p>
+    <p class="certificate__area">{{ rest }}</p>
+    {% if item.hint %}<p class="certificate__hint">{{ item.hint }}</p>{% endif %}
+    {% if item.rusts_on and not item.rusty %}
+      {% set rusts = item.rusts_on | as_date %}
+      <p class="certificate__hint">It gets rusty on {{ rusts.strftime("%A") }}, {{ rusts.day }} {{ rusts.strftime("%B") }}.</p>
+    {% endif %}
+  </li>
+{%- endmacro %}
+
+{% block title %}Profile · Bybe{% endblock %}
+
+{% block main %}
+  <header class="stage-header"><p class="label">Profile</p></header>
+
+  <div class="page-head">
+    <h1 class="page-title">Profile</h1>
+    <p class="label">{{ current_user.username }}</p>
+  </div>
+
+  <div class="profile">
+    {# ---------------------------------------------------------------- Lino #}
+    <section class="pupil" aria-labelledby="lino-name">
+      <p class="label pupil__label">Your pupil</p>
+      <div class="iris__ring pupil__ring" style="--lino-tint: var(--tint-{{ current_user.lino_color }})">
+        <img class="iris__lino" src="{{ url_for('static', filename='lino/' ~ ('egg' if progress.lino_stage == 'egg' else 'happy') ~ '.svg') }}"
+             width="119" height="161" alt="">
+      </div>
+      <h2 class="pupil__name" id="lino-name">{{ current_user.lino_name }}</h2>
+      <p class="pupil__stage">{{ STAGES.get(progress.lino_stage, progress.lino_stage) }} · {{ COLOR_NAMES.get(current_user.lino_color, current_user.lino_color) }}</p>
+      <p class="pupil__birthday">Birthday · {{ birthday.strftime("%b") }} {{ birthday.day }}, {{ birthday.year }}</p>
+      <p class="pupil__growth">
+        {%- if growth is none -%}{{ current_user.lino_name }} is all grown up!
+        {%- elif growth.egg -%}Finish your first session to hatch him.
+        {%- else -%}{{ growth.levels }} {{ "level" if growth.levels == 1 else "levels" }} until he becomes a {{ growth.stage }}.
+        {%- endif -%}
+      </p>
+      <button class="button pupil__edit" type="button" data-edit-profile>Edit Profile</button>
+    </section>
+
+    <div class="profile__stats">
+      {# ---------------------------------------------------------------- level #}
+      <section class="stat-card" aria-labelledby="level-heading">
+        <p class="label stat-card__label stat-card__label--gold">Account level</p>
+        <div class="stat-card__row">
+          <h2 class="stat-card__value" id="level-heading">Level {{ level.level }}</h2>
+          <p class="stat-card__side">{{ progress.total_xp }} lifetime XP</p>
+        </div>
+        {% set level_share = (100 * level.xp_into_level / level.xp_for_next_level) | round | int if level.xp_for_next_level else 0 %}
+        <div class="stat-card__bar" role="progressbar" aria-label="XP toward level {{ level.level + 1 }}"
+             aria-valuemin="0" aria-valuemax="{{ level.xp_for_next_level }}" aria-valuenow="{{ level.xp_into_level }}">
+          <span style="width: {{ level_share }}%"></span>
+        </div>
+        <p class="stat-card__note">{{ level.xp_into_level }} / {{ level.xp_for_next_level }} XP toward Level {{ level.level + 1 }}</p>
+      </section>
+
+      {# ---------------------------------------------------------------- rank #}
+      <section class="stat-card" aria-labelledby="rank-heading">
+        <p class="label stat-card__label stat-card__label--blue">Mastery rank</p>
+        <div class="stat-card__row">
+          <h2 class="stat-card__value" id="rank-heading">{{ mastery.rank.name }}</h2>
+          <p class="stat-card__side">{{ mastery.mastery_points }} MP</p>
+        </div>
+        {% if mastery.next_rank %}
+          {% set span = mastery.next_rank.points_needed - mastery.rank.points_needed %}
+          {% set gained = [mastery.mastery_points - mastery.rank.points_needed, 0] | max %}
+          <div class="stat-card__bar stat-card__bar--blue" aria-hidden="true">
+            <span style="width: {{ [(100 * gained / span) | round | int, 100] | min if span else 100 }}%"></span>
+          </div>
+          <p class="stat-card__note">{{ mastery.next_rank.points_needed - mastery.mastery_points }} MP to {{ mastery.next_rank.name }}</p>
+        {% else %}
+          <p class="stat-card__note">The top rank. Well done!</p>
+        {% endif %}
+        {% if mastery.rank_warning %}
+          {% set drops = mastery.rank_warning.drops_on | as_date %}
+          <p class="stat-card__warning">
+            Earn {{ [mastery.rank_warning.points_needed - mastery.mastery_points, 1] | max }} more Mastery Points by
+            {{ drops.strftime("%A") }}, {{ drops.day }} {{ drops.strftime("%B") }} to keep your rank.
+          </p>
+        {% endif %}
+      </section>
+
+      {# ---------------------------------------------------------------- streak #}
+      <section class="stat-card stat-card--streak" aria-labelledby="streak-heading">
+        <div class="streak-card">
+          <div class="streak-card__main">
+            <p class="streak-card__label">Daily Streak</p>
+            <h2 class="streak-card__days" id="streak-heading">{{ progress.streak.days }} {{ "day" if progress.streak.days == 1 else "days" }}</h2>
+            <p class="label">Best: {{ progress.streak.best }} {{ "day" if progress.streak.best == 1 else "days" }}</p>
+          </div>
+          <div class="streak-card__week">
+            <div class="stat-card__row">
+              <p class="label">This week</p>
+              <p class="label">{{ week.studied }} of 7 days studied</p>
+            </div>
+            <ol class="week" aria-label="This week">
+              {% for entry in week.days %}
+                <li class="week__day{% if entry.studied %} week__day--studied{% endif %}{% if entry.today %} week__day--today{% endif %}">
+                  <span class="label">{{ entry.day.strftime("%a") }}</span>
+                  <span class="week__mark" aria-label="{{ 'studied' if entry.studied else 'not studied' }}">{{ "★" if entry.studied else "·" }}</span>
+                </li>
+              {% endfor %}
+            </ol>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  {# ---------------------------------------------------------------- titles #}
+  <section class="titles card" aria-labelledby="titles-heading">
+    <div class="stat-card__row">
+      <h2 class="section-title" id="titles-heading">Earned titles</h2>
+      {% if titles.all | length > titles.shown | length %}
+        <button class="button button--secondary button--small" type="button" data-all-titles>See all titles</button>
+      {% endif %}
+    </div>
+    {% if titles.shown %}
+      <ul class="certificates">
+        {% for item in titles.shown %}{{ certificate(item) }}{% endfor %}
+      </ul>
+    {% elif titles.next_title %}
+      <p class="card__text">
+        Your first title is on its way: <strong>{{ titles.next_title.title }}</strong>.
+        You have {{ titles.next_title.mastery_points }} of {{ titles.next_title.points_needed }} Mastery Points in {{ titles.next_title.subject_area }}.
+      </p>
+    {% else %}
+      <p class="card__text">Teach Lino a few concepts to start earning titles in your subjects.</p>
+    {% endif %}
+  </section>
+
+  {# ---------------------------------------------------------------- dialogs #}
+  <dialog class="dialog" data-profile-dialog aria-labelledby="edit-heading">
+    <form data-account-form novalidate>
+      <h2 class="dialog__title" id="edit-heading">Edit Profile</h2>
+      <p class="page-problem" data-form-problem role="alert" hidden></p>
+      <div class="field" data-field="lino_name">
+        <label class="label" for="lino-name-input">Name</label>
+        <input class="field__input" id="lino-name-input" name="lino_name" type="text"
+               maxlength="{{ lino_name_max }}" value="{{ current_user.lino_name }}" required
+               aria-describedby="lino-name-help">
+        <p class="field__help" id="lino-name-help" data-field-problem data-name-count
+           data-help="{{ current_user.lino_name | length }} / {{ lino_name_max }} characters">{{ current_user.lino_name | length }} / {{ lino_name_max }} characters</p>
+      </div>
+      <fieldset class="feathers" data-field="lino_color">
+        <legend class="label">Feather colour</legend>
+        <div class="feathers__options">
+          {% for color in lino_colors %}
+            <label class="feather">
+              <input type="radio" name="lino_color" value="{{ color }}"{% if color == current_user.lino_color %} checked{% endif %}>
+              <span class="feather__swatch" style="background: var(--feather-{{ color }})"></span>
+              <span>{{ COLOR_NAMES.get(color, color) }}</span>
+            </label>
+          {% endfor %}
+        </div>
+        <p class="field__help" data-field-problem data-color-chosen
+           data-help="Selected: {{ COLOR_NAMES.get(current_user.lino_color) }}">Selected: {{ COLOR_NAMES.get(current_user.lino_color) }}</p>
+      </fieldset>
+      <div class="dialog__actions">
+        <button class="button button--secondary" type="button" data-dialog-close>Cancel</button>
+        <button class="button" type="submit" data-busy-text="Saving…">Save changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="dialog dialog--wide" data-titles-dialog aria-labelledby="all-titles-heading">
+    <div class="dialog__head">
+      <h2 class="dialog__title" id="all-titles-heading">All titles</h2>
+      <button class="dialog__close" type="button" data-dialog-close aria-label="Close">×</button>
+    </div>
+    <ul class="certificates">
+      {% for item in titles.all %}{{ certificate(item) }}{% endfor %}
+    </ul>
+  </dialog>
+{% endblock %}
+
+{% block scripts %}
+  <script type="module" src="{{ url_for('static', filename='js/profile.js') }}"></script>
+{% endblock %}

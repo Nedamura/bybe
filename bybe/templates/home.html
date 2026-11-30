@@ -14,7 +14,7 @@
 
   <section class="hero" aria-labelledby="greeting">
     <div class="iris">
-      <div class="iris__ring">
+      <div class="iris__ring" style="--lino-tint: var(--tint-{{ current_user.lino_color }})">
         <img class="iris__lino" data-lino-image src="{{ url_for('static', filename='lino/happy.svg') }}"
              width="119" height="161" alt="">
       </div>

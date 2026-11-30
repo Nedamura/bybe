@@ -11,7 +11,14 @@ from conftest import put_in_pool, sign_up_and_in
 
 from bybe.extensions import db
 from bybe.importing.subject_areas import SUBJECT_AREAS
-from bybe.models import Concept, StudyModule, TeachingAttempt, TeachingSession, utc_now
+from bybe.models import (
+    Concept,
+    StudyModule,
+    TeachingAttempt,
+    TeachingSession,
+    Title,
+    utc_now,
+)
 from bybe.progress.rules import manila_day
 from bybe.routes.pages import counts_text, safe_next
 
@@ -154,17 +161,6 @@ def test_stylesheet_fades_between_pages_and_keeps_the_sidebar_still(anonymous_cl
     assert "@view-transition {\n  navigation: auto;" in css.replace("\r\n", "\n")
     assert "view-transition-name: sidebar;" in css
     assert "prefers-reduced-motion: reduce" in css
-
-
-@pytest.mark.parametrize(("path", "step"), [("/profile", "7.9")])
-def test_pages_built_later_are_already_in_the_frame(client, path, step):
-    response = client.get(path)
-
-    assert response.status_code == 200
-    page = response.get_data(as_text=True)
-    assert f'class="nav-item nav-item--active" href="{path}"' in page
-    assert f"built in step {step}" in page
-    assert '<script type="module" src="/static/js/app_frame_only.js">' in page
 
 
 @pytest.mark.parametrize(
@@ -733,3 +729,70 @@ def test_the_streak_rolls_both_digits_from_9_to_10(client, fake_lino):
     assert odometer_strips(page) == [("", "1"), ("9", "0")]
     assert 'aria-label="10 days"' in page
     assert "You studied 10 days in a row." in page
+
+
+# ---------------------------------------------------------------- Profile (step 7.9)
+
+
+def test_profile_shows_lino_and_the_progress(client):
+    client.user.lino_name = "Quackers"
+    client.user.lino_color = "blue"
+    db.session.commit()
+
+    page = client.get("/profile").get_data(as_text=True)
+
+    assert 'class="nav-item nav-item--active" href="/profile"' in page
+    assert '<h2 class="pupil__name" id="lino-name">Quackers</h2>' in page
+    assert "Egg · Blue" in page
+    assert "Finish your first session to hatch him." in page
+    assert "--lino-tint: var(--tint-blue)" in page
+    assert "Level 1</h2>" in page and "0 / 250 XP toward Level 2" in page
+    assert "Kindergarten" in page and "MP to Elementary I" in page
+    assert "0 days</h2>" in page and "Best: 0 days" in page
+    assert page.count('<li class="week__day') == 7
+    assert "Teach Lino a few concepts to start earning titles" in page
+    assert '<script type="module" src="/static/js/profile.js">' in page
+
+
+def test_profile_edit_dialog_has_the_name_and_six_colours(client):
+    page = client.get("/profile").get_data(as_text=True)
+
+    assert 'name="lino_name"' in page and 'maxlength="20"' in page
+    assert page.count('type="radio" name="lino_color"') == 6
+    assert 'value="yellow" checked' in page  # the new account's colour
+    assert "Selected: Yellow" in page
+
+
+def test_profile_marks_today_in_this_weeks_streak(client):
+    client.user.streak = 1
+    client.user.best_streak = 4
+    client.user.last_study_day = manila_day(utc_now())
+    db.session.commit()
+
+    page = client.get("/profile").get_data(as_text=True)
+
+    assert "week__day--studied week__day--today" in page
+    assert "1 of 7 days studied" in page
+    assert "1 day</h2>" in page and "Best: 4 days" in page
+
+
+def test_profile_shows_a_rusty_title_with_a_hint(client):
+    today = manila_day(utc_now())
+    db.session.add(
+        Title(
+            user_id=client.user.id,
+            subject_area="Databases",
+            level=0,
+            earned_on=today - timedelta(days=20),
+            below_since=today - timedelta(days=10),
+            rusty_since=today - timedelta(days=3),
+        )
+    )
+    db.session.commit()
+
+    page = client.get("/profile").get_data(as_text=True)
+
+    assert '<p class="certificate__status">Rusty</p>' in page
+    assert '<p class="certificate__level">Undergraduate</p>' in page
+    assert '<p class="certificate__area">in Databases</p>' in page
+    assert "to polish it!" in page
