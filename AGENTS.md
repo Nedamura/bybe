@@ -34,7 +34,7 @@ A proposed feature is not automatically approved.
 - Backend: Python and Flask
 - Database: MySQL with Flask-SQLAlchemy
 - AI: Google Gemini
-- Frontend: HTML, CSS, JavaScript
+- Frontend: HTML, CSS, TypeScript (compiled to JavaScript with `tsc`, no framework; DEC-032)
 - PDF processing: pymupdf
 - Flowcharts: Mermaid.js
 - Mascot: Lino the Duck

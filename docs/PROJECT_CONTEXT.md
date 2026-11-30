@@ -59,7 +59,7 @@ Renamed from Jargon Flashcards. Lino holds up a term he didn't understand, and t
 | Backend | Python, Flask |
 | Database | MySQL, Flask-SQLAlchemy |
 | AI evaluation | Google Gemini |
-| Frontend | HTML, CSS, JavaScript |
+| Frontend | HTML, CSS, TypeScript (compiled to JavaScript with `tsc`, no framework; DEC-032) |
 | PDF text extraction | pymupdf |
 | Reasoning visualizations | Mermaid.js |
 | Mascot | Lino the Duck |

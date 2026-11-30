@@ -54,7 +54,7 @@ These entries were taken from the research paper or recorded early in the projec
 - Database: MySQL
 - ORM: Flask-SQLAlchemy
 - AI: Google Gemini
-- Frontend: HTML, CSS, JavaScript
+- Frontend: HTML, CSS, JavaScript *(amended by DEC-032, Accepted 2026-11-30: frontend scripts are written in TypeScript and compiled to JavaScript with `tsc`, no framework)*
 - PDF extraction: pymupdf
 - Flowcharts: Mermaid.js
 
@@ -1753,6 +1753,58 @@ Added under "Paper Revisions Needed" (2026-11-29).
 
 ---
 
+### DEC-032 — TypeScript for the Frontend
+**Classification:** Working decision
+
+**Decision status:** Accepted
+
+**Approval source:** Project owner, explicit `APPROVE: use TypeScript (compiled with tsc, no framework) for the frontend instead of plain JavaScript.`, 2026-11-30. Approved scope: the frontend's scripts are written in TypeScript and compiled to JavaScript with the TypeScript compiler (`tsc`), with no framework. HTML (Flask templates) and CSS stay as they are. It amends DEC-001's "Frontend: HTML, CSS, JavaScript".
+
+**Proposal source:** Project owner, 2026-11-30, after reviewing the Figma wireframes for Phase 7: "instead of using html, css javascript, can we replace it using typescript?" Claude Code compared four options (below) and recommended JavaScript with `// @ts-check` for the demo, then TypeScript after it, while saying `tsc` without a framework was also reasonable. The project owner chose TypeScript for the first build: "for this current first build, i think typescript is good so it can catch a lot of issues early right".
+
+**Implementation status:** Not Started (Phase 7)
+
+**Context:**
+
+- No frontend code exists yet (no `templates/` or `static/` folder), so changing the language now costs nothing to rewrite.
+- The frontend is mostly "call the API, read the reply, update the screen". Most likely mistakes are wrong field names or forgetting that a value can be empty, which a type checker catches before the code runs.
+- Browsers run only JavaScript, so TypeScript needs a compile step. Node.js and npm were not installed on the development PC (2026-11-30).
+- The demo is about 2026-12-09, and Phase 7 is the largest remaining phase.
+
+**Options considered:**
+
+| Option | Setup | Catches mistakes early |
+|---|---|---|
+| A. Plain JavaScript (DEC-001) | None | No |
+| B. JavaScript with `// @ts-check` and types in comments | None (built into VS Code) | Most of them |
+| **C. TypeScript compiled with `tsc`, no framework (chosen)** | **Node.js, `package.json`, `tsconfig.json`, a watch terminal** | **Yes** |
+| D. TypeScript with a framework (for example React with Vite) | Much more | Yes, but a change of architecture, not only of language |
+
+**Decision:**
+
+1. Frontend scripts are written in **TypeScript** and compiled to plain JavaScript with **`tsc`**. Flask serves the compiled files as static files.
+2. **No framework and no bundler.** Pages are Flask (Jinja) templates with CSS; TypeScript adds behaviour to them.
+3. **Types for the API's replies** are written to match the Flask routes, so the type checker can catch wrong field names. They are a promise, not a check of the real reply: each screen is still checked against the running server.
+4. **Libraries keep working:** Mermaid.js (DEC-001) and any other JavaScript library can be used from TypeScript.
+
+**Consequences:**
+
+- **The developer installs Node.js (LTS)**, which brings `npm`; TypeScript is installed as a development dependency of the project.
+- **New project files:** `package.json` and `tsconfig.json`. While developing, two processes run: `flask run` and `tsc --watch`.
+- **Setup steps** (Node.js, the compiler) are added to the project's setup instructions.
+- **`AGENTS.md` §3, `PROJECT_CONTEXT.md` §5, and the roadmap's Phase 7 tasks** now say TypeScript.
+- **The backend, its tests, and the API** are unchanged.
+
+**Open questions** (settled in `PROPOSE: Phase 7`):
+
+1. Where the TypeScript sources live and where the compiled JavaScript goes (for example `frontend/src/` compiled into `bybe/static/js/`), and whether the compiled files are committed to Git or built on each machine.
+2. The compiler settings, for example strict mode (Claude Code's leaning: strict on, so empty values must be handled) and ES modules in the browser.
+3. Whether and how frontend code is tested (for example a small set of browser checks), alongside the existing pytest suite.
+
+**Paper differences:** the research paper's tools list JavaScript for the frontend. Added under "Paper Revisions Needed" (2026-11-30).
+
+---
+
 ## 4. Proposed Architectural Changes
 
 ## 5. Unresolved Decisions
@@ -1793,6 +1845,7 @@ Differences between the built application's design and research paper Draft v0.7
 | User accounts | User authentication (method not specified) | Username and password (hashed), Flask-Login cookie sessions, owners on modules and sessions | DEC-029 (Accepted) |
 | Account level | Not described | A level from lifetime XP with no cap (250 XP for level 2, then 60 more per level); never goes down; level-ups are celebrated, with rewards possible from Phase 8 | DEC-029 (Accepted; amended 2026-11-28) |
 | Learning modes | Five modes: Feynman Essay, Socratic Back-and-Forth, Lino's Mind Trace, Analogy Craft, Jargon Flashcards | Five lesson types: **Teach Lino** (Feynman and Socratic merged: the student explains first at any length, then a back-and-forth until Lino has no questions or a turn cap); **Knowledge Check** (new: once per session, before seatwork, the student asks Lino one question about a concept they choose, and can fix the gap); Lino's Mind Trace broadened to applying ("Lino tries it": flowcharts, code traces, worked examples); Analogy Craft with a clarification only when Lino needs it, the analogy itself not graded; Jargon Flashcards renamed Jargon Buster and framed as explaining; every follow-up step need-driven; a Phase 6 build order | DEC-002, DEC-027, DEC-031 (Accepted 2026-11-29) |
+| Frontend language | HTML, CSS, JavaScript | HTML, CSS, and TypeScript compiled to JavaScript with `tsc` (no framework) | DEC-032 (Accepted 2026-11-30) |
 
 ---
 
