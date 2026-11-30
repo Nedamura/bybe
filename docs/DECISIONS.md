@@ -455,6 +455,8 @@ Rive remains under consideration and is not an approved replacement.
 ### DEC-021 — Phase 3 Domain Validation and Concept Segmentation
 **Classification:** Working decision
 
+*Amended by DEC-034 (Accepted 2026-11-30): a concept must explain something; icebreakers, discussion prompts, and similar parts are skipped; Gemini also answers per concept whether it explains something, and code moves those that don't to the skipped parts; the student can leave concepts out on the import review screen.*
+
 **Decision status:** Accepted
 
 **Approval source:** Project owner, explicit `APPROVE: DEC-021 and DEC-022`, 2026-11-22, following `PROPOSE: Phase 3` and a decision-by-decision discussion the same day. The project owner chose grounded concepts with labelled sections, no fixed concepts-per-module cap with a concept-level Active Pool, the offline draft, and the analyse-then-save flow, and accepted the recommendations on Gemini setup, the domain check, testing, the edit rules, rejecting off-topic material, and the save-bypass limitation. **Amended** by the project owner, explicit `APPROVE: DEC-021 amendment (line numbers, 30-concept merge, bookmark rules, 60 s timeout) and DEC-023 parts 1 and 2 (per-task models; backup model list moving on only after 503/429)`, 2026-11-23, after a real-Gemini experiment the same day (see "Amendment (2026-11-23)" below). **Amended again** by the project owner, explicit `APPROVE: DEC-021 offline draft amendment (200-word page groups that break and title at meaningful bookmarks, heading-like titles or "Pages X-Y", file name as module title for PDFs)`, 2026-11-23, after an offline-draft prototype on five real PDFs (see "Second amendment (2026-11-23)" below). **Amended a third time** by the project owner, explicit `APPROVE: DEC-021 amendment (concept content as ordered exact passages; per-passage grounding guard; option A′)`, 2026-11-23, following `PROPOSE: Refactor Bybe's concept grouping to use source references instead of concatenated text` the same day (see "Third amendment (2026-11-23)" below).
@@ -1929,6 +1931,53 @@ Added under "Paper Revisions Needed" (2026-11-29).
 
 ---
 
+### DEC-034 — Imports Keep Only Concepts That Explain Something
+**Classification:** Working decision
+
+**Decision status:** Accepted
+
+**Approval source:** Project owner, explicit `APPROVE: A + B + C for imports`, 2026-11-30, after Claude Code compared four options the same day. Approved scope: options A, B, and C below. It amends DEC-021 (concept segmentation and the import review).
+
+**Proposal source:** The project owner, testing step 7.8 on the real site (2026-11-30), found that an imported handout's opening slide ("Opening Challenge: What happens if the university database disappears tomorrow?", with a few labels under it) had become a concept, "Introduction to Database Systems". Lino's seatwork then asked three questions about it, and every answer was "not taught", because the slide explains nothing. The project owner asked that Gemini "evaluate if a concept actually explains something, and it should only take concepts that are the core of what the PDF is teaching about".
+
+**Implementation status:** Not Started
+
+**Context:**
+
+- **How splitting works (DEC-021):** Gemini walks through the line-numbered material and labels each section with a concept title or "skip". The prompt's skip list covers cover pages, tables of contents, learning objectives, recaps, and references, but not icebreakers or discussion prompts, and nothing says a concept must explain something.
+- **Skipped parts** are already kept and shown on the import review screen.
+- **The offline split** (when Gemini is unavailable) groups pages by size and bookmarks, so it can't judge meaning.
+- **After saving,** a concept can be unticked in Module details (only while the module is out of the Active Pool), so it is never planned or quizzed. That is the workaround for modules already imported.
+
+**Options considered:**
+
+| Option | What it does | Gemini cost |
+|---|---|---|
+| **A. A clearer prompt (chosen)** | A concept must explain something: a definition, how or why something works, a process, or a comparison. The skip list adds icebreakers and opening challenges, discussion or reflection questions, hooks and motivation slides, agendas, activities without explanation, quizzes, and "Questions?" slides | None extra |
+| **B. A double check in the answer (chosen)** | For each concept, Gemini also answers whether it explains something. Code moves any concept marked false to the skipped parts, even if it was not labelled "skip" | None extra (the same request) |
+| **C. The student can leave concepts out (chosen)** | On the import review screen, each concept has a "Leave this out" choice; concepts left out are not saved | None |
+| D. Fix it at seatwork time | Write no questions for concepts that explain nothing | Not chosen: it treats the symptom, and the concept would still be planned and taught |
+
+**Decision:**
+
+1. **A:** the splitting prompt defines a concept as part of the material that explains something, and lists the kinds of material to label "skip" (above).
+2. **B:** the splitting answer gives, for each concept, whether it explains something. Code moves the concepts marked false into the skipped parts, before grounding and saving, so the review screen shows them there.
+3. **C:** the import review screen lets the student leave out any concept; the module is saved without it. At least one concept must remain.
+4. **If nothing teachable is left** after A and B, the import says so in a friendly message instead of offering an empty module.
+5. **Unchanged:** the offline split (C is its safety net), grounding (concept content stays exact source text), the request count, and modules already saved.
+
+**Verification:** tests for the prompt, the answer shape, moving non-explaining concepts to the skipped parts, the nothing-left message, and leaving concepts out at review; then a live check on 2 or 3 real handouts without personal information, including the one that showed the problem (about 2 or 3 splitting requests).
+
+**Consequences:**
+
+- **Amends DEC-021:** a concept must explain something; the skip list grows; the answer shape gains a per-concept check; the review screen gains "Leave this out".
+- **Phase 7:** built as step 7.8b (the import screen is from step 7.4).
+- **Existing modules** keep their concepts; unwanted ones can be unticked in Module details.
+
+**Paper differences:** the research paper does not describe concepts. The "Concepts" row under "Paper Revisions Needed" now mentions that only concepts that explain something are kept, and that the student can leave concepts out at review (2026-11-30).
+
+---
+
 ## 4. Proposed Architectural Changes
 
 ## 5. Unresolved Decisions
@@ -1943,7 +1992,7 @@ Differences between the built application's design and research paper Draft v0.7
 | PDF page limit | 20 pages | 100 pages | DEC-020 (Accepted) |
 | PDF library | pypdf (given as an example in Operation 4; listed in the tools table) | pymupdf | DEC-001 (Not recorded) |
 | PDF processing pipeline | Extract text, validate, Tier-2 domain check, create module | Adds grounded concept segmentation (labelled sections marked by line numbers; content is exact source text) and an analyse → preview/edit → save flow | DEC-004, DEC-021 (Accepted; amended 2026-11-23) |
-| Concepts | Not described | `Concept` entity per module; no fixed concepts-per-module cap (safety limit 30; above it, the smallest neighbouring concepts are merged) | DEC-021 (Accepted; amended 2026-11-23) |
+| Concepts | Not described | `Concept` entity per module; no fixed concepts-per-module cap (safety limit 30; above it, the smallest neighbouring concepts are merged); only parts that explain something become concepts (icebreakers, discussion prompts, and similar are skipped, with a per-concept check), and the student can leave concepts out at review | DEC-021 (Accepted; amended 2026-11-23), DEC-034 (Accepted 2026-11-30) |
 | Gemini models | "Gemini Flash" | A model setting per task: Flash-Lite for the CS/IT check; `gemini-3.6-flash` with a Flash-Lite backup for segmentation | DEC-023 (Accepted) |
 | Caching AI answers | Not described | Recent successful Gemini splitting answers kept in memory (up to 50), keyed by a fingerprint of the prompt and material | DEC-024 (Accepted) |
 | Gemini failures | HTTP 429, connection timeout, or network failure routes straight to the local offline engine (circuit breaker) | After 503 or 429, the next model in the task's list is tried first. Timeouts, connection failures, and other errors go straight to the offline fallback | DEC-023 (Accepted) |
