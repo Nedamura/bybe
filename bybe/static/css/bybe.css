@@ -1,0 +1,206 @@
+/* Bybe's shared styles (Phase 7, DEC-033).
+ *
+ * The colours and fonts come from the Figma file "Bybe - High-Fidelity Wireframes" (the Moodboard
+ * palette and the Components page). Every page uses these variables instead of raw values, so a
+ * colour changes in one place.
+ */
+
+/* ------------------------------------------------------------------ design tokens */
+
+:root {
+  /* Surfaces */
+  --bybe-paper: #faf9f6;        /* Eggshell: the page background */
+  --bybe-surface: #ffffff;      /* Paper White: cards and inputs */
+  --bybe-cream: #f3eedc;        /* Retro Cream: warm sections, the active nav item */
+  --bybe-light-paper: #f8f5eb;  /* Light Paper: behind Lino */
+  --bybe-line: #e8e9e5;         /* Warm Gray: dividers */
+
+  /* Ink and text */
+  --bybe-ink: #252525;          /* Ink Charcoal: text, outlines, and the hard button shadow */
+  --bybe-text: #252525;
+  --bybe-text-secondary: #68675f;
+
+  /* Actions and messages */
+  --bybe-action: #f5c85c;       /* Golden Yellow: the one main action per screen */
+  --bybe-highlight: #eba55b;    /* Soft Orange: small highlights */
+  --bybe-error: #9b4724;        /* Rust: errors under fields */
+
+  /* Fonts */
+  --font-ui: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "DM Serif Display", Georgia, "Times New Roman", serif;
+  --font-label: "Space Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  /* Shapes */
+  --radius-m: 12px;
+  --radius-l: 16px;
+  --radius-round: 9999px;
+  --press-shadow-s: 2px 2px 0 var(--bybe-ink);
+  --press-shadow-m: 4px 4px 0 var(--bybe-ink);
+}
+
+/* ------------------------------------------------------------------ base */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bybe-paper);
+  color: var(--bybe-text);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+h1, h2, h3 {
+  margin: 0 0 0.5em;
+  line-height: 1.15;
+}
+
+.display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 2.5rem;
+}
+
+.logo-dot {
+  color: var(--bybe-highlight);
+}
+
+.label {
+  font-family: var(--font-label);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+:focus-visible {
+  outline: 3px solid var(--bybe-ink);
+  outline-offset: 3px;
+}
+
+.page {
+  max-width: 832px;
+  margin: 0 auto;
+  padding: 56px 24px;
+}
+
+/* ------------------------------------------------------------------ buttons
+ * Press-style buttons (Figma "Button"): Primary is the one golden action per screen, Secondary is
+ * white with an ink outline, Quiet is an italic serif link with an underline.
+ */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: 2px solid var(--bybe-ink);
+  border-radius: var(--radius-m);
+  background: var(--bybe-action);
+  box-shadow: var(--press-shadow-s);
+  color: var(--bybe-text);
+  font: 700 0.875rem/1.4 var(--font-ui);
+  letter-spacing: 0.1px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:active {
+  box-shadow: none;
+  transform: translate(2px, 2px);
+}
+
+.button:disabled {
+  background: var(--bybe-line);
+  color: var(--bybe-text-secondary);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.button--large {
+  gap: 12px;
+  padding: 18px 32px;
+  border-width: 3px;
+  border-radius: var(--radius-l);
+  box-shadow: var(--press-shadow-m);
+  font-size: 1.125rem;
+  line-height: 1.2;
+  letter-spacing: -0.2px;
+}
+
+.button--large:active {
+  transform: translate(4px, 4px);
+}
+
+.button--secondary {
+  background: var(--bybe-surface);
+}
+
+.button--quiet {
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font: italic 400 1.0625rem/1.3 var(--font-display);
+  text-decoration: underline;
+}
+
+/* ------------------------------------------------------------------ form fields
+ * Text field (Figma "Input"): white, 2px ink outline; errors sit under the field in rust.
+ */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field__label {
+  font-weight: 700;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.field__input {
+  padding: 13px 16px;
+  border: 2px solid var(--bybe-ink);
+  border-radius: var(--radius-m);
+  background: var(--bybe-surface);
+  color: var(--bybe-text);
+  font: 400 1rem/1.5 var(--font-ui);
+}
+
+.field__input:focus {
+  outline: none;
+  box-shadow: 3px 3px 0 var(--bybe-action);
+}
+
+.field__help {
+  margin: 0;
+  color: var(--bybe-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.field--error .field__input {
+  border-color: var(--bybe-error);
+}
+
+.field--error .field__help {
+  color: var(--bybe-error);
+}
+
+/* ------------------------------------------------------------------ development only */
+
+.dev-notice {
+  margin: 0;
+  padding: 12px 24px;
+  background: var(--bybe-cream);
+  border-bottom: 2px solid var(--bybe-ink);
+  font-size: 0.875rem;
+}

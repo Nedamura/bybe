@@ -55,3 +55,7 @@ desktop.ini
 .claude/settings.local.json
 CLAUDE.local.md
 .codex/
+
+# Frontend (DEC-033): npm packages and the compiled TypeScript (built with npm run build)
+node_modules/
+bybe/static/js/

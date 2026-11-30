@@ -1,0 +1,28 @@
+{
+  // TypeScript settings for Bybe's browser code (DEC-032, DEC-033).
+  // npm run build compiles frontend/src/*.ts into bybe/static/js/*.js, which Flask serves.
+  "compilerOptions": {
+    "rootDir": "frontend/src",
+    "outDir": "bybe/static/js",
+
+    // Modern browsers run ES modules directly (<script type="module">), so there is no bundler.
+    // "nodenext" makes TypeScript insist on the ".js" ending in imports, which the browser needs.
+    "target": "es2022",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "types": [],
+
+    // Catch as many mistakes as possible before the code runs.
+    "strict": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true,
+
+    // Write no JavaScript at all when there is a type error, so a broken build is noticed.
+    "noEmitOnError": true,
+    // Lets the browser's developer tools show the TypeScript lines when debugging.
+    "sourceMap": true
+  },
+  "include": ["frontend/src"]
+}

@@ -5,7 +5,7 @@ Passwords are only ever stored as Werkzeug hashes and are never logged or return
 
 import re
 
-from flask import current_app, request
+from flask import current_app, redirect, request, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from bybe.extensions import db, login_manager
@@ -86,7 +86,11 @@ def load_user(user_id):
 
 @login_manager.unauthorized_handler
 def not_signed_in():
-    return {"error_code": "NOT_SIGNED_IN", "error": "Please sign in first."}, 401
+    """The API answers with JSON; a page sends the student to sign in (DEC-033 item 1)."""
+    if request.path.startswith("/api/"):
+        return {"error_code": "NOT_SIGNED_IN", "error": "Please sign in first."}, 401
+    # Only the path is passed on, so signing in can bring the student back to this page
+    return redirect(url_for("pages.login", next=request.path))
 
 
 def require_json_writes():

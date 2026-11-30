@@ -10,6 +10,7 @@ from bybe.lessons.teaching import create_lesson_services
 from bybe.routes.auth import bp as auth_bp
 from bybe.routes.health import bp as health_bp
 from bybe.routes.modules import bp as modules_bp
+from bybe.routes.pages import bp as pages_bp
 from bybe.routes.pool import bp as pool_bp
 from bybe.routes.sessions import bp as sessions_bp
 
@@ -39,5 +40,6 @@ def create_app(config_class=DevelopmentConfig):
     app.register_blueprint(modules_bp)
     app.register_blueprint(pool_bp)
     app.register_blueprint(sessions_bp)
+    app.register_blueprint(pages_bp)  # the browser pages (Phase 7)
 
     return app

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Home · Bybe{% endblock %}
+
+{% block content %}
+  {# A placeholder until step 7.3 builds Home. It shows that the page, the TypeScript, and the
+     API work together. #}
+  <main class="page">
+    <h1 class="display">bybe<span class="logo-dot">.</span></h1>
+    <p data-account-status>Loading your account…</p>
+  </main>
+{% endblock %}
+
+{% block scripts %}
+  <script type="module" src="{{ url_for('static', filename='js/home.js') }}"></script>
+{% endblock %}
