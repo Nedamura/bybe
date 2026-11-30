@@ -1561,7 +1561,7 @@ Recorded by `RECORD PROPOSAL: Phase 5 (DEC-029)`, 2026-11-28.
 
 **Proposal source:** Claude Code's review of the codebase and the remaining phases (2026-11-28), requested by the project owner ("recheck my entire codebase, and check whether the development of the following phases align with the overall strategy"). The review found that, in the roadmap's order, the frontend would be finished only just before the demo, or not at all. The project owner asked what the benefit of option B was and chose it: "RECORD PROPOSAL: phase order before the demo (go with B)", 2026-11-28.
 
-**Implementation status:** Not Started
+**Implementation status:** In Progress — Phase 7 is being built before Phase 6 as decided; Pass 1 of Phase 7 was completed and verified on 2026-11-30.
 
 **Context:**
 
@@ -1642,7 +1642,7 @@ Its open questions stay open: Claude Code's leanings are not adopted. They are s
 
 **Proposal source:** Project owner, in discussion on 2026-11-29. The project owner found the Feynman Essay a poor way to start a new concept ("it involves a lot of cognitive load to generate a whole paragraph explaining it, as opposed to socratic back and forth"), and proposed merging it with Socratic Back-and-Forth: "the first action (for a new concept) is to always start it with the user, who needs to explain in any amount of words, what is _____ … After that the user and duck goes back and forth (socratic) until the cap, which switches to another lesson type if not satisfied yet". The project owner also proposed reversing the roles: "the user can ask up to three questions to Lino to check his knowledge now before the seatwork at the end, the user can then spot if theres gaps in his answers and fix them then and there." The project owner then clarified that the other lesson types stay: "we still keep the different lesson types, except feynman essay and socratic dialogue, which get merged, then we add a new type where we get to question lino." Claude Code compared the options and suggested the guard rails in items 2–4 (rewards never based on Lino being "satisfied", never forcing another lesson type, and Lino answering only from what he was taught). Recorded by `RECORD PROPOSAL: merge Feynman and Socratic into Teach Lino, add Knowledge Check (Quiz Lino)`, 2026-11-29. **Revised** the same day after discussing the request cost: the project owner chose a single Knowledge Check question per session, "at the very end before a seatwork, where user picks where to spend that question on the three concepts they taught in that session".
 
-**Implementation status:** Not Started (Phase 6, per DEC-030's order; the Phase 7 teaching screen is to be laid out as a conversation so Teach Lino fits it, item 6). Teach Lino's replies (Lino hearing the earlier messages, a reply minimum, the caps) are brought forward to Phase 7 step 7.6 by DEC-033.
+**Implementation status:** In Progress — Teach Lino's back-and-forth was brought forward and built in Phase 7: Lino hears the earlier turns, a reply minimum, the per-concept cap (step 7.6), the opener's minimum, the final cap, and ending early when Lino gets it (step 7.8c, DEC-035), verified 2026-11-30. Not started: the correction ladder, choosing lesson types from Lino's needs, and Knowledge Check (Phase 6; Knowledge Check is a demo stretch goal, DEC-037).
 
 **Context:**
 
@@ -1777,7 +1777,7 @@ Added under "Paper Revisions Needed" (2026-11-29).
 
 **Proposal source:** Project owner, 2026-11-30, after reviewing the Figma wireframes for Phase 7: "instead of using html, css javascript, can we replace it using typescript?" Claude Code compared four options (below) and recommended JavaScript with `// @ts-check` for the demo, then TypeScript after it, while saying `tsc` without a framework was also reasonable. The project owner chose TypeScript for the first build: "for this current first build, i think typescript is good so it can catch a lot of issues early right".
 
-**Implementation status:** Not Started (Phase 7)
+**Implementation status:** Implemented — verified 2026-11-30: every page script is TypeScript compiled with `tsc` (strict, no output on type errors) into `bybe/static/js`; `tsc --noEmit` reports no errors.
 
 **Context:**
 
@@ -1834,7 +1834,7 @@ Added under "Paper Revisions Needed" (2026-11-29).
 
 **Proposal source:** Claude Code's `PROPOSE Phase 7` (2026-11-30). It reviewed the roadmap, DEC-029 to DEC-032, `docs/design/SCREEN_BRIEF.md`, the backend's routes and limits, and the project owner's Figma file "Bybe - High-Fidelity Wireframes": about 150 desktop screens, a Components page, and a Moodboard.
 
-**Implementation status:** Not Started
+**Implementation status:** In Progress — Pass 1 (steps 7.1–7.9, with 7.8b and 7.8c) and the checkpoint verified 2026-11-30 (`pytest` 738 passed, `tsc` clean, browser checks; see the roadmap's Phase 7 progress note). Remaining: steps 7.9b–7.9e (DEC-037), Pass 2 (7.10, 7.11), and the written browser checklist.
 
 **Context:**
 
@@ -1954,7 +1954,7 @@ Added under "Paper Revisions Needed" (2026-11-29).
 
 **Proposal source:** The project owner, testing step 7.8 on the real site (2026-11-30), found that an imported handout's opening slide ("Opening Challenge: What happens if the university database disappears tomorrow?", with a few labels under it) had become a concept, "Introduction to Database Systems". Lino's seatwork then asked three questions about it, and every answer was "not taught", because the slide explains nothing. The project owner asked that Gemini "evaluate if a concept actually explains something, and it should only take concepts that are the core of what the PDF is teaching about".
 
-**Implementation status:** Not Started
+**Implementation status:** Implemented — step 7.8b, verified 2026-11-30: tests for the `explains_something` flag, `NOTHING_TO_TEACH`, and "Leave this out" pass; live checks on real handouts were run when it was built.
 
 **Context:**
 
@@ -2007,7 +2007,7 @@ Added under "Paper Revisions Needed" (2026-11-29).
 
 A reference desk with the student's notes while teaching was discussed and set aside for now.
 
-**Implementation status:** Not Started
+**Implementation status:** Implemented — step 7.8c with its amendment, verified 2026-11-30: tests for the limits (5 words, 4 messages), the topic guide, the wrong-idea guards, "Lino gets it", and the prompts pass; browser checks of the topic guide (15 of 15) and of "Lino gets it" (25 of 25); live Flash-Lite checks of listening and grading (the router reply is not wrong, the stack mistake is caught, a full explanation ends with a question-free reply).
 
 **Context:**
 

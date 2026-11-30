@@ -488,23 +488,23 @@ The demo is on 2026-12-05; the date does not cut what this phase delivers.
 ### Steps (DEC-033)
 
 **Pass 1:**
-- [ ] 7.1 Setup: `package.json`, `tsconfig.json`, build scripts; a pages blueprint, base template, and static files; sign-in redirects for pages; `api.ts`, `types.ts`; CSS colour and font variables; page-route tests.
-- [ ] 7.2 Sign up and Log in, with their errors.
-- [ ] 7.3 App frame (sidebar with the Active Pool) and Home.
-- [ ] 7.4 Library: list, Import (with the error screens), module details, ticking concepts, subject area, adding to and removing from the Active Pool.
-- [ ] 7.5 Teach: the session plan and Choose what to teach.
-- [ ] 7.6 Backend: Teach Lino replies:
+- [x] 7.1 Setup: `package.json`, `tsconfig.json`, build scripts; a pages blueprint, base template, and static files; sign-in redirects for pages; `api.ts`, `types.ts`; CSS colour and font variables; page-route tests.
+- [x] 7.2 Sign up and Log in, with their errors.
+- [x] 7.3 App frame (sidebar with the Active Pool) and Home.
+- [x] 7.4 Library: list, Import (with the error screens), module details, ticking concepts, subject area, adding to and removing from the Active Pool.
+- [x] 7.5 Teach: the session plan and Choose what to teach.
+- [x] 7.6 Backend: Teach Lino replies:
   - Lino hears the earlier messages on the same concept;
   - a reply minimum;
   - the session cap counts concepts, with a per-concept message cap;
   - a conversation earns teaching XP once.
-- [ ] 7.7 The teaching chat, with "Lino is taking a nap" and the refusal messages.
-- [ ] 7.8 Seatwork, the answer reveal, the Report Card, and the level-up, rank-up, and streak moments.
-- [ ] 7.8b Imports keep only concepts that explain something (DEC-034): a clearer splitting prompt, a per-concept check that moves non-explaining parts to the skipped parts, a friendly message when nothing teachable is left, and "Leave this out" on the import review screen; tests and a live check on 2 or 3 real handouts.
-- [ ] 7.8c Teach Lino feels natural (DEC-035): a 5-word first explanation, up to 4 messages per concept with Lino ending the conversation when he gets it (amendment, 2026-11-30), Lino's rewritten listening prompt, incomplete never counted as wrong (listening and grading), the topic guide in three states, and 3 to 6 core-idea key terms at import; tests and live checks.
-- [ ] 7.9 Profile.
+- [x] 7.7 The teaching chat, with "Lino is taking a nap" and the refusal messages.
+- [x] 7.8 Seatwork, the answer reveal, the Report Card, and the level-up, rank-up, and streak moments.
+- [x] 7.8b Imports keep only concepts that explain something (DEC-034): a clearer splitting prompt, a per-concept check that moves non-explaining parts to the skipped parts, a friendly message when nothing teachable is left, and "Leave this out" on the import review screen; tests and a live check on 2 or 3 real handouts.
+- [x] 7.8c Teach Lino feels natural (DEC-035): a 5-word first explanation, up to 4 messages per concept with Lino ending the conversation when he gets it (amendment, 2026-11-30), Lino's rewritten listening prompt, incomplete never counted as wrong (listening and grading), the topic guide in three states, and 3 to 6 core-idea key terms at import; tests and live checks.
+- [x] 7.9 Profile.
 
-**Checkpoint:** the core loop works in the browser.
+**Checkpoint:** the core loop works in the browser. **Reached 2026-11-30** (see the progress note below).
 
 **Pass 2:**
 Demo refinement (DEC-036 and DEC-037, Accepted 2026-11-30), before 7.10:
@@ -519,9 +519,9 @@ Demo refinement (DEC-036 and DEC-037, Accepted 2026-11-30), before 7.10:
 ### Tasks
 
 - [ ] Build desktop HTML/CSS/TypeScript interfaces (TypeScript compiled to JavaScript with `tsc`, no framework; DEC-032, Accepted 2026-11-30). No phone layout for now; pages only wrap so narrow windows don't scroll sideways (DEC-033 amendment, 2026-11-30).
-- [ ] Implement study-module management screens.
-- [ ] Implement teaching-session screens. Requirement (project owner, 2026-11-26): during a session, the title of the concept currently being taught is shown at the top of the teaching screen, as a simple visible guide to what is being taught; it changes when the session moves to another concept. Lesson data includes `concept_title` for this (step 4.6). Guidance beyond the title (for example, key terms behind an optional "need a hint?" button) is to be decided with the Phase 5 and Phase 7 designs; the seatwork questions are never shown while teaching.
-- [ ] Display feedback, progression, and review information.
+- [x] Implement study-module management screens (step 7.4).
+- [x] Implement teaching-session screens (steps 7.5, 7.7, 7.8c; the concept's title is shown at the top, with the topic guide under it). Requirement (project owner, 2026-11-26): during a session, the title of the concept currently being taught is shown at the top of the teaching screen, as a simple visible guide to what is being taught; it changes when the session moves to another concept. Lesson data includes `concept_title` for this (step 4.6). Guidance beyond the title (for example, key terms behind an optional "need a hint?" button) is to be decided with the Phase 5 and Phase 7 designs; the seatwork questions are never shown while teaching.
+- [x] Display feedback, progression, and review information (steps 7.8 and 7.9).
 - [ ] Integrate Jacob's approved Lino illustrations and SVG animations.
 - [ ] Connect mascot animation states to application events.
 - [ ] Test core interactions and accessibility.
@@ -532,7 +532,11 @@ Demo refinement (DEC-036 and DEC-037, Accepted 2026-11-30), before 7.10:
 
 A student can complete the core learning workflow through the browser.
 
-**Status:** Not Started
+**Status:** In Progress — Pass 1 and the checkpoint are complete (verified 2026-11-30); the demo refinement steps 7.9b–7.9e, Pass 2 (7.10, 7.11), and the Knowledge Check stretch goal remain.
+
+### Progress Notes
+
+- **2026-11-30 — `UPDATE: Phase 7 checkpoint`.** Steps 7.1–7.9, 7.8b, and 7.8c are committed (`a55c433`, `68fb89b`, `04d7d8d`, `33e9a10` smoother page changes, `d858d72`, `c4e53cb`, `eb816a0`, `26a5f68`, `cc2aa67`, `718809c`, `3cf6154`, `72542c3`). Verified on `main` at `e43da59`: `pytest` 738 passed (9 deselected); `tsc --noEmit` with no errors. Browser checks with headless Edge against throwaway servers using fake Gemini answers: each step was checked when it was built; on 2026-11-30 the teaching chat and topic guide (15 of 15), "Lino gets it" (25 of 25), and the results flow were checked again. The results flow passed 6 of 8 checks: one failure came from the test server's sample student, set up as a returning student so Lino had already hatched (hatching on a first session is covered by passing route tests), and the other was a phone-width check that no longer applies (DEC-033 amendment). Live Gemini checks of imports (7.8b) and of listening and grading (7.8c) were run on 2026-11-30 when those steps were built. Not yet done: the written browser checklist and accessibility checks (7.11).
 
 ---
 
@@ -616,7 +620,7 @@ Coding agents must not mark tasks completed based solely on intended behavior.
 
 ## 4. Immediate Next Milestone
 
-**Current priority:** Phase 7 — Frontend and Lino Integration, built before Phase 6 as decided by DEC-030 (Accepted 2026-11-28). Phase 5 (User Progression and Gamification) was completed on 2026-11-29, so the backend supports the whole core loop: accounts, the Library and Active Pool, planned and chosen sessions, Feynman Essay lessons with Lino's reactions, seatwork and grading, XP, the account level, streaks, Lino's growth, Lino's memory, Mastery Points, ranks, and titles. The Phase 7 build plan is DEC-033 (Accepted 2026-11-30): steps 7.1–7.11 in two passes, starting with step 7.1 (setup). After Phase 7 comes Phase 6 (the remaining lesson types per DEC-027 and DEC-031, Accepted 2026-11-29, starting with Teach Lino's back-and-forth and Knowledge Check). The demo is on 2026-12-05; its format is not decided, and the date does not cut what Phase 7 delivers.
+**Current priority:** Phase 7 — Frontend and Lino Integration, built before Phase 6 as decided by DEC-030 (Accepted 2026-11-28). Phase 5 (User Progression and Gamification) was completed on 2026-11-29, so the backend supports the whole core loop: accounts, the Library and Active Pool, planned and chosen sessions, Feynman Essay lessons with Lino's reactions, seatwork and grading, XP, the account level, streaks, Lino's growth, Lino's memory, Mastery Points, ranks, and titles. The Phase 7 build plan is DEC-033 (Accepted 2026-11-30): steps 7.1–7.11 in two passes. Pass 1 and its checkpoint were completed and verified on 2026-11-30. Next comes the demo refinement of DEC-036 and DEC-037 (steps 7.9b–7.9e, starting with 7.9b, fair corrections), then Pass 2 (7.10, 7.11), with Knowledge Check as a stretch goal. After Phase 7 comes Phase 6 (the remaining lesson types per DEC-027 and DEC-031, Accepted 2026-11-29, starting with Teach Lino's back-and-forth and Knowledge Check). The demo is on 2026-12-05 and runs on the project owner's laptop (DEC-037); the date does not cut what Phase 7 delivers.
 
 Phases 0, 1, 2, 3, and 4 are complete. Phase 4 delivered the first learning-by-teaching session: free checks, Lino listening, seatwork questions, grading, and the session endpoints (DEC-026, DEC-028). Phase 3 delivered the CS/IT domain check, grounded concept segmentation with its fallbacks, the `Concept` table, the analyse endpoint, and saving with concepts (DEC-021 to DEC-024). Phase 2 delivered local PDF and pasted-text extraction with validation and a preview endpoint (DEC-018, DEC-020). Phase 1 delivered the application structure (DEC-012), environment-based configuration (DEC-013), MySQL connection (DEC-014), migrations (DEC-015), test-database strategy (DEC-016), and the `StudyModule` model with its create/retrieve/list API (DEC-017).
 
