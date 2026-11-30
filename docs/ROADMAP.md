@@ -507,6 +507,7 @@ The demo is on 2026-12-05; the date does not cut what this phase delivers.
 **Checkpoint:** the core loop works in the browser.
 
 **Pass 2:**
+- [ ] Clearer sessions (DEC-036, Accepted 2026-11-30): new concepts from one focus module per session, rotating; reviews grouped and labelled on the plan screen; the Active Pool renamed in the app's text. Its place in Phase 7 (before or after 7.10) and the new name are still to be chosen.
 - [ ] 7.10 Figma styling; Lino's SVG moods and simple reactions; "Name the egg". (No phone layout for now: DEC-033 amendment, 2026-11-30.)
 - [ ] 7.11 Browser checklist, basic accessibility (keyboard, focus, contrast), then `UPDATE`.
 

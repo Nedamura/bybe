@@ -1535,7 +1535,7 @@ Recorded by `RECORD PROPOSAL: Phase 5 (DEC-029)`, 2026-11-28.
   3. **All teaching happens in the Active Pool,** only on concepts that are ticked and whose module is in the pool. A lesson on any other concept is refused. Lessons already taught in an unfinished session are still graded at finish if the module is removed meanwhile (as in item 1b of the earlier amendment).
   4. **Returning a module: only what came due is due today** (Claude Code's recommendation 1, chosen). When a module returns to the pool, its learned, ticked concepts whose review came due while it was paused are due today; the others keep their own review dates. This replaces "returning it makes them due now" (item 6) and "returning its module makes it due now" (item 1c of the earlier amendment), so a quick edit (remove, untick, return) never floods the student with reviews, and a long pause never counts as overdue time.
   5. **Two ways to start a session** in the Active Pool, each chosen per session (option B, chosen; nothing stays switched on):
-     - **"Start session" (Lino picks), the default:** the session builder (item 7, step 5.4a) plans from every module in the pool: reviews first (at most 2; concepts with a wrong idea Lino believes, then the most overdue), then **new concepts taking turns between the pool's modules**, each module in its own order (for example Databases 1, OOP 1, Databases 2, OOP 2; Claude Code's recommendation 2a, chosen), up to 3 lessons; no new concepts while 8 or more reviews are overdue. This settles the order of new concepts across modules, which item 7 did not state.
+     - **"Start session" (Lino picks), the default:** the session builder (item 7, step 5.4a) plans from every module in the pool: reviews first (at most 2; concepts with a wrong idea Lino believes, then the most overdue), then **new concepts taking turns between the pool's modules**, each module in its own order (for example Databases 1, OOP 1, Databases 2, OOP 2; Claude Code's recommendation 2a, chosen), up to 3 lessons; no new concepts while 8 or more reviews are overdue. This settles the order of new concepts across modules, which item 7 did not state. *(Amended by DEC-036, Accepted 2026-11-30: new concepts come from one focus module per session, rotating between the pool's modules; reviews still come from any module.)*
      - **"Choose what to teach" (focus):** the student picks **one module** in the pool, then up to 6 of its ticked concepts (the lesson cap, item 7); that session's plan is exactly those concepts. Spaced repetition is unchanged: a chosen concept that is due or new moves the review ladder as usual; one that is not yet due is extra practice (it keeps its ladder step and restarts its review timer, never moving up; a confirmed wrong idea still sends it back to 1 day), as already built in step 5.3a.
      - **c. "Choose what to teach" shows what needs attention, step by step** (progressive disclosure; nothing is pre-selected, and the student always decides):
        - **First, the modules,** each with counts of its ticked concepts: **needs fixing** (a wrong idea Lino believes and due), **due** for review, and **new**; for example "1 needs fixing · 3 due · 4 new".
@@ -2069,6 +2069,67 @@ A reference desk with the student's notes while teaching was discussed and set a
 
 ---
 
+### DEC-036 — Clearer Sessions: One Focus Module for New Concepts
+**Classification:** Working decision
+
+**Decision status:** Accepted
+
+**Approval source:** Project owner, explicit `APPROVE then commit and push`, 2026-11-30, right after `RECORD PROPOSAL` recorded this proposal. Approved scope: the proposal below (option C, items 1 to 5). The approval did not answer the open questions, so they stay open and are settled before or during `IMPLEMENT` (the new name, open question 1, is the project owner's choice).
+
+**Implementation status:** Not Started
+
+**Proposal source:** The project owner, 2026-11-30: "I feel like the active pool is confusing, since it combines multiple concepts from different modules into one session, any improvements or revisals we could do?" Claude Code compared four options in discussion, then in `PROPOSE: clearer sessions`. Recorded by `RECORD PROPOSAL`, 2026-11-30.
+
+**Context:**
+
+- "Start session" (DEC-029, `bybe/progress/planner.py`) plans 3 lessons (`PLAN_MAX_LESSONS`): up to 2 due reviews first (`PLAN_MAX_REVIEWS`: wrong ideas Lino believes, then the most overdue), from any pool module; then new concepts **taking turns between the pool's modules**; none while 8 or more reviews are overdue (`PLAN_NO_NEW_WHEN_OVERDUE`).
+- With 3 modules and nothing due, a session is one new concept from each module (for example Stacks, then Routers, then SQL): the most subject-jumping possible, with nothing on screen explaining why these concepts were picked together.
+- "Active Pool" is an abstract name for "the modules I'm studying now".
+- "Choose what to teach" already teaches one module at a time.
+
+**Options considered:**
+
+| Option | Idea | Benefits | Risks and cost |
+|---|---|---|---|
+| A | One module per whole session, reviews included | Most focused; simplest to explain | Reviews due in other modules wait; a wrong idea Lino believes could stay longer |
+| B | Keep the mix; group lessons by module and show reasons | Smallest change | Still jumps between subjects |
+| **C (recommended)** | New concepts from one focus module per session; reviews from any module, grouped and labelled | Focused new learning while reviews stay on schedule; matches research that new material is learned better in blocks and mixed reviews help memory and telling topics apart | Moderate planner change; amends DEC-029 |
+| D | Remove the pool: the student picks a module each time, plus a separate "Review" button | Very clear | Large redesign of Home, the sidebar, the planner, DEC-025 and DEC-029 |
+
+**Proposal (option C, with B's labels and a clearer name):**
+
+1. **One focus module per session:** all new concepts in a "Start session" plan come from one pool module. **Rotation:** the focus module is the pool module with untaught (ticked) concepts that has gone longest without a new concept being taught; pool order breaks ties. It changes only after teaching, so refreshing the page doesn't reshuffle the plan.
+2. **Reviews unchanged:** wrong ideas first, then the most overdue, from any pool module, before new concepts; the catch-up rule (8 or more overdue: reviews only) stays.
+3. **The plan screen explains itself:** lessons grouped under headings (for example "Quick reviews" and "New in Data Structures"); each lesson shows a short reason ("Lino believes something wrong", "Due for review", "New"); Lino's line sums up the session ("Today: new ideas from Data Structures, plus 2 quick reviews").
+4. **Rename "Active Pool" in the app's text** to a plainer name (for example "Studying now" or "My courses"; to be chosen). Code, routes, and database names stay.
+5. **"Choose what to teach" is unchanged.**
+
+**Rationale:** removes the subject-jumping for new material, the hardest kind of learning, without delaying reviews; the labels answer "why these concepts?"; a plain name makes the pool understandable without explanation. Phase 6's quicker review lesson types will make a mixed review block lighter over time.
+
+**Affected components:**
+
+- `bybe/progress/planner.py` (`plan_session`; `taking_turns` is no longer used for new concepts), which needs each module's last new-concept date, taken from Lino's memory if its dates allow (open question 2);
+- the session plan screen (`teach.html` / `teach.ts`, grouping and reasons), and the Home, sidebar, Library, and dialog text for the rename;
+- tests: `test_planner`, `test_progression_guarantees` (every pool module must still get its turn), and `test_pages`.
+- No Gemini cost change.
+
+**Consequences if accepted:**
+
+- **Amends DEC-029:** "new concepts taking turns between modules" becomes "one focus module per session, rotating". DEC-025's Active Pool itself stays.
+- The "Choosing and focusing concepts" row under "Paper Revisions Needed" is updated (the paper does not describe this level of detail).
+- `docs/ROADMAP.md` gains a Phase 7 step for it, placed by the project owner.
+
+**Open questions:**
+
+1. The new name for the Active Pool.
+2. Whether the rotation can use existing stored dates (Lino's memory), or needs a new stored date per pool module (a database change).
+3. Whether Home shows the next focus module before starting ("Next up: Data Structures").
+4. Where it goes in Phase 7: before or after 7.10.
+
+**Still to settle before or during implementation:** open questions 1 (the name; the project owner chooses), 3 (Home's "Next up"), and 4 (the step's place in Phase 7); open question 2 is checked in the code at implementation.
+
+---
+
 ## 4. Proposed Architectural Changes
 
 ## 5. Unresolved Decisions
@@ -2104,7 +2165,7 @@ Differences between the built application's design and research paper Draft v0.7
 | Streaks | Increment per new calendar day; reset after 48 hours unless a Streak Freeze is consumed; streak multipliers | +1 per new Manila day with a finished session, reset to 1 after a missed day, best streak kept; no multiplier; Streak Freeze postponed to Phase 8 | DEC-029 (Accepted) |
 | Currency and wallet | Net XP converted to coins in a Wallet each session | Postponed to Phase 8 (Marketplace) | DEC-029 (Accepted) |
 | Ranks and titles | Not described ("user rank" mentioned only) | 20 academic ranks (Kindergarten to Professor) from total Mastery Points (concepts' places on the review ladder, fading when overdue); rank down only after 7 days below, one tier at a time; titles per subject area from Undergraduate up, never lost but can become rusty; up to 3 titles on the profile | DEC-029 (Accepted) |
-| Choosing and focusing concepts | Not described | Concepts of a module are ticked or unticked in the Library, only while the module is out of the Active Pool; all teaching happens in the pool; a learned concept that is set aside (unticked or paused) keeps its Mastery Points for 30 days, then loses 1 per week; returning a module makes only the concepts that came due while it was paused due today; sessions start either with "Start session" (Lino picks, new concepts taking turns between modules) or "Choose what to teach" (one module and up to 6 of its concepts, shown by priority), with extra practice that never moves the review ladder up | DEC-029 (Accepted; amended 2026-11-28) |
+| Choosing and focusing concepts | Not described | Concepts of a module are ticked or unticked in the Library, only while the module is out of the Active Pool; all teaching happens in the pool; a learned concept that is set aside (unticked or paused) keeps its Mastery Points for 30 days, then loses 1 per week; returning a module makes only the concepts that came due while it was paused due today; sessions start either with "Start session" (Lino picks: new concepts from one focus module per session, rotating between modules; due reviews from any module, grouped and labelled) or "Choose what to teach" (one module and up to 6 of its concepts, shown by priority), with extra practice that never moves the review ladder up | DEC-029 (Accepted; amended 2026-11-28), DEC-036 (Accepted 2026-11-30) |
 | Non-punitive design | "No hard lockout or stamina loss"; non-punitive bonus | Eight written principles and a checklist for every feature (never block studying, never take away what was earned, mistakes become learning, honest but never accusing, and more) | DEC-008, DEC-029 (Accepted) |
 | User accounts | User authentication (method not specified) | Username and password (hashed), Flask-Login cookie sessions, owners on modules and sessions | DEC-029 (Accepted) |
 | Account level | Not described | A level from lifetime XP with no cap (250 XP for level 2, then 60 more per level); never goes down; level-ups are celebrated, with rewards possible from Phase 8 | DEC-029 (Accepted; amended 2026-11-28) |
