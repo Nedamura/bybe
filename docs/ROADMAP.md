@@ -507,12 +507,12 @@ The demo is on 2026-12-05; the date does not cut what this phase delivers.
 **Checkpoint:** the core loop works in the browser.
 
 **Pass 2:**
-- [ ] 7.10 Figma styling; Lino's SVG moods and simple reactions; "Name the egg"; phone layout.
+- [ ] 7.10 Figma styling; Lino's SVG moods and simple reactions; "Name the egg". (No phone layout for now: DEC-033 amendment, 2026-11-30.)
 - [ ] 7.11 Browser checklist, basic accessibility (keyboard, focus, contrast), then `UPDATE`.
 
 ### Tasks
 
-- [ ] Build responsive HTML/CSS/TypeScript interfaces (TypeScript compiled to JavaScript with `tsc`, no framework; DEC-032, Accepted 2026-11-30).
+- [ ] Build desktop HTML/CSS/TypeScript interfaces (TypeScript compiled to JavaScript with `tsc`, no framework; DEC-032, Accepted 2026-11-30). No phone layout for now; pages only wrap so narrow windows don't scroll sideways (DEC-033 amendment, 2026-11-30).
 - [ ] Implement study-module management screens.
 - [ ] Implement teaching-session screens. Requirement (project owner, 2026-11-26): during a session, the title of the concept currently being taught is shown at the top of the teaching screen, as a simple visible guide to what is being taught; it changes when the session moves to another concept. Lesson data includes `concept_title` for this (step 4.6). Guidance beyond the title (for example, key terms behind an optional "need a hint?" button) is to be decided with the Phase 5 and Phase 7 designs; the seatwork questions are never shown while teaching.
 - [ ] Display feedback, progression, and review information.

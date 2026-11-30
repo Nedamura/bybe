@@ -1857,7 +1857,7 @@ Added under "Paper Revisions Needed" (2026-11-29).
 3. **Two passes, with a checkpoint** (settles DEC-030 open question 3):
    - **Pass 1:** every core screen works end to end, using the Figma colours, fonts, and layout.
    - **Checkpoint:** the core loop works in the browser.
-   - **Pass 2:** the Figma details, Lino's moods and simple reactions, "Name the egg", and the phone layout.
+   - **Pass 2:** the Figma details, Lino's moods and simple reactions, "Name the egg", and the phone layout. *(Amended 2026-11-30: no phone layout for now; see the amendment below.)*
 4. **Teach Lino replies, brought forward from Phase 6** (option A; settles DEC-031 open question 8):
    - Lino hears the earlier messages on the same concept in the session.
    - Replies have a lower minimum than the first explanation. Both are settings, starting at 3 words for a reply, while the first explanation keeps 25.
@@ -1879,7 +1879,7 @@ Added under "Paper Revisions Needed" (2026-11-29).
    | Filler wording ("Est. 1926", "Wassup Homie", "Proof 084-B", and similar) | Replaced with the screen brief's plain wording |
 
 7. **Missing screens** (the session plan list, "Lino is taking a nap", sign-in errors, explanation refusals) are built from the screen brief's wording in Pass 1. Figma designs for them are optional.
-8. **Layout:** desktop first. The phone layout (the Figma phone tab bar) comes in Pass 2.
+8. **Layout:** desktop first. The phone layout (the Figma phone tab bar) comes in Pass 2. *(Amended 2026-11-30: desktop only for now; the phone layout is deferred. See the amendment below.)*
 9. **Testing** (settles DEC-032 open question 3):
    - pytest tests for the page routes (each page loads, and signed-out visitors are sent to sign-in), plus backend tests for item 4;
    - `tsc` type checking in every build;
@@ -1905,7 +1905,7 @@ Added under "Paper Revisions Needed" (2026-11-29).
 | 7.9 | Profile (Lino's name and colour, titles, stats) |
 | **Checkpoint** | The core loop works in the browser |
 | **Pass 2** | |
-| 7.10 | Figma styling; Lino's SVG moods and simple reactions; "Name the egg"; phone layout |
+| 7.10 | Figma styling; Lino's SVG moods and simple reactions; "Name the egg" (the phone layout was removed by the amendment below) |
 | 7.11 | Browser checklist, basic accessibility (keyboard, focus, contrast), then `UPDATE` |
 
 **Alternatives considered:**
@@ -1928,6 +1928,20 @@ Added under "Paper Revisions Needed" (2026-11-29).
 - **`PROJECT_CONTEXT.md` §7** describes the back-and-forth as Phase 6. Updating it needs the project owner's approval.
 
 **Paper differences:** a lower minimum for replies in a Teach Lino conversation. This updates the "Explanation length" row under "Paper Revisions Needed" (2026-11-30).
+
+#### Amendment (2026-11-30): no phone layout for now
+
+**Decision status:** Accepted
+
+**Approval source:** Project owner, explicit `APPROVE no phone layout, then update whatever needs to be updated for all docs`, 2026-11-30, after "no phone layout or mobile layout for now". Approved scope: Claude Code's recommendation, items 1 to 3 below.
+
+**Decision:**
+
+1. **No phone layout in Phase 7:** the Figma phone tab bar and any phone-specific screens are not built. Step 7.10 no longer includes a phone layout. Items 3 and 8 and the step table above are amended accordingly.
+2. **The existing wrapping CSS stays:** pages already wrap so a narrow window does not scroll sideways. It costs nothing to keep and also protects narrow laptop windows. It is not a phone design, and phone widths are no longer part of the browser checks.
+3. **Deferred, not dropped:** a phone layout can be proposed again after the demo.
+
+**Consequences:** the roadmap's step 7.10 and its "responsive interfaces" task, and `docs/design/SCREEN_BRIEF.md` ("Works on a phone and a laptop"), are updated to say desktop only for now.
 
 ---
 

@@ -2875,7 +2875,7 @@ a.choice:hover {
   }
 }
 
-/* A narrow screen: the sidebar goes above the page (the phone tab bar comes in step 7.10) */
+/* A narrow window: the sidebar goes above the page (no phone layout for now: DEC-033 amendment) */
 @media (max-width: 900px) {
   .app {
     grid-template-columns: minmax(0, 1fr);

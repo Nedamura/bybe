@@ -38,8 +38,8 @@
 
 ## Screens everywhere (required)
 
-- **Navigation** between: Home (Active Pool), Library, Profile, plus Sign out. Your call: a top bar, a side bar, or a bottom bar on phones.
-- **Works on a phone and a laptop.**
+- **Navigation** between: Home (Active Pool), Library, Profile, plus Sign out. Your call: a top bar or a side bar. (A bottom bar on phones is deferred with the phone layout.)
+- **Works on a laptop.** A phone layout is deferred for now (DEC-033 amendment, 2026-11-30); pages only need to avoid sideways scrolling in a narrow window.
 - **"Lino is taking a nap"**: when the AI is unavailable, any screen that waits on Lino shows a sleepy Lino and "Lino is taking a nap. Please try again in a few minutes." with a Try again button. Nothing the student wrote is lost.
 - **Loading:** Lino thinking while he listens or grades (it can take a few seconds).
 - **Not signed in:** sends the student to Sign in.
