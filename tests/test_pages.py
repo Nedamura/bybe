@@ -1,5 +1,10 @@
-"""The browser pages (Phase 7 step 7.1, DEC-033): pages load, signed-out visitors are sent to sign
-in, the API keeps answering with JSON, and a missing TypeScript build is pointed out."""
+"""The browser pages (Phase 7, DEC-033): pages load, signed-out visitors are sent to sign in (and
+signed-in students past the account pages), the API keeps answering with JSON, and a missing
+TypeScript build is pointed out."""
+
+import pytest
+
+from bybe.routes.pages import safe_next
 
 DEV_NOTICE = "The page scripts haven't been built yet"
 
@@ -20,11 +25,82 @@ def test_home_loads_for_a_signed_in_student(client):
     assert 'href="/static/css/bybe.css"' in page
 
 
-def test_sign_in_page_loads_for_anyone(anonymous_client):
+def test_log_in_page_loads_for_signed_out_visitors(anonymous_client):
     response = anonymous_client.get("/login")
 
     assert response.status_code == 200
-    assert "<title>Sign in · Bybe</title>" in response.get_data(as_text=True)
+    page = response.get_data(as_text=True)
+    assert "<title>Log in · Bybe</title>" in page
+    assert 'autocomplete="current-password"' in page
+    assert '<script type="module" src="/static/js/login.js">' in page
+    assert 'href="/signup"' in page
+
+
+def test_sign_up_page_loads_for_signed_out_visitors(anonymous_client):
+    response = anonymous_client.get("/signup")
+
+    assert response.status_code == 200
+    page = response.get_data(as_text=True)
+    assert "<title>Create an account · Bybe</title>" in page
+    assert 'autocomplete="new-password"' in page
+    assert "3–30 letters, numbers, or underscores." in page
+    assert '<script type="module" src="/static/js/signup.js">' in page
+    assert 'href="/login"' in page
+
+
+def test_home_has_a_sign_out_button(client):
+    assert "data-sign-out" in client.get("/").get_data(as_text=True)
+
+
+@pytest.mark.parametrize("path", ["/login", "/signup"])
+def test_signed_in_students_skip_the_account_pages(client, path):
+    response = client.get(path)
+
+    assert response.status_code == 302
+    assert response.headers["Location"] == "/"
+
+
+def test_log_in_page_sends_a_signed_in_student_on_to_next(client):
+    response = client.get("/login?next=/library")
+
+    assert response.headers["Location"] == "/library"
+
+
+@pytest.mark.parametrize(
+    "next_page",
+    [
+        "https://evil.example/",
+        "//evil.example/",
+        "/\\evil.example",
+        "evil.example",
+        "javascript:alert(1)",
+        "/ok\nSet-Cookie: x",
+        "",
+        None,
+    ],
+)
+def test_safe_next_refuses_anything_but_a_path_on_bybe(next_page):
+    assert safe_next(next_page) == "/"
+
+
+@pytest.mark.parametrize("next_page", ["/", "/library", "/session/12?lesson=2"])
+def test_safe_next_keeps_paths_on_bybe(next_page):
+    assert safe_next(next_page) == next_page
+
+
+def test_log_in_page_never_sends_a_signed_in_student_off_site(client):
+    response = client.get("/login?next=//evil.example/")
+
+    assert response.headers["Location"] == "/"
+
+
+def test_signing_out_then_opening_home_asks_to_sign_in_again(client):
+    assert client.post("/api/auth/logout").status_code == 200
+
+    response = client.get("/")
+
+    assert response.status_code == 302
+    assert response.headers["Location"] == "/login?next=/"
 
 
 def test_the_api_still_answers_signed_out_requests_with_json(anonymous_client):

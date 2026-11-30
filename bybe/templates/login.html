@@ -1,12 +1,37 @@
-{% extends "base.html" %}
+{% extends "account_base.html" %}
+{% set account_theme = "dark" %}
 
-{% block title %}Sign in · Bybe{% endblock %}
+{% block title %}Log in · Bybe{% endblock %}
+{% block heading %}Log in{% endblock %}
 
-{% block content %}
-  {# A placeholder until step 7.2 builds Sign up and Log in. Pages that need an account send
-     signed-out visitors here. #}
-  <main class="page">
-    <h1 class="display">bybe<span class="logo-dot">.</span></h1>
-    <p>Signing in from this page comes in the next step.</p>
-  </main>
+{% block fields %}
+  <div class="field" data-field="username">
+    <label class="field__label" for="username">Username</label>
+    <input class="field__input" id="username" name="username" type="text"
+           placeholder="Enter your username" autocomplete="username"
+           autocapitalize="none" spellcheck="false" maxlength="30" required
+           aria-describedby="username-problem">
+    <p class="field__help" id="username-problem" data-field-problem hidden></p>
+  </div>
+
+  <div class="field" data-field="password">
+    <label class="field__label" for="password">Password</label>
+    <input class="field__input" id="password" name="password" type="password"
+           placeholder="Enter your password" autocomplete="current-password"
+           maxlength="128" required aria-describedby="password-problem">
+    <p class="field__help" id="password-problem" data-field-problem hidden></p>
+  </div>
+
+  <button class="button account__submit" type="submit" data-busy-text="Logging in…">Log in</button>
+{% endblock %}
+
+{% block switch %}
+  New to Bybe? <a href="{{ url_for('pages.signup') }}">Sign up <span aria-hidden="true">→</span></a>
+{% endblock %}
+
+{% block panel_title %}Welcome back.{% endblock %}
+{% block panel_text %}Your notes and Lino are waiting.{% endblock %}
+
+{% block scripts %}
+  <script type="module" src="{{ url_for('static', filename='js/login.js') }}"></script>
 {% endblock %}

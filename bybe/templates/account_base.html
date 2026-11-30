@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{# The card shared by Log in and Sign up (Figma "Account access"): a form on one side and Lino's
+   panel on the other. `account_theme` picks the colours: "dark" puts the form on ink (Log in),
+   "light" puts it on paper (Sign up). #}
+
+{% block content %}
+  <main class="account account--{{ account_theme }}">
+    <div class="account__card">
+      <section class="account__form-side" aria-labelledby="account-heading">
+        <p class="account__logo" aria-hidden="true">bybe.</p>
+        <h1 id="account-heading" class="account__heading">{% block heading %}{% endblock %}</h1>
+
+        <form class="account__form" data-account-form novalidate>
+          <p class="account__problem" data-form-problem role="alert" hidden></p>
+          {% block fields %}{% endblock %}
+        </form>
+
+        <p class="account__switch">{% block switch %}{% endblock %}</p>
+      </section>
+
+      <aside class="account__panel" aria-hidden="true">
+        {# Lino's illustration goes here in step 7.10 (placeholder SVG art, DEC-033 item 5). #}
+        <p class="account__panel-logo">bybe.</p>
+        <div class="account__rays"></div>
+        <p class="account__panel-title">{% block panel_title %}{% endblock %}</p>
+        <p class="account__panel-text">{% block panel_text %}{% endblock %}</p>
+      </aside>
+    </div>
+  </main>
+{% endblock %}

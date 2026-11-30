@@ -195,6 +195,226 @@ h1, h2, h3 {
   color: var(--bybe-error);
 }
 
+/* ------------------------------------------------------------------ Log in and Sign up
+ * Figma "ACCOUNT — Log in" and "ACCOUNT — Sign up": a card with the form on one side and Lino's
+ * panel on the other. Log in is dark (the form on ink), Sign up is light (the form on paper).
+ */
+
+.account {
+  --account-card: #38383a;
+  --account-card-edge: #74716c;
+  --account-card-shadow: #171719;
+  --account-text: #fff6e8;
+  --account-muted: #e2dcd1;
+  --account-logo: #e7c879;
+  --account-input: #2c2c2e;
+  --account-input-edge: #898681;
+  --account-link: var(--bybe-action);
+  --account-error: #f2b8a0; /* a lighter rust, readable on the dark card */
+  --account-panel: #fcf8ec;
+  --account-panel-text: #302922;
+  --account-rays: rgba(48, 41, 34, 0.06);
+
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* lets the card shrink on a narrow screen */
+  place-items: center;
+  padding: 48px 24px;
+  background-color: #f3ebdd;
+  background-image: radial-gradient(rgba(37, 37, 37, 0.07) 1px, transparent 1px);
+  background-size: 6px 6px;
+}
+
+.account--light {
+  --account-card: #fcf8ec;
+  --account-card-edge: var(--bybe-ink);
+  --account-card-shadow: #d4c5aa;
+  --account-text: #25251e;
+  --account-muted: #62594b;
+  --account-logo: #6b512e;
+  --account-input: #fffcf4;
+  --account-input-edge: #ccbda3;
+  --account-link: #7e531d;
+  --account-error: var(--bybe-error);
+  --account-panel: #27281d;
+  --account-panel-text: #fff3d0;
+  --account-rays: rgba(255, 243, 208, 0.06);
+}
+
+.account__card {
+  width: min(1104px, 100%);
+  min-height: 640px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 11px;
+  padding: 11px;
+  border: 1px solid var(--account-card-edge);
+  border-radius: 32px;
+  background: var(--account-card);
+  box-shadow: 7px 9px 0 var(--account-card-shadow);
+}
+
+/* Log in has the form on the left; Sign up mirrors it */
+.account--light .account__form-side {
+  order: 2;
+}
+
+.account__form-side {
+  align-self: center;
+  width: min(424px, 100%);
+  justify-self: center;
+  padding: 40px 0;
+  color: var(--account-text);
+}
+
+.account__logo {
+  margin: 0;
+  color: var(--account-logo);
+  font: 400 1.75rem/1.2 var(--font-display);
+}
+
+.account__heading {
+  margin: 4px 0 24px;
+  font: 400 3rem/1.2 var(--font-display);
+}
+
+.account__form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.account .field__label {
+  font-size: 0.9375rem;
+}
+
+.account .field__input {
+  border: 1px solid var(--account-input-edge);
+  border-radius: 8px;
+  padding: 11px 12px;
+  background: var(--account-input);
+  color: var(--account-text);
+}
+
+.account .field__input::placeholder {
+  color: var(--account-muted);
+  opacity: 0.85;
+}
+
+.account .field__help {
+  color: var(--account-muted);
+  font-size: 0.75rem;
+}
+
+.account .field--error .field__input {
+  border-color: var(--account-error);
+}
+
+.account .field--error .field__help {
+  color: var(--account-error);
+}
+
+.account__problem {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--account-error);
+  border-radius: 8px;
+  color: var(--account-error);
+  font-size: 0.875rem;
+}
+
+.account__submit {
+  justify-content: center;
+  width: 100%;
+  margin-top: 4px;
+  padding: 13px 18px;
+  font-size: 1rem;
+}
+
+.account__switch {
+  margin: 24px 0 0;
+  text-align: center;
+  color: var(--account-muted);
+  font-size: 0.875rem;
+}
+
+.account__switch a {
+  margin-left: 8px;
+  color: var(--account-link);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.account__switch a:hover {
+  text-decoration: underline;
+}
+
+.account__panel {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 56px 32px 64px;
+  border-radius: 23px;
+  background: var(--account-panel);
+  color: var(--account-panel-text);
+  text-align: center;
+}
+
+/* The sunburst behind Lino (Figma "Letterpress iris and rays") */
+.account__rays {
+  position: absolute;
+  inset: -50%;
+  background: repeating-conic-gradient(
+    from 0deg at 50% 50%,
+    var(--account-rays) 0deg 6deg,
+    transparent 6deg 15deg
+  );
+  pointer-events: none;
+}
+
+.account__panel-logo,
+.account__panel-title,
+.account__panel-text {
+  position: relative; /* above the rays */
+  margin: 0;
+}
+
+.account__panel-logo {
+  font: 400 3.375rem/1.2 var(--font-display);
+}
+
+.account__panel-title {
+  margin-top: auto;
+  font: 400 2.375rem/1.2 var(--font-display);
+}
+
+.account__panel-text {
+  margin-top: 8px;
+  font: italic 400 1.0625rem/1.2 var(--font-display);
+}
+
+@media (max-width: 860px) {
+  .account {
+    padding: 24px 16px;
+  }
+
+  .account__card {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .account__panel {
+    display: none; /* the form is what matters on a small screen */
+  }
+
+  .account__form-side {
+    padding: 24px 16px;
+  }
+}
+
 /* ------------------------------------------------------------------ development only */
 
 .dev-notice {
