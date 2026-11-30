@@ -34,6 +34,7 @@ def answer(**changes):
         "in_english": True,
         "on_topic": True,
         "wrong_ideas": [],
+        "corrected_wrong_ideas": [],
         "missing_points": [],
         "unexplained_terms": [],
         "simplicity": 0.8,
@@ -54,9 +55,17 @@ class FakeListener:
         self.calls = []
 
     def listen(
-        self, concept_title, concept_text, explanation, earlier_turns=(), last=False, topics=()
+        self,
+        concept_title,
+        concept_text,
+        explanation,
+        earlier_turns=(),
+        last=False,
+        topics=(),
+        earlier_wrong_ideas=(),
     ):
         self.calls.append((concept_title, concept_text, explanation))
+        self.earlier_wrong_ideas = list(earlier_wrong_ideas)
         if self.error:
             raise self.error
         return self.answer
@@ -86,6 +95,7 @@ def test_returns_lino_reaction_needs_and_simplicity():
             "missing_points": ["Push adds an item to the top"],
             "unexplained_terms": [],
             "topics": {},  # the concept has no topics (key terms)
+            "corrected_ideas": [],
             "lino_gets_it": False,  # a missing point is left
         },
         simplicity=0.8,
@@ -255,7 +265,9 @@ def test_the_topic_guide_lists_the_concepts_topics_in_three_states():
 
 def test_the_topic_guide_ignores_topics_the_concept_does_not_have():
     concept = SimpleNamespace(title="Stacks", content=NOTES, key_terms=["push"])
-    listener = FakeListener(answer(topics=[topic("queue", "explained"), topic("push", "mentioned")]))
+    listener = FakeListener(
+        answer(topics=[topic("queue", "explained"), topic("push", "mentioned")])
+    )
 
     result = listen_to_explanation(listener, concept, EXPLANATION)
 
@@ -305,7 +317,11 @@ def test_a_topic_explained_wrongly_is_only_mentioned():
 
 def test_a_lone_word_is_never_a_wrong_idea():
     concept = SimpleNamespace(title="Stacks", content=NOTES, key_terms=[])
-    lone = WrongIdea(student_quote="pop", notes_quote="Pop: removes the item at the top of the stack.", kind="false")
+    lone = WrongIdea(
+        student_quote="pop",
+        notes_quote="Pop: removes the item at the top of the stack.",
+        kind="false",
+    )
 
     result = listen_to_explanation(FakeListener(answer(wrong_ideas=[lone])), concept, EXPLANATION)
 
@@ -399,3 +415,145 @@ def test_a_fixed_line_replaces_a_got_it_reply_that_asks_or_is_empty(got_it):
     from bybe.lessons.listening import GOT_IT_LINE
 
     assert heard(answer(lino_got_it_reaction=got_it)).reaction == GOT_IT_LINE
+
+
+# ---------------------------------------------------------------- corrections (DEC-037)
+
+POP_WRONG = {
+    "student_quote": "Pop takes the bottom plate out first",
+    "notes_quote": "removes the item at the top",
+}
+PUSH_WRONG = {
+    "student_quote": "push adds to the bottom",
+    "notes_quote": "Push adds an item to the top",
+}
+
+
+def test_earlier_wrong_ideas_are_given_to_lino():
+    listener = FakeListener(answer())
+
+    listen_to_explanation(listener, CONCEPT, EXPLANATION, earlier_wrong_ideas=[POP_WRONG])
+
+    assert listener.earlier_wrong_ideas == ["Pop takes the bottom plate out first"]
+
+
+CORRECTED = "No wait, pop takes the top plate, not the bottom one."
+
+
+def correction(earlier, evidence=CORRECTED):
+    from bybe.ai.gemini_listener import Correction
+
+    return Correction(earlier_quote=earlier, correction_quote=evidence)
+
+
+def test_a_correction_counts_only_if_it_matches_an_earlier_wrong_idea():
+    reported = [
+        correction("  pop takes the BOTTOM plate out first "),
+        correction("something Lino never believed"),
+    ]
+    listener = FakeListener(answer(corrected_wrong_ideas=reported))
+
+    result = listen_to_explanation(
+        listener, CONCEPT, CORRECTED, earlier_wrong_ideas=[POP_WRONG, PUSH_WRONG]
+    )
+
+    assert result.needs["corrected_ideas"] == ["Pop takes the bottom plate out first"]
+
+
+@pytest.mark.parametrize(
+    "evidence", ["the top plate comes off first", "on top"], ids=["not-said", "too-short"]
+)
+def test_a_correction_needs_the_students_words_as_evidence(evidence):
+    listener = FakeListener(
+        answer(corrected_wrong_ideas=[correction(POP_WRONG["student_quote"], evidence)])
+    )
+
+    result = listen_to_explanation(listener, CONCEPT, EXPLANATION, earlier_wrong_ideas=[POP_WRONG])
+
+    assert result.needs["corrected_ideas"] == []
+
+
+def test_an_uncorrected_earlier_mistake_keeps_its_topic_down_and_lino_from_getting_it():
+    concept = SimpleNamespace(title="Stacks", content=NOTES, key_terms=["pop"])
+    listener = FakeListener(answer(topics=[topic("pop", "explained")]))
+
+    result = listen_to_explanation(
+        listener, concept, EXPLANATION, earlier_topics={"pop": "mentioned"},
+        earlier_wrong_ideas=[POP_WRONG],
+    )
+
+    assert result.needs["topics"] == {"pop": "mentioned"}
+    assert result.needs["lino_gets_it"] is False
+
+
+def test_once_corrected_the_topic_can_be_explained_and_lino_can_get_it():
+    concept = SimpleNamespace(title="Stacks", content=NOTES, key_terms=["pop"])
+    listener = FakeListener(
+        answer(
+            topics=[topic("pop", "explained")],
+            corrected_wrong_ideas=[correction(POP_WRONG["student_quote"])],
+        )
+    )
+
+    result = listen_to_explanation(
+        listener, concept, CORRECTED, earlier_topics={"pop": "mentioned"},
+        earlier_wrong_ideas=[POP_WRONG],
+    )
+
+    assert result.needs["topics"] == {"pop": "explained"}
+    assert result.needs["lino_gets_it"] is True
+
+
+def test_still_believed_leaves_out_corrected_ideas():
+    from bybe.lessons.listening import still_believed
+
+    messages = [
+        {"wrong_ideas": [POP_WRONG, PUSH_WRONG]},
+        {"wrong_ideas": [], "corrected_ideas": ["Pop takes the bottom plate out first"]},
+    ]
+
+    assert still_believed(messages) == [PUSH_WRONG]
+
+
+def test_a_mistake_said_again_after_a_correction_is_believed_again():
+    from bybe.lessons.listening import still_believed
+
+    messages = [
+        {"wrong_ideas": [POP_WRONG]},
+        {"wrong_ideas": [], "corrected_ideas": [POP_WRONG["student_quote"]]},
+        {"wrong_ideas": [POP_WRONG]},
+    ]
+
+    assert still_believed(messages) == [POP_WRONG]
+
+
+def test_still_believed_has_no_repeats_and_keeps_old_messages_working():
+    from bybe.lessons.listening import still_believed
+
+    messages = [{"wrong_ideas": [POP_WRONG]}, {"wrong_ideas": [POP_WRONG]}, {}]  # older needs
+
+    assert still_believed(messages) == [POP_WRONG]
+
+
+def test_a_correction_must_be_about_the_same_topic():
+    from bybe.lessons.listening import about_the_same_thing
+
+    idea = {"student_quote": "you take the plate from the bottom of the pile first",
+            "notes_quote": "Pop removes the item at the top of the stack."}
+    topics = ["stack", "push", "pop", "peek"]
+
+    fixed = "When you pop, you take the plate from the top, not the bottom."
+    other_topic = "Peek lets you look at the top plate without taking it off."
+    assert about_the_same_thing(idea, fixed, topics, "Stacks")
+    assert not about_the_same_thing(idea, other_topic, topics, "Stacks")
+
+
+def test_the_concepts_own_name_is_too_broad_to_count_as_a_topic():
+    from bybe.lessons.listening import about_the_same_thing
+
+    idea = {"student_quote": "you take the plate from the bottom",
+            "notes_quote": "removes the item at the top of the stack"}
+
+    # "stack" is the concept's name, so the shared word "bottom" decides
+    assert about_the_same_thing(idea, "From the top, not the bottom.", ["stack"], "Stacks")
+    assert not about_the_same_thing(idea, "Stacks are useful for undo.", ["stack"], "Stacks")

@@ -12,6 +12,7 @@ Lino's score is counted here, by code, never taken from Gemini.
 
 from bybe.ai.exceptions import AIServiceUnavailable
 from bybe.ai.gemini_seatwork import ConceptToGrade
+from bybe.lessons.listening import still_believed
 from bybe.lessons.quotes import passages_overlap, quote_found
 from bybe.lessons.seatwork import ensure_seatwork_questions, pick_questions, share_questions
 
@@ -166,16 +167,9 @@ def checked_answer(question, verdict, explained, mistake_passages):
 
 
 def lino_believes(concept, attempts):
-    """The verified wrong ideas Lino picked up while listening to this concept, without repeats."""
-    believed, seen = [], set()
-    for attempt in attempts:
-        if attempt.concept is not concept:
-            continue
-        for idea in attempt.needs.get("wrong_ideas", []):
-            if idea["student_quote"] not in seen:
-                believed.append(idea)
-                seen.add(idea["student_quote"])
-    return believed
+    """The verified wrong ideas Lino still believes about this concept after the session:
+    picked up while listening, without the ones the student corrected later (DEC-037)."""
+    return still_believed(attempt.needs for attempt in attempts if attempt.concept is concept)
 
 
 def average_simplicity(concept, attempts):

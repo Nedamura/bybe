@@ -14,7 +14,7 @@ from bybe.extensions import db
 from bybe.lessons.exceptions import LessonError
 from bybe.lessons.free_checks import check_explanation
 from bybe.lessons.grading import grade_session
-from bybe.lessons.listening import listen_to_explanation
+from bybe.lessons.listening import listen_to_explanation, still_believed
 from bybe.models import TeachingAttempt, TeachingSession, utc_now
 from bybe.progress.awards import award_session, mastery_at_finish
 from bybe.progress.memory import remember_session
@@ -114,6 +114,7 @@ def teach_lesson(teaching_session, concept, explanation, services, config):
         earlier_turns=[(attempt.explanation, attempt.lino_reaction) for attempt in earlier],
         last=len(earlier) + 1 >= max_messages,
         earlier_topics=earlier[-1].needs.get("topics", {}) if earlier else None,
+        earlier_wrong_ideas=still_believed(attempt.needs for attempt in earlier),
     )
 
     attempt = TeachingAttempt(

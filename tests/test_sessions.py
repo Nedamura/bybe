@@ -7,11 +7,11 @@ import pytest
 from conftest import put_in_pool, sign_up_and_in
 
 from bybe.ai.exceptions import AIServiceUnavailable
-from bybe.ai.gemini_listener import ListenAnswer, WrongIdea
+from bybe.ai.gemini_listener import Correction, ListenAnswer, WrongIdea
 from bybe.ai.gemini_seatwork import GradeAnswer, Question, QuestionsAnswer, Verdict
 from bybe.extensions import db
 from bybe.lessons.teaching import LessonServices
-from bybe.models import Concept, StudyModule, TeachingAttempt, TeachingSession
+from bybe.models import Concept, ConceptProgress, StudyModule, TeachingAttempt, TeachingSession
 
 SESSIONS_URL = "/api/sessions"
 
@@ -55,6 +55,7 @@ def heard(**changes):
         "in_english": True,
         "on_topic": True,
         "wrong_ideas": [WRONG_POP],
+        "corrected_wrong_ideas": [],
         "missing_points": ["Peek looks at the top item"],
         "unexplained_terms": [],
         "simplicity": 0.8,
@@ -71,13 +72,22 @@ class FakeListener:
         self.answer, self.error, self.calls = answer or heard(), error, 0
         self.heard = []  # what Lino was given each time: (explanation, earlier turns, last)
         self.topics = []  # the topics Lino was given each time
+        self.earlier_wrong = []  # the earlier wrong ideas Lino was given each time (DEC-037)
 
     def listen(
-        self, concept_title, concept_text, explanation, earlier_turns=(), last=False, topics=()
+        self,
+        concept_title,
+        concept_text,
+        explanation,
+        earlier_turns=(),
+        last=False,
+        topics=(),
+        earlier_wrong_ideas=(),
     ):
         self.calls += 1
         self.heard.append((explanation, list(earlier_turns), last))
         self.topics.append(list(topics))
+        self.earlier_wrong.append(list(earlier_wrong_ideas))
         if self.error:
             raise self.error
         return self.answer
@@ -509,3 +519,41 @@ def test_lino_says_he_gets_it_and_the_flag_is_saved(client, services, concept_id
     assert lesson["messages_left"] == 3  # the student can still add more
     saved = client.get(f"{SESSIONS_URL}/{session_id}").get_json()["lessons"][0]
     assert saved["needs"]["lino_gets_it"] is True  # so a reload shows it too
+
+
+# ---------------------------------------------------------------- corrections (DEC-037)
+
+
+def test_a_corrected_mistake_is_not_believed_at_seatwork(client, services, concept_id):
+    session_id = start(client)
+    teach(client, session_id, concept_id)  # Lino picks up WRONG_POP
+    services.listener.answer = heard(
+        wrong_ideas=[],
+        corrected_wrong_ideas=[
+            Correction(earlier_quote=WRONG_POP.student_quote, correction_quote=REPLY)
+        ],
+    )
+
+    reply = teach(client, session_id, concept_id, REPLY).get_json()
+    results = finish(client, session_id).get_json()["results"]
+
+    assert services.listener.earlier_wrong == [[], [WRONG_POP.student_quote]]
+    assert reply["needs"]["corrected_ideas"] == [WRONG_POP.student_quote]
+    assert results["concepts"][0]["lino_believes"] == []
+    memory = ConceptProgress.query.one()
+    assert memory.open_needs["wrong_ideas"] == []
+    assert not memory.has_wrong_idea  # so the concept is not tagged "Needs fixing"
+
+
+def test_an_uncorrected_mistake_is_still_believed(client, services, concept_id):
+    session_id = start(client)
+    teach(client, session_id, concept_id)
+    services.listener.answer = heard(
+        wrong_ideas=[],
+        corrected_wrong_ideas=[Correction(earlier_quote="something else", correction_quote=REPLY)],
+    )
+
+    teach(client, session_id, concept_id, REPLY)
+    results = finish(client, session_id).get_json()["results"]
+
+    assert results["concepts"][0]["lino_believes"] == [WRONG_POP.model_dump(exclude={"kind"})]

@@ -22,6 +22,7 @@ Report:
   - "false": the notes say the student's statement is false. Only a real contradiction counts, for example the student says pop removes the bottom item and the notes say pop removes the top item.
   - "incomplete_or_extra": anything else, which is NEVER a wrong idea: a shorter or incomplete list (the student names only some of the items the notes list), a vague phrase such as "and more", an extra item or a correct idea that the notes simply don't mention (for example, the student says a stack can hold words and numbers, and the notes only mention numbers), or a simpler way of saying the same thing. What the student left out also belongs in missing_points.
   Leave the list empty if nothing differs.
+- corrected_wrong_ideas: in a conversation you may also receive wrong ideas from the student's earlier messages about this concept (between <earlier_wrong_ideas> and </earlier_wrong_ideas>, one per line). For each one that the newest message corrects, give earlier_quote (the wrong idea, copied exactly as given) and correction_quote (the student's words in the newest message that correct it, copied exactly). Only a direct correction of that same statement counts: the student now says the opposite, what the notes say instead, or takes the statement back. A message that only talks about something else does not correct it: for example, explaining a different operation or part of the concept never corrects a mistake about another one, even if it agrees with the notes. Leave the list empty if nothing is corrected or none are given.
 - missing_points: important ideas in the notes that the explanation did not cover, each as a short phrase of at most 12 words, most important first. At most 4. Do not list examples, product names, or lists of uses.
 - unexplained_terms: technical words the student used without explaining them, which a complete beginner would not understand, copied exactly as the student wrote them. At most 5. Do not list: words the student explained (said what it is or what it does), the name of the concept being taught, or names of products, companies, or examples (such as MySQL).
 - simplicity: a number from 0 to 1 for how easy the explanation is for a complete beginner to follow (1 = very clear and simple).
@@ -43,8 +44,18 @@ If the content says "Last message: yes", the student can't reply again on this c
 
 # Copies of our own tags hidden in a student's text or notes are removed before sending
 TAGS = re.compile(
-    r"</?\s*(notes|student_explanation|conversation|student|lino|topics)\b[^>]*>", re.IGNORECASE
+    r"</?\s*(notes|student_explanation|conversation|student|lino|topics|earlier_wrong_ideas)"
+    r"\b[^>]*>",
+    re.IGNORECASE,
 )
+
+
+class Correction(BaseModel):
+    """An earlier wrong idea the newest message corrects, with the student's words that
+    correct it as evidence (DEC-037)."""
+
+    earlier_quote: str
+    correction_quote: str
 
 
 class WrongIdea(BaseModel):
@@ -69,6 +80,7 @@ class ListenAnswer(BaseModel):
     in_english: bool
     on_topic: bool
     wrong_ideas: list[WrongIdea]
+    corrected_wrong_ideas: list[Correction]  # earlier wrong ideas corrected (DEC-037)
     missing_points: list[str]
     unexplained_terms: list[str]
     simplicity: float
@@ -83,7 +95,13 @@ def without_tags(text):
 
 
 def listening_content(
-    concept_title, concept_text, explanation, earlier_turns=(), last=False, topics=()
+    concept_title,
+    concept_text,
+    explanation,
+    earlier_turns=(),
+    last=False,
+    topics=(),
+    earlier_wrong_ideas=(),
 ):
     """The material Gemini reads: the concept's title, its text, its topics, any earlier turns
     of the conversation, and the explanation (the newest message), in tags.
@@ -91,6 +109,8 @@ def listening_content(
     earlier_turns: (student message, Lino's reply) pairs, oldest first (DEC-033 item 4).
     last: True when the student can't send another message about this concept in this session.
     topics: the concept's topics (its key terms), for the topic guide (DEC-035).
+    earlier_wrong_ideas: student quotes of verified wrong ideas from earlier messages that
+    Lino still believes, so he can notice a correction (DEC-037).
     """
     parts = [
         f"Concept: {without_tags(concept_title)}",
@@ -105,6 +125,9 @@ def listening_content(
             for student, lino in earlier_turns
         )
         parts.append(f"<conversation>\n{turns}\n</conversation>")
+        if earlier_wrong_ideas:
+            listed = "\n".join(without_tags(quote) for quote in earlier_wrong_ideas)
+            parts.append(f"<earlier_wrong_ideas>\n{listed}\n</earlier_wrong_ideas>")
         parts.append(f"Last message: {'yes' if last else 'no'}")
     elif last:
         parts.append("Last message: yes")
@@ -119,11 +142,24 @@ class GeminiListener:
         self.gemini_client = gemini_client
 
     def listen(
-        self, concept_title, concept_text, explanation, earlier_turns=(), last=False, topics=()
+        self,
+        concept_title,
+        concept_text,
+        explanation,
+        earlier_turns=(),
+        last=False,
+        topics=(),
+        earlier_wrong_ideas=(),
     ):
         """Return Gemini's ListenAnswer, not yet checked."""
         content = listening_content(
-            concept_title, concept_text, explanation, earlier_turns, last, topics
+            concept_title,
+            concept_text,
+            explanation,
+            earlier_turns,
+            last,
+            topics,
+            earlier_wrong_ideas,
         )
         return self.gemini_client.generate_json(INSTRUCTIONS, content, ListenAnswer)
 

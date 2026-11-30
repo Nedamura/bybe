@@ -12,6 +12,12 @@ Checks on Gemini's answer:
 - an unexplained term must appear in the explanation
 - simplicity is limited to 0-1, and the lists are capped
 - an empty reaction means Gemini gave no usable answer
+- a correction counts only if it matches a wrong idea Lino still believes from an earlier
+  message AND its evidence (the student's correcting words, 3 or more) is found in the
+  newest message AND is about the same thing (it names the mistake's topic, or shares a
+  meaningful word with it) (DEC-037); still_believed() then leaves it out of what Lino
+  believes. While a wrong idea is still believed, its topic stays below "explained" and Lino
+  doesn't get it
 - Lino gets it (code decides, DEC-035 amendment): every one of the concept's topics is
   explained and the message has no verified wrong idea (for a concept without topics: no
   verified wrong idea and no missing points). Then his question-free reply is used, or a
@@ -37,12 +43,18 @@ class LinoHeard:
 
     reaction: str
     needs: dict  # wrong_ideas, unsure_ideas, missing_points, unexplained_terms, topics,
-    #              lino_gets_it
+    #              lino_gets_it, corrected_ideas
     simplicity: float  # a note for the student only, never used for rewards
 
 
 def listen_to_explanation(
-    listener, concept, explanation, earlier_turns=(), last=False, earlier_topics=None
+    listener,
+    concept,
+    explanation,
+    earlier_turns=(),
+    last=False,
+    earlier_topics=None,
+    earlier_wrong_ideas=(),
 ):
     """Let Lino listen to an explanation of a concept. Returns LinoHeard.
 
@@ -52,12 +64,21 @@ def listen_to_explanation(
     Wrong ideas and unexplained terms are still checked against the newest message only.
     earlier_topics: the topic guide after the previous message ({topic: state}), so a topic
     never goes back to a lower state in a session (DEC-035).
+    earlier_wrong_ideas: the verified wrong ideas Lino still believes from earlier messages
+    about this concept (dicts, from still_believed), so a correction can be noticed (DEC-037).
     Raises ExplanationRejected if it is not in English or not on topic, and AIServiceUnavailable
     if Gemini can't listen.
     """
     topics = list(getattr(concept, "key_terms", None) or [])
+    earlier_quotes = [idea["student_quote"] for idea in earlier_wrong_ideas]
     answer = listener.listen(
-        concept.title, concept.content, explanation, earlier_turns, last, tuple(topics)
+        concept.title,
+        concept.content,
+        explanation,
+        earlier_turns,
+        last,
+        tuple(topics),
+        earlier_wrong_ideas=tuple(earlier_quotes),
     )
 
     if not answer.in_english:
@@ -74,28 +95,125 @@ def listen_to_explanation(
         raise AIServiceUnavailable("Gemini gave Lino an empty reaction.")
 
     wrong_ideas, unsure_ideas = sort_wrong_ideas(answer.wrong_ideas, explanation, concept.content)
+    corrected = corrections(
+        answer.corrected_wrong_ideas, earlier_wrong_ideas, explanation, topics, concept.title
+    )
+    # What Lino believes after this message: earlier mistakes not corrected, and new ones
+    believed = still_believed(
+        [{"wrong_ideas": list(earlier_wrong_ideas)},
+         {"wrong_ideas": wrong_ideas, "corrected_ideas": corrected}]
+    )
     needs = {
         "wrong_ideas": wrong_ideas,
         "unsure_ideas": unsure_ideas,
         "missing_points": clean_list(answer.missing_points)[:MAX_MISSING_POINTS],
         "unexplained_terms": terms_in(answer.unexplained_terms, explanation),
-        "topics": topic_guide(topics, answer.topics, earlier_topics or {}, wrong_ideas),
+        "topics": topic_guide(topics, answer.topics, earlier_topics or {}, believed),
+        "corrected_ideas": corrected,
     }
-    needs["lino_gets_it"] = lino_gets_it(needs, has_topics=bool(topics))
+    needs["lino_gets_it"] = lino_gets_it(needs, has_topics=bool(topics), believed=believed)
     if needs["lino_gets_it"]:
         reaction = got_it_reaction(answer.lino_got_it_reaction)
     return LinoHeard(reaction=reaction, needs=needs, simplicity=between_0_and_1(answer.simplicity))
 
 
+def corrections(reported, earlier_ideas, explanation, topics=(), concept_title=""):
+    """The earlier wrong ideas (their student quotes, as stored) that the newest message
+    corrects. A reported correction counts only if:
+    - it names an idea Lino still believes (ignoring case and spaces);
+    - its evidence, the student's correcting words, is a statement found in the newest message;
+    - the evidence is about the same thing (about_the_same_thing).
+    Otherwise it is ignored, so Gemini can't erase a mistake the student never corrected.
+    """
+    by_key = {quote_key(idea["student_quote"]): idea for idea in earlier_ideas}
+    found = []
+    for item in reported:
+        evidence = item.correction_quote.strip()
+        if len(evidence.split()) < MIN_WRONG_IDEA_WORDS or not quote_found(evidence, explanation):
+            continue
+        idea = by_key.get(quote_key(item.earlier_quote))
+        if idea is None or not about_the_same_thing(idea, evidence, topics, concept_title):
+            continue
+        if idea["student_quote"] not in found:
+            found.append(idea["student_quote"])
+    return found
+
+
+# Short, common words that say nothing about what a sentence is about
+COMMON_WORDS = {
+    "about", "also", "because", "does", "first", "from", "have", "into", "just", "like", "more",
+    "only", "said", "same", "some", "than", "that", "their", "them", "then", "there", "they",
+    "this", "what", "when", "where", "which", "with", "would", "your",
+}
+
+
+def about_the_same_thing(idea, evidence, topics, concept_title=""):
+    """True if the correcting words are about the same thing as the wrong idea (DEC-037).
+
+    If the wrong idea names any of the concept's topics (in the student's words first, then in
+    the notes' words), the evidence must name one of them ("pop" for a mistake about pop:
+    explaining peek doesn't correct it). A topic that is just the concept's own name ("stack"
+    in "Stacks") is too broad to count. Otherwise they must share a meaningful word (4 letters
+    or more, not a common word).
+    """
+    specific = [topic for topic in topics if not same_name(topic, concept_title)]
+    for part in (idea["student_quote"], idea["notes_quote"]):
+        named = [topic for topic in specific if names(part, topic)]
+        if named:
+            return any(names(evidence, topic) for topic in named)
+    return bool(meaningful_words(idea["student_quote"]) & meaningful_words(evidence))
+
+
+def same_name(topic, title):
+    """True if the topic is the concept's name, ignoring case and a plural "s"."""
+    topic, title = topic.strip().casefold(), title.strip().casefold()
+    return bool(title) and title in {topic, f"{topic}s", f"{topic}es"}
+
+
+def names(text, topic):
+    """True if the text contains the topic as whole words, ignoring case."""
+    return re.search(rf"\b{re.escape(topic.strip())}\b", text, re.IGNORECASE) is not None
+
+
+def meaningful_words(text):
+    words = re.findall(r"[a-z]{4,}", text.casefold())
+    return set(words) - COMMON_WORDS
+
+
+def still_believed(needs_in_order):
+    """The verified wrong ideas Lino still believes after a conversation about one concept.
+
+    needs_in_order: each message's needs, oldest first. A message's corrections remove the
+    earlier ideas they match; its own wrong ideas are then added, so a mistake said again
+    after a correction is believed again (DEC-037). No repeats.
+    """
+    believed = []
+    for needs in needs_in_order:
+        corrected = {quote_key(quote) for quote in needs.get("corrected_ideas", [])}
+        believed = [i for i in believed if quote_key(i["student_quote"]) not in corrected]
+        for idea in needs.get("wrong_ideas", []):
+            if quote_key(idea["student_quote"]) not in {
+                quote_key(i["student_quote"]) for i in believed
+            }:
+                believed.append(idea)
+    return believed
+
+
+def quote_key(quote):
+    """A quote compared without case or extra spaces."""
+    return " ".join(quote.split()).casefold()
+
+
 GOT_IT_LINE = "Ohhh, I get it now! Thank you for teaching me."
 
 
-def lino_gets_it(needs, has_topics):
+def lino_gets_it(needs, has_topics, believed=()):
     """True if Lino understands the concept after this message (DEC-035 amendment): no verified
-    wrong idea, and every topic explained (or, for a concept without topics, no missing points).
+    wrong idea in this message or still believed from an earlier one (DEC-037), and every topic
+    explained (or, for a concept without topics, no missing points).
     Decided by code from the checked needs, never by Gemini saying so; rewards never depend on it.
     """
-    if needs["wrong_ideas"]:
+    if needs["wrong_ideas"] or believed:
         return False
     if has_topics:
         return all(state == "explained" for state in needs["topics"].values())
@@ -119,8 +237,9 @@ def topic_guide(topics, answered, earlier, wrong_ideas=()):
 
     Only the concept's own topics count (Gemini's names are matched to them, ignoring case), a
     topic Gemini doesn't mention keeps its earlier state, and no topic goes back to a lower
-    state within a session (DEC-035). A topic named in a wrong idea of this message rises at
-    most to "mentioned": explaining it wrongly is not explaining it.
+    state within a session (DEC-035). A topic named in a wrong idea Lino still believes (from
+    this message or an uncorrected earlier one, DEC-037) rises at most to "mentioned":
+    explaining it wrongly is not explaining it.
     """
     by_name = {topic.casefold(): topic for topic in topics}
     guide = {topic: earlier.get(topic, "not_yet") for topic in topics}
