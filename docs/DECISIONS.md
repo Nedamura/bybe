@@ -1978,6 +1978,55 @@ Added under "Paper Revisions Needed" (2026-11-29).
 
 ---
 
+### DEC-035 — Teach Lino Feels Natural
+**Classification:** Working design direction
+
+**Decision status:** Accepted
+
+**Approval source:** Project owner, 2026-11-30. After the project owner chose "1. 5, 2. 6, 3. disregard notes for now, 4. 3 color states, yes, 5. flash lite", Claude Code summarised the package as a draft DEC-035, suggested folding in the "incomplete is not wrong" fix (A + B), and listed the next steps (commit step 7.9, `APPROVE: DEC-035 natural Teach Lino, with the wrong-idea fix A+B`, then implement). The project owner replied "do it for me", taken as the approval of the whole draft, including the wrong-idea fix. Approved scope: items 1 to 6 below.
+
+**Proposal source:** The project owner, testing the teaching chat and seatwork on the real site (2026-11-30):
+- "25 words minimum for the first explanation of a concept feels too harsh, i want it to feel natural";
+- "Lino also feels like it just has ready made up questions for each one. after you explain a question, he just says ohhh wow, and doesnt truly care about what you say, just so he can get the second question in. It doesnt feel genuine, and its kinda boring";
+- a guide of the topics a concept covers, "the topics should just show the names, and should update their color if a user (throughout the session, satisfactorily explains that concept for now)";
+- a seatwork answer marked "Wrong" for an incomplete list: the student taught that a home router combines "DHCP, DNS, and more", and the notes list "routing, switching, wireless access, DHCP, and NAT". Listening had recorded it as a wrong idea, although nothing in it is false.
+
+A reference desk with the student's notes while teaching was discussed and set aside for now.
+
+**Implementation status:** Not Started
+
+**Context:**
+
+- **The opener's minimum** was 25 words (DEC-028), kept by DEC-033 until Phase 6; DEC-031 open question 2 planned to lower it.
+- **Lino's prompt** asked for 1 to 3 sentences ending with one question about the most important missing point, so each reply read like "Ooh wow!" plus the next item on a list. He has no ready-made questions: Gemini writes each reply.
+- **Wrong ideas** are checked by code only for quotes being real (DEC-026, DEC-028); whether the notes truly contradict the student is Gemini's judgement. A wrong idea brings the concept back the next day, tags it "Needs fixing", and lets grading say "Wrong".
+- **Key terms** (2 to 6 per concept from the import) are copied from each concept's text; some are weak headings, such as "STUDENT RECORDS".
+
+**Decision:**
+
+1. **The first explanation of a concept needs 5 words** (was 25). Replies stay at 3. Texts under 12 words still skip the copy check (step 7.6).
+2. **Up to 6 messages per concept** in a session (was 4).
+3. **Lino's listening prompt is rewritten** so he engages with what the student said: he puts the student's idea in his own, slightly naive words for the student to confirm or correct; he digs into what was just said (why, how, an example) before moving to a new topic; he does not always end with a question; and he avoids filler praise. The listening model stays Flash-Lite (`GEMINI_LISTEN_MODEL`).
+4. **Incomplete is not wrong (the wrong-idea fix, A + B):**
+   - **A, listening:** a wrong idea is only a statement the notes say is false. A shorter or incomplete list, a vague phrase, or an extra item the notes don't mention is never a wrong idea; what is left out becomes a missing point.
+   - **B, grading:** an answer that is right but incomplete, or that adds something the notes don't mention, is not "wrong": it is "correct" if its main idea matches the notes, and "not_taught" otherwise.
+5. **A topic guide while teaching:** under the concept's title, the concept's topics (its key terms) are shown as names only, in three states: not yet (grey), mentioned (yellow), and explained (green), judged in the listening request Lino already makes each turn (no extra request), over the whole conversation. Code keeps only the concept's own topics, and a topic never goes back to a lower state within a session. Each session starts the guide fresh. The guide never shows seatwork questions.
+6. **Better topics at import:** the splitting prompt asks for 3 to 6 key terms per concept that name the core ideas it teaches, still copied exactly from the concept's text. Existing modules keep their key terms; no database change.
+7. **Set aside:** the notes drawer while teaching.
+
+**Gemini cost:** shorter openers and up to 6 messages add about 1 or 2 requests per concept: a typical 3-concept session goes from about 7 to 10 requests to about 9 to 15. The topic guide and the wrong-idea fix add none.
+
+**Verification:** tests for the new limits, the topic states (only the concept's topics, never going down), and the prompts; then live checks of the listening and grading prompts on the router example (it must not be wrong) and on a real mistake ("pop takes the plate from the bottom", which must still be caught), about 4 to 6 requests.
+
+**Consequences:**
+
+- **Amends DEC-028** (the opener's minimum; listening and grading rules), **DEC-026** (Lino's curiosity and what counts as a wrong idea), **DEC-033 item 4** (the starting values 25 and 4), and **DEC-034** (the import's key terms). **Settles DEC-031 open questions 1 and 2** (the turn cap and the opener's minimum).
+- **Phase 7:** built as step 7.8c.
+
+**Paper differences:** the "Explanation length" row under "Paper Revisions Needed" now gives 5 words for the first explanation; the topic guide is new (not in the paper). Updated 2026-11-30.
+
+---
+
 ## 4. Proposed Architectural Changes
 
 ## 5. Unresolved Decisions
@@ -2002,7 +2051,7 @@ Differences between the built application's design and research paper Draft v0.7
 | Evaluation of explanations | Per-submission `EvaluationResult` with an `accuracy_score`, feedback, and Lino's dialogue | Lino listens after each lesson (reaction and needs); at the end of a session Lino does seatwork on stored questions, graded with code-checked quotes; Lino's score is counted by code; Lino's needs choose later lessons; correction ladder for wrong ideas | DEC-026, DEC-028 (Accepted) |
 | Copy-paste check | `difflib.SequenceMatcher` above 0.80 against segments of the reference text | Share of the explanation's 3-word phrases found in the concept's text; 0.40 or more is rejected | DEC-028 (Accepted) |
 | Tier 2 for submissions | Relevance check | "On topic" and "in English", judged inside Lino's listening request (no separate request) | DEC-028 (Accepted) |
-| Explanation length | Minimum 25 words (Feynman Essay) | 25–600 words for the first explanation; replies in a Teach Lino conversation have a lower minimum (starting at 3 words) | DEC-028, DEC-033 (Accepted) |
+| Explanation length | Minimum 25 words (Feynman Essay) | 5–600 words for the first explanation; replies in a Teach Lino conversation need 3 words; up to 6 messages per concept in a session | DEC-028, DEC-033, DEC-035 (Accepted) |
 | Gemini unavailable during lessons | Local heuristic evaluator (circuit breaker) | No offline lesson evaluator: lessons are unavailable, sessions stay open, finished work is never lost | DEC-028 (Accepted) |
 | Gemini retries | Not described | One retry of the same model after a 503, then the backup model list | DEC-028 (Accepted; amends DEC-023) |
 | XP from evaluation | `raw_xp` returned with each evaluation | No XP in Phase 4; progression is to be based on Lino's code-counted seatwork score, never on Gemini-reported numbers | DEC-026, DEC-028 (Accepted) |
@@ -2017,6 +2066,7 @@ Differences between the built application's design and research paper Draft v0.7
 | Non-punitive design | "No hard lockout or stamina loss"; non-punitive bonus | Eight written principles and a checklist for every feature (never block studying, never take away what was earned, mistakes become learning, honest but never accusing, and more) | DEC-008, DEC-029 (Accepted) |
 | User accounts | User authentication (method not specified) | Username and password (hashed), Flask-Login cookie sessions, owners on modules and sessions | DEC-029 (Accepted) |
 | Account level | Not described | A level from lifetime XP with no cap (250 XP for level 2, then 60 more per level); never goes down; level-ups are celebrated, with rewards possible from Phase 8 | DEC-029 (Accepted; amended 2026-11-28) |
+| Teaching guidance | Not described | A topic guide under the concept's title while teaching: the concept's topics in three states (not yet, mentioned, explained), judged as the student teaches | DEC-035 (Accepted 2026-11-30) |
 | Learning modes | Five modes: Feynman Essay, Socratic Back-and-Forth, Lino's Mind Trace, Analogy Craft, Jargon Flashcards | Five lesson types: **Teach Lino** (Feynman and Socratic merged: the student explains first at any length, then a back-and-forth until Lino has no questions or a turn cap); **Knowledge Check** (new: once per session, before seatwork, the student asks Lino one question about a concept they choose, and can fix the gap); Lino's Mind Trace broadened to applying ("Lino tries it": flowcharts, code traces, worked examples); Analogy Craft with a clarification only when Lino needs it, the analogy itself not graded; Jargon Flashcards renamed Jargon Buster and framed as explaining; every follow-up step need-driven; a Phase 6 build order | DEC-002, DEC-027, DEC-031 (Accepted 2026-11-29) |
 | Frontend language | HTML, CSS, JavaScript | HTML, CSS, and TypeScript compiled to JavaScript with `tsc` (no framework) | DEC-032 (Accepted 2026-11-30) |
 

@@ -501,6 +501,7 @@ The demo is on 2026-12-05; the date does not cut what this phase delivers.
 - [ ] 7.7 The teaching chat, with "Lino is taking a nap" and the refusal messages.
 - [ ] 7.8 Seatwork, the answer reveal, the Report Card, and the level-up, rank-up, and streak moments.
 - [ ] 7.8b Imports keep only concepts that explain something (DEC-034): a clearer splitting prompt, a per-concept check that moves non-explaining parts to the skipped parts, a friendly message when nothing teachable is left, and "Leave this out" on the import review screen; tests and a live check on 2 or 3 real handouts.
+- [ ] 7.8c Teach Lino feels natural (DEC-035): a 5-word first explanation, up to 6 messages per concept, Lino's rewritten listening prompt, incomplete never counted as wrong (listening and grading), the topic guide in three states, and 3 to 6 core-idea key terms at import; tests and live checks.
 - [ ] 7.9 Profile.
 
 **Checkpoint:** the core loop works in the browser.
