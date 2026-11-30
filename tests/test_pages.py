@@ -52,6 +52,73 @@ def test_home_has_a_sign_out_button(client):
     assert "data-sign-out" in client.get("/").get_data(as_text=True)
 
 
+def test_home_is_inside_the_app_frame(client):
+    page = client.get("/").get_data(as_text=True)
+
+    for href in ('href="/"', 'href="/teach"', 'href="/library"', 'href="/profile"'):
+        assert href in page
+    assert page.count('aria-current="page"') == 1
+    assert 'class="nav-item nav-item--active" href="/"' in page
+    assert '<p class="sidebar__username">tester</p>' in page
+    assert "data-pool-list" in page
+    assert '<a class="skip-link" href="#main">' in page
+
+
+def test_home_has_the_pieces_its_script_fills_in(client):
+    page = client.get("/").get_data(as_text=True)
+
+    for hook in ("data-lino-image", "data-lino-line", "data-stats", "data-actions",
+                 "data-next-up", "data-mastery", "data-page-problem"):
+        assert hook in page
+    assert "Hi, tester!" in page
+
+
+@pytest.mark.parametrize(
+    ("path", "step"), [("/teach", "7.5"), ("/library", "7.4"), ("/profile", "7.9")]
+)
+def test_pages_built_later_are_already_in_the_frame(client, path, step):
+    response = client.get(path)
+
+    assert response.status_code == 200
+    page = response.get_data(as_text=True)
+    assert f'class="nav-item nav-item--active" href="{path}"' in page
+    assert f"built in step {step}" in page
+    assert '<script type="module" src="/static/js/app_frame_only.js">' in page
+
+
+@pytest.mark.parametrize("path", ["/teach", "/library", "/profile"])
+def test_pages_built_later_need_an_account(anonymous_client, path):
+    response = anonymous_client.get(path)
+
+    assert response.status_code == 302
+    assert response.headers["Location"] == f"/login?next={path}"
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/static/lino/egg.svg",
+        "/static/lino/happy.svg",
+        "/static/lino/curious.svg",
+        "/static/lino/thinking.svg",
+        "/static/lino/confused.svg",
+        "/static/lino/sleepy.svg",
+        "/static/icons/home.svg",
+        "/static/icons/teach.svg",
+        "/static/icons/library.svg",
+        "/static/icons/profile.svg",
+        "/static/icons/folder.svg",
+        "/static/icons/arrow-right.svg",
+    ],
+)
+def test_lino_and_icons_are_served(anonymous_client, path):
+    response = anonymous_client.get(path)
+
+    assert response.status_code == 200
+    assert response.get_data(as_text=True).lstrip().startswith("<svg")
+    response.close()
+
+
 @pytest.mark.parametrize("path", ["/login", "/signup"])
 def test_signed_in_students_skip_the_account_pages(client, path):
     response = client.get(path)

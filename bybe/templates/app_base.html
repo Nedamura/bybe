@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{# The app frame (Figma "Aside - Sidebar" + "Main Stage"): the sidebar on the left and the page on
+   the right. Pages set `active_page` ("home", "teach", "library", or "profile") to highlight their
+   link, and every page's script calls startAppFrame() (frontend/src/app_frame.ts). #}
+
+{% block content %}
+  <a class="skip-link" href="#main">Skip to the page</a>
+  <div class="app">
+    {% include "_sidebar.html" %}
+    <main class="app__main" id="main" tabindex="-1">
+      {% block main %}{% endblock %}
+    </main>
+  </div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{# The sidebar (Figma "Sidebar" component): the logo, the four main pages, the Active Pool, and the
+   signed-in student. The pool list is filled in by frontend/src/app_frame.ts from GET /api/pool. #}
+{% set nav_items = [
+  ("home", "Home", url_for("pages.home")),
+  ("teach", "Teach", url_for("pages.teach")),
+  ("library", "Library", url_for("pages.library")),
+  ("profile", "Profile", url_for("pages.profile")),
+] %}
+
+<aside class="sidebar">
+  <a class="sidebar__logo" href="{{ url_for('pages.home') }}" aria-label="Bybe home">
+    bybe<span class="logo-dot">.</span>
+  </a>
+
+  <nav aria-label="Main">
+    <ul class="sidebar__nav">
+      {% for key, label, href in nav_items %}
+        <li>
+          <a class="nav-item{% if active_page == key %} nav-item--active{% endif %}" href="{{ href }}"
+             {% if active_page == key %}aria-current="page"{% endif %}>
+            <img src="{{ url_for('static', filename='icons/' ~ key ~ '.svg') }}" width="16" height="16" alt="">
+            {{ label }}
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  </nav>
+
+  <section class="sidebar__pool" aria-labelledby="pool-heading">
+    <div class="sidebar__pool-head">
+      <h2 class="label" id="pool-heading">Active Pool</h2>
+      <span class="pill" data-pool-count aria-label="Modules in your Active Pool"></span>
+    </div>
+    <ul class="pool-list" data-pool-list>
+      <li class="pool-list__loading">Loading…</li>
+    </ul>
+  </section>
+
+  <div class="sidebar__account">
+    <p class="sidebar__username">{{ current_user.username }}</p>
+    <button class="sidebar__sign-out" type="button" data-sign-out>Sign out</button>
+  </div>
+</aside>

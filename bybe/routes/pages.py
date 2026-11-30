@@ -4,6 +4,9 @@ Each page is a Flask template with one TypeScript file (compiled into bybe/stati
 the JSON API. Pages that need an account send signed-out visitors to sign in.
 
 GET /         Home
+GET /teach    Teach (step 7.5)
+GET /library  Library (step 7.4)
+GET /profile  Profile (step 7.9)
 GET /login    Log in
 GET /signup   Create an account
 """
@@ -44,7 +47,39 @@ def safe_next(value):
 @bp.get("/")
 @login_required
 def home():
-    return render_template("home.html")
+    return render_template("home.html", active_page="home")
+
+
+# Pages of the app frame that later steps build (DEC-033). Until then they show a short note, so
+# the sidebar's links work.
+COMING_LATER = {
+    "teach": ("Teach", "7.5"),
+    "library": ("Library", "7.4"),
+    "profile": ("Profile", "7.9"),
+}
+
+
+@bp.get("/teach")
+@login_required
+def teach():
+    return coming_later("teach")
+
+
+@bp.get("/library")
+@login_required
+def library():
+    return coming_later("library")
+
+
+@bp.get("/profile")
+@login_required
+def profile():
+    return coming_later("profile")
+
+
+def coming_later(page):
+    title, step = COMING_LATER[page]
+    return render_template("coming_later.html", active_page=page, title=title, step=step)
 
 
 @bp.get("/login")
