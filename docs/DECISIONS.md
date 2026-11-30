@@ -1535,7 +1535,7 @@ Recorded by `RECORD PROPOSAL: Phase 5 (DEC-029)`, 2026-11-28.
   3. **All teaching happens in the Active Pool,** only on concepts that are ticked and whose module is in the pool. A lesson on any other concept is refused. Lessons already taught in an unfinished session are still graded at finish if the module is removed meanwhile (as in item 1b of the earlier amendment).
   4. **Returning a module: only what came due is due today** (Claude Code's recommendation 1, chosen). When a module returns to the pool, its learned, ticked concepts whose review came due while it was paused are due today; the others keep their own review dates. This replaces "returning it makes them due now" (item 6) and "returning its module makes it due now" (item 1c of the earlier amendment), so a quick edit (remove, untick, return) never floods the student with reviews, and a long pause never counts as overdue time.
   5. **Two ways to start a session** in the Active Pool, each chosen per session (option B, chosen; nothing stays switched on):
-     - **"Start session" (Lino picks), the default:** the session builder (item 7, step 5.4a) plans from every module in the pool: reviews first (at most 2; concepts with a wrong idea Lino believes, then the most overdue), then **new concepts taking turns between the pool's modules**, each module in its own order (for example Databases 1, OOP 1, Databases 2, OOP 2; Claude Code's recommendation 2a, chosen), up to 3 lessons; no new concepts while 8 or more reviews are overdue. This settles the order of new concepts across modules, which item 7 did not state. *(Amended by DEC-036, Accepted 2026-11-30: new concepts come from one focus module per session, rotating between the pool's modules; reviews still come from any module.)*
+     - **"Start session" (Lino picks), the default:** the session builder (item 7, step 5.4a) plans from every module in the pool: reviews first (at most 2; concepts with a wrong idea Lino believes, then the most overdue), then **new concepts taking turns between the pool's modules**, each module in its own order (for example Databases 1, OOP 1, Databases 2, OOP 2; Claude Code's recommendation 2a, chosen), up to 3 lessons; no new concepts while 8 or more reviews are overdue. This settles the order of new concepts across modules, which item 7 did not state. *(Amended by DEC-036, Accepted 2026-11-30: new concepts come from one focus module per session, rotating between the pool's modules; reviews still come from any module. Amended again by DEC-037, Accepted 2026-11-30: sessions start from a module the student picks, Lino plans within it, the pool-wide session is removed, and the catch-up rule counts per module.)*
      - **"Choose what to teach" (focus):** the student picks **one module** in the pool, then up to 6 of its ticked concepts (the lesson cap, item 7); that session's plan is exactly those concepts. Spaced repetition is unchanged: a chosen concept that is due or new moves the review ladder as usual; one that is not yet due is extra practice (it keeps its ladder step and restarts its review timer, never moving up; a confirmed wrong idea still sends it back to 1 day), as already built in step 5.3a.
      - **c. "Choose what to teach" shows what needs attention, step by step** (progressive disclosure; nothing is pre-selected, and the student always decides):
        - **First, the modules,** each with counts of its ticked concepts: **needs fixing** (a wrong idea Lino believes and due), **due** for review, and **new**; for example "1 needs fixing · 3 due · 4 new".
@@ -1905,7 +1905,7 @@ Added under "Paper Revisions Needed" (2026-11-29).
 | 7.9 | Profile (Lino's name and colour, titles, stats) |
 | **Checkpoint** | The core loop works in the browser |
 | **Pass 2** | |
-| 7.10 | Figma styling; Lino's SVG moods and simple reactions; "Name the egg" (the phone layout was removed by the amendment below) |
+| 7.10 | Figma styling; Lino's SVG moods and simple reactions; "Name the egg" (the phone layout was removed by the amendment below; DEC-037 focuses 7.10 on the demo screens, with moods and "Name the egg" optional, and adds steps 7.9b to 7.9e) |
 | 7.11 | Browser checklist, basic accessibility (keyboard, focus, contrast), then `UPDATE` |
 
 **Alternatives considered:**
@@ -2074,6 +2074,8 @@ A reference desk with the student's notes while teaching was discussed and set a
 
 **Decision status:** Accepted
 
+*Amended by DEC-037 (Accepted 2026-11-30): sessions start from a module the student picks; the rotation below becomes a "Next up" suggestion, and the pool-wide session is removed.*
+
 **Approval source:** Project owner, explicit `APPROVE then commit and push`, 2026-11-30, right after `RECORD PROPOSAL` recorded this proposal. Approved scope: the proposal below (option C, items 1 to 5). The approval did not answer the open questions, so they stay open and are settled before or during `IMPLEMENT` (the new name, open question 1, is the project owner's choice).
 
 **Implementation status:** Not Started
@@ -2126,7 +2128,51 @@ A reference desk with the student's notes while teaching was discussed and set a
 3. Whether Home shows the next focus module before starting ("Next up: Data Structures").
 4. Where it goes in Phase 7: before or after 7.10.
 
-**Still to settle before or during implementation:** open questions 1 (the name; the project owner chooses), 3 (Home's "Next up"), and 4 (the step's place in Phase 7); open question 2 is checked in the code at implementation.
+**Open questions settled** by the project owner, 2026-11-30 ("1. Studying Now 2. before 7.10 3. yes"):
+
+1. The Active Pool is called **"Studying Now"** in the app's text.
+3. **Yes:** Home shows the next focus module before starting ("Next up: Data Structures").
+4. **Before 7.10**, as step 7.9b.
+
+Open question 2 (whether the rotation can use Lino's memory dates or needs a new stored date) is checked in the code at implementation.
+
+---
+
+### DEC-037 — Demo Refinement: Module-Started Sessions and Fair Corrections
+**Classification:** Working decision
+
+**Decision status:** Accepted
+
+**Approval source:** Project owner, 2026-11-30: "1. laptop 2. yes, remove it, APPROVE", after Claude Code's `PROPOSE: Refining Bybe's Core Learning Experience Before the Demo` and the follow-up on the import evaluation ("use the ones weve already used"). Approved scope: the consolidated proposal (items 1 to 8 below), with the open questions answered: the demo runs on the project owner's laptop; the global mixed session is removed; the import evaluation reuses the modules already imported.
+
+**Implementation status:** Not Started
+
+**Proposal source:** The project owner's `PROPOSE` of 2026-11-30, with 14 concerns about making the existing learning experience cohesive, intuitive, reliable, and enjoyable before the demo on 2026-12-05, keeping the Active Pool and avoiding a major overhaul. Claude Code checked the repository and the accepted decisions, and found that several concerns were already decided or built (DEC-026, DEC-027, DEC-031, DEC-035), and one real gap: `lino_believes` in `bybe/lessons/grading.py` collects every verified wrong idea from every message about a concept, so a mistake the student corrects later in the conversation is still believed at seatwork.
+
+**Decision:**
+
+1. **Sessions start from a module.** The Teach page lists the Active Pool's modules as cards (the pool is called "Studying Now" in the app's text, DEC-036). Each card has one main button, **Start** (or **Continue** for an unfinished session), and a small "Choose concepts…" link to the existing "Choose what to teach" pages. Lino plans within the chosen module with the existing rules: wrong ideas Lino believes first, then the most overdue reviews, then new concepts in module order, up to 3 lessons.
+2. **The global mixed session is removed.** DEC-036's rotation becomes a **"Next up" suggestion**: the most urgent module (a wrong idea Lino believes, then the most overdue review, otherwise the module that has waited longest for a new concept) has a highlighted card, and Home shows "Next up: <module>".
+3. **The catch-up rule counts per module:** 8 or more overdue reviews in the chosen module mean reviews only, so a neglected module never blocks new concepts in another. Reviews in other modules stay due and show on their own cards; Mastery Points keep their existing gentle fading, and Pause (already built) still freezes a module for 30 days. The review ladder and decay are unchanged.
+4. **Module progress, derived from existing data:** each card shows "N of M introduced" (ticked concepts Lino has a memory of) with a simple bar, plus one quiet line of due reviews, new concepts left, and concepts needing fixing. Introducing a concept is shown apart from retaining it (due reviews). No new points system or table.
+5. **A corrected mistake is no longer believed.** In the listening request Lino already makes, he also receives the verified wrong ideas from earlier messages about the concept and reports which ones the newest message corrects; code accepts a correction only if it matches one of those earlier wrong ideas, and leaves corrected ideas out of what Lino believes at seatwork, in his memory, and in "Needs fixing". No extra request.
+6. **A tidier teaching screen:** the word count shows only while the text is under the minimum or over the maximum, plus "last reply"; the topic legend is made smaller. The topic guide keeps showing names only, never definitions or answers.
+7. **A live evaluation pass before any prompt change**, with scratch scripts (no app code, nothing saved to the database): about 10 Teach Lino conversations (short, incomplete, a valid analogy, other wording, a real mistake then a correction, a correct fact outside the notes) and the same cases graded; the current splitting prompt run on the saved text of the modules already imported (2, 3, 5, 6, and 7; module 4 shares module 6's text, and they were split into 9 and 30 concepts); and Gemini request counts (logical requests and actual attempts) for representative sessions. Prompt changes, if any, are made only on its findings and re-checked with the same set.
+8. **Demo scope:** the essentials are items 1 to 7, the core of step 7.10 on the demo screens (Teach, the session, results, and Home), `UPDATE`, step 7.11, a tested sample module, and a backup demo recording. **Knowledge Check is a stretch goal**, built only if the essentials are done and stable by about 2026-12-03; the other lesson types follow after the demo in DEC-031's order. Lino's moods and reactions, "Name the egg", and removing the separate plan step are optional. **Security:** the demo runs locally, so login rate limiting and `Secure` cookies are deferred until Bybe is hosted publicly.
+
+**Rationale:** a student picks what they want to study and Lino handles the rest, which removes subject-jumping and the overlapping start options without changing the Active Pool, the review ladder, or the lesson-type decisions. Per-module catch-up keeps the non-punitive principles when a student focuses on one subject. Fixing corrected mistakes keeps evaluation fair while keeping its grounding. Measuring before tuning avoids prompt changes that fix one case and break another.
+
+**Alternatives considered:** DEC-036 as accepted (Lino rotates the focus module; the student can't simply pick a module); keeping the global mixed session as a secondary option (two equal main actions again); removing the Active Pool (a large redesign before the demo); a topic-based correction rule (simpler, but topics are broader than single ideas).
+
+**Consequences:**
+
+- **Amends DEC-036:** the rotation becomes the "Next up" suggestion; its name ("Studying Now") and "Next up" on Home stay; its step 7.9b is replaced by the steps below.
+- **Amends DEC-029:** no pool-wide "Start session"; the catch-up rule counts per module.
+- **Amends DEC-028/DEC-035's listening** (corrections of earlier wrong ideas) and **DEC-033's step list**: 7.10 focuses on the demo screens, with "Name the egg" optional.
+- **Roadmap (Phase 7):** 7.9b fair corrections; 7.9c module-started sessions; 7.9d the tidier teaching screen; 7.9e the live evaluation; then 7.10, 7.11 with demo preparation, and Knowledge Check as a stretch goal.
+- `PROJECT_CONTEXT.md` may describe the session builder as pool-wide; updating it needs the project owner's approval.
+
+**Paper differences:** the "Choosing and focusing concepts" and "Evaluation of explanations" rows under "Paper Revisions Needed" are updated (2026-11-30).
 
 ---
 
@@ -2151,7 +2197,7 @@ Differences between the built application's design and research paper Draft v0.7
 | Active Pool | Spaced-repetition queue of 5 to 10 modules, adapted Leitner/SM-2; a module enters only after it has been taught once | Up to 3 modules; a session builder introduces new concepts in module order (no first-teach rule); a fixed review ladder of 1, 3, 7, 14, 30 days per concept (half right moves up, a fail steps down, a confirmed wrong idea goes back to 1 day) | DEC-025, DEC-029 (Accepted) |
 | Gemini unavailable during import | Not described for segmentation | Offline draft of about 200-word page or paragraph groups that break and take titles at meaningful bookmarks, otherwise heading-like lines or page numbers; the PDF file name is the module title | DEC-021 (Accepted; amended twice on 2026-11-23) |
 | PDF text extraction details | Not described | Repeated headers/footers stripped; code indentation preserved | DEC-022 (Accepted) |
-| Evaluation of explanations | Per-submission `EvaluationResult` with an `accuracy_score`, feedback, and Lino's dialogue | Lino listens after each lesson (reaction and needs); at the end of a session Lino does seatwork on stored questions, graded with code-checked quotes; Lino's score is counted by code; Lino's needs choose later lessons; correction ladder for wrong ideas | DEC-026, DEC-028 (Accepted) |
+| Evaluation of explanations | Per-submission `EvaluationResult` with an `accuracy_score`, feedback, and Lino's dialogue | Lino listens after each lesson (reaction and needs); at the end of a session Lino does seatwork on stored questions, graded with code-checked quotes; Lino's score is counted by code; Lino's needs choose later lessons; correction ladder for wrong ideas; a wrong idea the student corrects later in the conversation is no longer believed | DEC-026, DEC-028, DEC-037 (Accepted) |
 | Copy-paste check | `difflib.SequenceMatcher` above 0.80 against segments of the reference text | Share of the explanation's 3-word phrases found in the concept's text; 0.40 or more is rejected | DEC-028 (Accepted) |
 | Tier 2 for submissions | Relevance check | "On topic" and "in English", judged inside Lino's listening request (no separate request) | DEC-028 (Accepted) |
 | Explanation length | Minimum 25 words (Feynman Essay) | 5–600 words for the first explanation; replies in a Teach Lino conversation need 3 words; up to 4 messages per concept in a session, ending early when Lino gets it (every topic explained and no wrong idea, checked by code) | DEC-028, DEC-033, DEC-035 (Accepted; amended 2026-11-30) |
@@ -2165,7 +2211,7 @@ Differences between the built application's design and research paper Draft v0.7
 | Streaks | Increment per new calendar day; reset after 48 hours unless a Streak Freeze is consumed; streak multipliers | +1 per new Manila day with a finished session, reset to 1 after a missed day, best streak kept; no multiplier; Streak Freeze postponed to Phase 8 | DEC-029 (Accepted) |
 | Currency and wallet | Net XP converted to coins in a Wallet each session | Postponed to Phase 8 (Marketplace) | DEC-029 (Accepted) |
 | Ranks and titles | Not described ("user rank" mentioned only) | 20 academic ranks (Kindergarten to Professor) from total Mastery Points (concepts' places on the review ladder, fading when overdue); rank down only after 7 days below, one tier at a time; titles per subject area from Undergraduate up, never lost but can become rusty; up to 3 titles on the profile | DEC-029 (Accepted) |
-| Choosing and focusing concepts | Not described | Concepts of a module are ticked or unticked in the Library, only while the module is out of the Active Pool; all teaching happens in the pool; a learned concept that is set aside (unticked or paused) keeps its Mastery Points for 30 days, then loses 1 per week; returning a module makes only the concepts that came due while it was paused due today; sessions start either with "Start session" (Lino picks: new concepts from one focus module per session, rotating between modules; due reviews from any module, grouped and labelled) or "Choose what to teach" (one module and up to 6 of its concepts, shown by priority), with extra practice that never moves the review ladder up | DEC-029 (Accepted; amended 2026-11-28), DEC-036 (Accepted 2026-11-30) |
+| Choosing and focusing concepts | Not described | Concepts of a module are ticked or unticked in the Library, only while the module is out of the Active Pool; all teaching happens in the pool; a learned concept that is set aside (unticked or paused) keeps its Mastery Points for 30 days, then loses 1 per week; returning a module makes only the concepts that came due while it was paused due today; sessions start from a module card ("Studying Now"): Lino plans within that module (wrong ideas, then overdue reviews, then new concepts in order; catch-up counted per module), with a "Next up" suggestion, or "Choose what to teach" (one module and up to 6 of its concepts, shown by priority), with extra practice that never moves the review ladder up | DEC-029 (Accepted; amended 2026-11-28), DEC-036, DEC-037 (Accepted 2026-11-30) |
 | Non-punitive design | "No hard lockout or stamina loss"; non-punitive bonus | Eight written principles and a checklist for every feature (never block studying, never take away what was earned, mistakes become learning, honest but never accusing, and more) | DEC-008, DEC-029 (Accepted) |
 | User accounts | User authentication (method not specified) | Username and password (hashed), Flask-Login cookie sessions, owners on modules and sessions | DEC-029 (Accepted) |
 | Account level | Not described | A level from lifetime XP with no cap (250 XP for level 2, then 60 more per level); never goes down; level-ups are celebrated, with rewards possible from Phase 8 | DEC-029 (Accepted; amended 2026-11-28) |

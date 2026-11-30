@@ -507,9 +507,14 @@ The demo is on 2026-12-05; the date does not cut what this phase delivers.
 **Checkpoint:** the core loop works in the browser.
 
 **Pass 2:**
-- [ ] Clearer sessions (DEC-036, Accepted 2026-11-30): new concepts from one focus module per session, rotating; reviews grouped and labelled on the plan screen; the Active Pool renamed in the app's text. Its place in Phase 7 (before or after 7.10) and the new name are still to be chosen.
+Demo refinement (DEC-036 and DEC-037, Accepted 2026-11-30), before 7.10:
+- [ ] 7.9b Fair corrections: a wrong idea the student corrects later in the conversation is no longer believed (listening reports corrections; code checks them).
+- [ ] 7.9c Module-started sessions: module cards on the Teach page ("Studying Now") with Start or Continue and "Choose concepts…"; Lino plans within the chosen module; the pool-wide session removed; "Next up" on the most urgent card and on Home; catch-up counted per module; "N of M introduced" progress.
+- [ ] 7.9d A tidier teaching screen: counters only when needed, a smaller topic legend.
+- [ ] 7.9e Live evaluation (scratch scripts only): Teach Lino conversations, grading cases, splitting of the saved modules, and Gemini request counts; prompt changes only on its findings.
 - [ ] 7.10 Figma styling; Lino's SVG moods and simple reactions; "Name the egg". (No phone layout for now: DEC-033 amendment, 2026-11-30.)
-- [ ] 7.11 Browser checklist, basic accessibility (keyboard, focus, contrast), then `UPDATE`.
+- [ ] 7.11 Browser checklist, basic accessibility (keyboard, focus, contrast), then `UPDATE`; a tested sample module and a backup demo recording (DEC-037).
+- [ ] Stretch goal (DEC-037): Knowledge Check, only if the steps above are done and stable by about 2026-12-03.
 
 ### Tasks
 
