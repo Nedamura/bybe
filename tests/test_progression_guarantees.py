@@ -75,7 +75,7 @@ def test_manila_midnight_starts_a_new_study_day(client, grader, clock, concept_i
     progress = session(client, concept_ids)["progress"]
 
     assert progress["xp"]["doubled"] is True  # the new day's first session
-    assert progress["streak"] == {"days": 2, "best": 2}
+    assert progress["streak"] == {"days": 2, "best": 2, "counted_today": True}
     assert str(memory_of(client, concept_ids[0]).last_graded_on) == "2026-11-29"
 
 

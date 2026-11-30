@@ -2198,9 +2198,505 @@ a.choice:hover {
   gap: 10px;
 }
 
+/* Results (Figma "SESSION — Answer Reveal", "Report Card", "Level Up", "Rank Up", "Daily Streak Up") */
+
+.tag--unsure {
+  background: var(--bybe-line);
+  color: rgba(37, 37, 37, 0.75);
+}
+
+.answers {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.answer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 18px 20px;
+  border: 2px solid var(--bybe-ink);
+  border-radius: var(--radius-m);
+  background: var(--bybe-surface);
+}
+
+.answer--new {
+  animation: answer-in 0.35s ease-out;
+}
+
+@keyframes answer-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.answer__concept {
+  margin: 0;
+  color: rgba(37, 37, 37, 0.6);
+}
+
+.answer__question {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1.0625rem;
+  overflow-wrap: anywhere;
+}
+
+.answer__lino {
+  align-self: stretch;
+  padding: 12px 16px;
+  border-radius: var(--radius-m);
+  background: var(--bybe-cream);
+}
+
+.answer__text {
+  margin: 4px 0 0;
+  font: 400 1.0625rem/1.45 var(--font-display);
+  overflow-wrap: anywhere;
+}
+
+.answer__notes {
+  margin: 0;
+  padding: 10px 14px;
+  border-left: 3px solid var(--bybe-error);
+  background: #fbefe9;
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+/* The milestone screens after the Report Card (Figma "Session milestones": Level Up, Rank Up,
+   Daily Streak Up). Each fills the page, one at a time. */
+.moments {
+  margin-top: 8px;
+}
+
+.milestone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  min-height: 62vh;
+  justify-content: center;
+  padding: 32px 0 8px;
+  text-align: center;
+}
+
+.milestone--new {
+  animation: answer-in 0.4s ease-out;
+}
+
+.milestone .label {
+  margin: 0;
+}
+
+.milestone__shout {
+  margin: 0;
+  color: var(--bybe-text);
+  font: 700 3.5rem/1 var(--font-label);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-shadow: 3px 3px 0 var(--bybe-action);
+  transform: rotate(-3deg);
+}
+
+.milestone--rank .milestone__shout {
+  text-shadow: 3px 3px 0 #a9d4ec;
+}
+
+.milestone__panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 300px));
+  gap: 20px;
+  justify-content: center;
+  width: 100%;
+}
+
+.milestone__art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 260px;
+  border: 2px solid var(--bybe-ink);
+  border-radius: var(--radius-m);
+  background:
+    repeating-conic-gradient(rgba(245, 200, 92, 0.35) 0deg 10deg, transparent 10deg 20deg),
+    #fbecc0;
+  box-shadow: var(--press-shadow-m);
+  overflow: hidden;
+}
+
+.milestone--rank .milestone__art {
+  background:
+    repeating-conic-gradient(rgba(169, 212, 236, 0.6) 0deg 10deg, transparent 10deg 20deg),
+    #dbeef8;
+}
+
+.milestone__art img {
+  width: 130px;
+  height: auto;
+}
+
+.milestone__badge {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 3px solid var(--bybe-ink);
+  border-radius: 50%;
+  background: var(--bybe-action);
+  font: 400 1.75rem/1 var(--font-display);
+}
+
+.milestone__badge--rank {
+  background: #a9d4ec;
+}
+
+.milestone__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 20px;
+  border: 2px solid var(--bybe-ink);
+  border-radius: var(--radius-m);
+  background: var(--bybe-surface);
+  box-shadow: var(--press-shadow-m);
+}
+
+.milestone__before {
+  margin: 0 0 8px;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.milestone__value {
+  margin: 0 0 6px;
+  font: 400 2rem/1.15 var(--font-display);
+  overflow-wrap: anywhere;
+}
+
+.milestone__chip {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--bybe-ink);
+  border-radius: 6px;
+  background: #fbecc0;
+  font: 700 0.75rem/1.4 var(--font-label);
+}
+
+.milestone--rank .milestone__chip {
+  background: #dbeef8;
+}
+
+.milestone__bar {
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border: 1px solid var(--bybe-ink);
+  border-radius: var(--radius-round);
+  background: var(--bybe-line);
+}
+
+.milestone__bar span {
+  display: block;
+  height: 100%;
+  background: var(--bybe-action);
+}
+
+.milestone__note {
+  margin: 0;
+  color: rgba(37, 37, 37, 0.7);
+  font: 400 0.75rem/1.4 var(--font-label);
+}
+
+/* The daily streak (Figma "SESSION — Daily Streak Up") */
+.milestone__cheer {
+  margin: 0;
+  color: #773a20;
+  font: 700 3rem/1.1 var(--font-display);
+  overflow-wrap: anywhere;
+}
+
+.milestone__big {
+  margin: 0;
+  font: 400 5rem/1 var(--font-display);
+}
+
+/* The streak's number rolls upward like a mechanical counter: each digit is a window showing
+   one line of a two-line strip (yesterday's digit, then today's). Rolling moves the strip up. */
+.odometer {
+  display: inline-flex;
+  vertical-align: top;
+}
+
+.odometer__digit {
+  display: inline-block;
+  height: 1em;
+  overflow: hidden;
+}
+
+.odometer__strip {
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.9s cubic-bezier(0.2, 1.35, 0.45, 1);
+}
+
+.odometer__strip > span {
+  display: block;
+  height: 1em;
+  min-width: 0.55em;
+  line-height: 1;
+  text-align: center;
+}
+
+.odometer--rolled .odometer__strip {
+  transform: translateY(-1em);
+}
+
+.milestone__subline {
+  max-width: 480px;
+  margin: 0;
+  color: #7a3b1e;
+  font: italic 400 1.0625rem/1.4 var(--font-display);
+}
+
+.calendar {
+  width: min(360px, 100%);
+  border: 2px solid var(--bybe-ink);
+  border-radius: var(--radius-m);
+  background: #fff6e8;
+  box-shadow: 4px 4px 0 #d0875a;
+  text-align: left;
+}
+
+.calendar__head {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--bybe-ink);
+  border-radius: 10px 10px 0 0;
+  background: #f3b27a;
+}
+
+.calendar__days {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 14px;
+  list-style: none;
+}
+
+.calendar__day {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 4px;
+  border: 1px solid #e0b48c;
+  border-radius: 6px;
+  background: #fbe3cc;
+}
+
+.calendar__day--today {
+  border-color: var(--bybe-ink);
+  background: #f3b27a;
+}
+
+.calendar__tick {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #b36a3c;
+  border-radius: 50%;
+  font-weight: 700;
+}
+
+.calendar__foot {
+  padding: 0 14px 12px;
+}
+
+.milestone__actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.report {
+  margin-top: 24px;
+}
+
+.report__title {
+  margin: 0 0 20px;
+  padding: 6px 0;
+  border-top: 3px solid #b3392f;
+  border-bottom: 3px solid #b3392f;
+  color: #b3392f;
+  font: 700 3.5rem/1 var(--font-label);
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.report__card {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+  gap: 20px;
+  padding: 20px;
+  border: 10px solid #b3392f;
+  border-radius: var(--radius-l);
+  background: #fcf8ec;
+  box-shadow: 6px 6px 0 var(--bybe-ink);
+}
+
+.report__lino {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding-right: 20px;
+  border-right: 2px dashed #b3392f;
+  text-align: center;
+}
+
+.report__summary {
+  margin: 0;
+  font: italic 400 1.25rem/1.35 var(--font-display);
+  overflow-wrap: anywhere;
+}
+
+.report__body .label {
+  margin: 0;
+}
+
+.report__score {
+  margin: 2px 0 10px;
+  font: 400 3rem/1 var(--font-display);
+}
+
+.report__score span {
+  color: rgba(37, 37, 37, 0.6);
+  font-size: 1.25rem;
+}
+
+.report__concepts {
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+  font: 400 0.8125rem/1.6 var(--font-label);
+}
+
+.report__concepts li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px dotted rgba(37, 37, 37, 0.3);
+}
+
+.report__body .report__gains-label {
+  margin-bottom: 8px;
+}
+
+.report__gains {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.gain {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  border: 1px solid var(--bybe-ink);
+  border-radius: 8px;
+}
+
+.gain strong {
+  font-size: 1.25rem;
+}
+
+.gain__detail {
+  color: rgba(37, 37, 37, 0.75);
+  font: 400 0.6875rem/1.4 var(--font-label);
+}
+
+.gain--xp { background: #f8d978; }
+.gain--streak { background: #f3b27a; }
+.gain--level { background: #a9d4ec; }
+.gain--rank { background: #b9dc9e; }
+
+.report__time {
+  margin: 14px 0 0;
+  color: rgba(37, 37, 37, 0.7);
+  font-size: 0.8125rem;
+}
+
+.report__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+@media (max-width: 700px) {
+  .report__card {
+    grid-template-columns: minmax(0, 1fr);
+    border-width: 6px;
+  }
+
+  .report__lino {
+    padding: 0 0 16px;
+    border-right: 0;
+    border-bottom: 2px dashed #b3392f;
+  }
+
+  .report__title {
+    font-size: 2.25rem;
+  }
+
+  .report__gains {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .milestone__panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .milestone__shout {
+    font-size: 2.5rem;
+  }
+
+  .milestone__big {
+    font-size: 3.5rem;
+  }
+
+  .milestone__cheer {
+    font-size: 2rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dots,
-  .lesson__bar-fill {
+  .lesson__bar-fill,
+  .answer--new,
+  .milestone--new,
+  .odometer__strip {
     animation: none;
     transition: none;
   }

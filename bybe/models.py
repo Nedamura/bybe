@@ -341,7 +341,13 @@ class XPAward(db.Model):
                 "after": self.lino_stage_after,
                 "grew": self.lino_stage_after != self.lino_stage_before,
             },
-            "streak": {"days": self.streak_after, "best": self.best_streak_after},
+            "streak": {
+                "days": self.streak_after,
+                "best": self.best_streak_after,
+                # The streak changes only with the first finished session of a Manila day (the
+                # one that is doubled), so only that session shows a streak moment
+                "counted_today": self.doubled,
+            },
             "rank": {
                 "before": self.rank_before,
                 "after": self.rank_after,

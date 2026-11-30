@@ -16,6 +16,7 @@ GET /login                      Log in
 GET /signup                     Create an account
 """
 
+from datetime import timedelta
 from pathlib import Path
 
 from flask import Blueprint, abort, current_app, redirect, render_template, request
@@ -24,8 +25,9 @@ from flask_login import current_user, login_required
 from bybe.extensions import db
 from bybe.importing.subject_areas import SUBJECT_AREAS
 from bybe.models import StudyModule, TeachingSession, utc_now
+from bybe.progress.mastery import rank_summary, total_points
 from bybe.progress.pool import pool_summary
-from bybe.progress.rules import manila_day
+from bybe.progress.rules import level_progress, manila_day
 
 bp = Blueprint("pages", __name__)
 
@@ -152,7 +154,46 @@ def teaching_session(session_id):
     found = db.session.get(TeachingSession, session_id)
     if found is None or found.user_id != current_user.id:
         abort(404)  # other students' sessions stay hidden, as in the API
-    return render_template("session.html", teaching_session=found)
+    progress = found.xp_award.to_dict() if found.xp_award else None
+    return render_template(
+        "session.html",
+        teaching_session=found,
+        progress=progress,
+        minutes_spent=minutes_spent(found),
+        milestones=milestone_details(found, progress),
+    )
+
+
+def milestone_details(teaching_session, progress):
+    """Numbers for the milestone screens after the Report Card (Figma "Session milestones"):
+    the level bar at the time, the rank's points now, and the streak's study calendar.
+    Only reads; nothing is saved. None for an unfinished or older session."""
+    if progress is None:
+        return None
+    config = current_app.config
+    today = manila_day(utc_now())
+    finished_day = manila_day(teaching_session.finished_at)
+    shown_days = min(progress["streak"]["days"], 5)  # the calendar shows up to 5 days
+    return {
+        # Where the session left the student's level (from the XP saved with it)
+        "level": level_progress(progress["total_xp"], config),
+        # The rank's Mastery Points now (they are worked out from Lino's memory, never saved)
+        "mastery": rank_summary(current_user, total_points(current_user.id, today, config), config),
+        # The streak's days, ending on the day the session was finished
+        "calendar": [
+            finished_day - timedelta(days=back) for back in range(shown_days - 1, -1, -1)
+        ],
+        "finished_today": finished_day == today,
+    }
+
+
+def minutes_spent(teaching_session):
+    """Minutes from starting to finishing a session, for the Report Card, or None. A session
+    left open and finished hours later would give a meaningless number, so none is shown."""
+    if teaching_session.finished_at is None:
+        return None
+    minutes = (teaching_session.finished_at - teaching_session.created_at).total_seconds() / 60
+    return max(1, round(minutes)) if minutes <= 180 else None
 
 
 # Pages of the app frame that later steps build (DEC-033). Until then they show a short note, so

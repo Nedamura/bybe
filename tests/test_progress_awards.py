@@ -137,7 +137,7 @@ def test_the_first_finished_session_hatches_lino(client, grader, clock, concept_
     progress = session(client, concept_ids)["progress"]
 
     assert progress["lino"] == {"before": "egg", "after": "duckling", "grew": True}
-    assert progress["streak"] == {"days": 1, "best": 1}
+    assert progress["streak"] == {"days": 1, "best": 1, "counted_today": True}
     assert progress["level"] == {"before": 1, "after": 1, "leveled_up": False}
 
 
@@ -153,6 +153,8 @@ def test_a_second_session_the_same_day_is_not_doubled(client, grader, clock, con
     assert progress["xp"]["doubled"] is False
     assert progress["xp"]["awarded"] == progress["xp"]["base"]
     assert progress["streak"]["days"] == 1
+    # The streak went up with the first session, not this one: no streak moment
+    assert progress["streak"]["counted_today"] is False
     assert progress["lino"]["grew"] is False
 
 
@@ -163,7 +165,7 @@ def test_the_next_day_is_doubled_again_and_the_streak_grows(client, grader, cloc
     progress = session(client, concept_ids)["progress"]
 
     assert progress["xp"]["doubled"] is True
-    assert progress["streak"] == {"days": 2, "best": 2}
+    assert progress["streak"] == {"days": 2, "best": 2, "counted_today": True}
 
 
 def test_a_missed_day_restarts_the_streak_but_keeps_the_best(client, grader, clock, concept_ids):
@@ -174,7 +176,7 @@ def test_a_missed_day_restarts_the_streak_but_keeps_the_best(client, grader, clo
 
     progress = session(client, concept_ids)["progress"]
 
-    assert progress["streak"] == {"days": 1, "best": 2}
+    assert progress["streak"] == {"days": 1, "best": 2, "counted_today": True}
     assert me(client).best_streak == 2
 
 

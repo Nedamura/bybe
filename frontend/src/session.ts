@@ -305,7 +305,7 @@ async function finish(): Promise<void> {
   showStage("finishing");
   const result = await post<TeachingSession>(`/api/sessions/${sessionId}/finish`);
   if (result.ok) {
-    window.location.reload(); // the finished session's page (its results come in step 7.8)
+    window.location.reload(); // the finished session's page shows the results (step 7.8)
     return;
   }
   // Nothing is lost: the session stays open and can be finished later

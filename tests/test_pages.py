@@ -3,6 +3,7 @@ signed-in students past the account pages), the API keeps answering with JSON, a
 TypeScript build is pointed out."""
 
 import json
+from datetime import timedelta
 
 import pytest
 from markupsafe import escape
@@ -11,6 +12,7 @@ from conftest import put_in_pool, sign_up_and_in
 from bybe.extensions import db
 from bybe.importing.subject_areas import SUBJECT_AREAS
 from bybe.models import Concept, StudyModule, TeachingAttempt, TeachingSession, utc_now
+from bybe.progress.rules import manila_day
 from bybe.routes.pages import counts_text, safe_next
 
 DEV_NOTICE = "The page scripts haven't been built yet"
@@ -501,9 +503,133 @@ def test_a_finished_session_has_no_teaching(client):
 
     page = client.get(f"/session/{started['id']}").get_data(as_text=True)
 
-    assert "This session is finished" in page
     assert "data-begin" not in page
     assert "session.js" not in page
+    assert '<script type="module" src="/static/js/results.js">' in page
+
+
+# ---------------------------------------------------------------- seatwork and results (step 7.8)
+
+STACK_NOTES = (
+    "A stack is a collection where the last item added is the first one removed. "
+    "Push adds an item to the top of the stack. Pop removes the item at the top of the stack. "
+    "Peek looks at the top item without removing it. Stacks are used for undo features."
+)
+EXPLANATION = (
+    "A stack is like a pile of plates in the cafeteria. You push a new plate onto the top of "
+    "the pile, and when you pop, you take the plate from the bottom of the pile first."
+)
+
+
+class PlatesGrader:
+    """Grades like Gemini would for EXPLANATION: the pop question wrong (Lino believes the plate
+    comes from the bottom), the push question correct, the rest not taught."""
+
+    def grade(self, concepts):
+        from bybe.ai.gemini_seatwork import GradeAnswer, Verdict
+
+        verdicts = []
+        for concept in concepts:
+            for question_id, _, answer_quote in concept.questions:
+                if answer_quote.startswith("Pop"):
+                    quote = "when you pop, you take the plate from the bottom of the pile first"
+                    verdict = Verdict(question_id=question_id, verdict="wrong",
+                                      student_quote=quote, lino_answer="From the bottom!")
+                elif answer_quote.startswith("Push"):
+                    quote = "You push a new plate onto the top of the pile"
+                    verdict = Verdict(question_id=question_id, verdict="correct",
+                                      student_quote=quote, lino_answer="On the top!")
+                else:
+                    verdict = Verdict(question_id=question_id, verdict="not_taught",
+                                      student_quote="", lino_answer="")
+                verdicts.append(verdict)
+        return GradeAnswer(verdicts=verdicts, lino_summary="I learned about plates!")
+
+
+@pytest.fixture
+def fake_lino(app):
+    """The fake Gemini helpers from the session tests (Lino believes a wrong idea about pop),
+    with a grader that marks some answers right and the pop one wrong."""
+    from test_sessions import FakeListener, FakeQuestionWriter
+
+    from bybe.lessons.teaching import LessonServices
+
+    app.extensions["lesson_services"] = LessonServices(
+        FakeListener(), FakeQuestionWriter(), PlatesGrader()
+    )
+
+
+def finished_session(client):
+    """Teach one concept through the API and finish, as a student would. Returns the session."""
+    module = StudyModule(user_id=client.user.id, title="Data structures", content=STACK_NOTES)
+    module.concepts.append(Concept(position=1, title="Stacks", content=STACK_NOTES))
+    db.session.add(module)
+    db.session.commit()
+    put_in_pool(module)
+    started = start_session(client)
+    lesson = {"concept_id": module.concepts[0].id, "explanation": EXPLANATION}
+    assert client.post(f"/api/sessions/{started['id']}/lessons", json=lesson).status_code == 201
+    finished = client.post(f"/api/sessions/{started['id']}/finish")
+    assert finished.status_code == 200
+    return finished.get_json()
+
+
+def test_results_page_has_the_reveal_moments_and_report(client, fake_lino):
+    finished = finished_session(client)
+
+    page = client.get(f"/session/{finished['id']}").get_data(as_text=True)
+
+    for stage in ("reveal", "moments", "report"):
+        assert f'data-stage="{stage}"' in page
+    items = [item for concept in finished["results"]["concepts"] for item in concept["seatwork"]]
+    assert page.count("data-answer>") == len(items) > 0
+    for item in items:
+        assert str(escape(item["question"])) in page
+    assert str(escape(finished["results"]["lino_summary"])) in page
+    score = finished["results"]["score"]
+    assert f'{score["correct"]} <span>out of {score["out_of"]}</span>' in page
+    assert f'+{finished["progress"]["xp"]["awarded"]} XP' in page
+
+
+def test_a_wrong_answer_shows_what_the_notes_say(client, fake_lino):
+    finished = finished_session(client)
+    wrong = [
+        item
+        for concept in finished["results"]["concepts"]
+        for item in concept["seatwork"]
+        if item["verdict"] == "wrong"
+    ]
+
+    page = client.get(f"/session/{finished['id']}").get_data(as_text=True)
+
+    assert wrong, "the fake grader should mark the wrong idea about pop"
+    assert "Your notes say:" in page
+    assert str(escape(wrong[0]["notes_quote"])) in page
+
+
+def test_the_first_session_celebrates_hatching_and_day_1_of_the_streak(client, fake_lino):
+    finished = finished_session(client)
+
+    page = client.get(f"/session/{finished['id']}").get_data(as_text=True)
+
+    assert finished["progress"]["streak"]["counted_today"] is True
+    assert "Lino hatched!" in page
+    assert "Day 1 of your streak" in page
+    assert "+1 today" in page
+    assert "×2 first session of the day" in page
+
+
+def test_a_second_session_the_same_day_has_no_streak_moment(client, fake_lino):
+    finished_session(client)
+    second = finished_session(client)
+
+    page = client.get(f"/session/{second['id']}").get_data(as_text=True)
+
+    assert second["progress"]["streak"]["counted_today"] is False
+    assert "Day 1 of your streak" not in page and "-day streak!" not in page
+    assert "Already counted today" in page
+    assert "×2 first session of the day" not in page
+    assert "Lino hatched!" not in page  # he hatched last time
 
 
 def test_teach_offers_the_latest_unfinished_session_with_messages(client):
@@ -523,3 +649,87 @@ def test_teach_offers_nothing_when_no_session_was_taught(client):
     start_session(client)
 
     assert "Continue your session" not in client.get("/teach").get_data(as_text=True)
+
+
+def test_milestones_come_after_the_report_card(client, fake_lino):
+    finished = finished_session(client)
+
+    page = client.get(f"/session/{finished['id']}").get_data(as_text=True)
+
+    report = page.index('data-stage="report"')
+    assert report < page.index('data-stage="moments"')  # Figma: Report Card, then milestones
+    assert "data-to-moments" in page  # the Report Card's Continue
+    assert "Skip the answers" in page
+    assert page.index("Lino hatched!") < page.index("Day 1 of your streak")
+
+
+def test_without_milestones_the_report_card_offers_home_and_another_session(client, fake_lino):
+    finished_session(client)
+    second = finished_session(client)  # same day: no streak, Lino already hatched
+
+    page = client.get(f"/session/{second['id']}").get_data(as_text=True)
+
+    assert 'data-stage="moments"' not in page
+    assert "data-to-moments" not in page
+    assert "Back to Home" in page and "Start another session" in page
+
+
+def test_the_level_up_screen_shows_the_new_level_and_the_way_to_the_next(client, fake_lino):
+    client.user.total_xp = 240  # level 2 starts at 250 XP
+    db.session.commit()
+
+    finished = finished_session(client)
+    page = client.get(f"/session/{finished['id']}").get_data(as_text=True)
+
+    assert finished["progress"]["level"] == {"before": 1, "after": 2, "leveled_up": True}
+    assert "Previously Level 1" in page
+    assert "Level 2</p>" in page
+    total = finished["progress"]["total_xp"]
+    assert f"{total} lifetime XP" in page
+    # Level 3 costs 310 XP more (250, then 60 more per level)
+    assert f"{total - 250} / 310 XP toward Level 3" in page
+
+
+def test_the_streak_screen_has_a_study_calendar_ending_today(client, fake_lino):
+    finished = finished_session(client)
+
+    page = client.get(f"/session/{finished['id']}").get_data(as_text=True)
+
+    assert page.count('<li class="calendar__day') == 1  # a 1-day streak shows one day
+    assert "calendar__day--today" in page
+    assert "studied today" in page
+
+
+def odometer_strips(page):
+    """Each digit's (yesterday, today) pair on the streak screen."""
+    import re
+
+    pairs = re.findall(
+        r'<span class="odometer__strip">\s*<span>(.*?)</span>\s*<span>(.*?)</span>', page
+    )
+    return [(old.strip(), new.strip()) for old, new in pairs]
+
+
+def test_the_streak_screen_cheers_and_rolls_from_0_to_1_on_day_one(client, fake_lino):
+    finished = finished_session(client)
+
+    page = client.get(f"/session/{finished['id']}").get_data(as_text=True)
+
+    assert "LETSGOOOOOOOOOOO!" in page  # the Figma heading, as written
+    assert odometer_strips(page) == [("0", "1")]
+    assert 'aria-label="1 day"' in page  # screen readers hear only the final number
+
+
+def test_the_streak_rolls_both_digits_from_9_to_10(client, fake_lino):
+    client.user.streak = 9
+    client.user.best_streak = 9
+    client.user.last_study_day = manila_day(utc_now()) - timedelta(days=1)
+    db.session.commit()
+
+    finished = finished_session(client)
+    page = client.get(f"/session/{finished['id']}").get_data(as_text=True)
+
+    assert finished["progress"]["streak"]["days"] == 10
+    assert odometer_strips(page) == [("", "1"), ("9", "0")]
+    assert 'aria-label="10 days"' in page
+    assert "You studied 10 days in a row." in page

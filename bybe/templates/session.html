@@ -14,12 +14,15 @@
                 changes them and they show at once)
      teach      the frame (progress, the concept's title, Lino, Next and Finish) around the
                 lesson type's own area; for Teach Lino, a chat (DEC-031, DEC-033)
-     finishing  Lino does his seatwork (POST /api/sessions/<id>/finish)
-   The results come in step 7.8. #}
+     finishing  Lino does his seatwork (POST /api/sessions/<id>/finish), then the page reloads
+   A finished session shows its results instead (templates/_results.html). #}
 
 {% block title %}Session · Bybe{% endblock %}
 
 {% block main %}
+  {% if teaching_session.is_finished %}
+    {% include "_results.html" %}
+  {% else %}
   <div data-session
        data-session-id="{{ teaching_session.id }}"
        data-min-words="{{ config.LESSON_MIN_WORDS }}"
@@ -35,10 +38,6 @@
       </div>
 
       <h1 class="page-title session-plan__title">Today's lessons</h1>
-
-      {% if teaching_session.is_finished %}
-        <p class="notice">This session is finished. Its results come with step 7.8.</p>
-      {% endif %}
 
       <ol class="lesson-plan">
         {% for lesson in lessons %}
@@ -56,7 +55,7 @@
         {% endfor %}
       </ol>
 
-      {% if lessons and not teaching_session.is_finished %}
+      {% if lessons %}
         <div class="actions-end">
           <button class="button button--large" type="button" data-begin>
             {{ "Continue teaching" if started else "Begin the first lesson" }}
@@ -128,10 +127,13 @@
       <p class="checking__text">He's answering questions using only what you taught him. This can take up to a minute.</p>
     </section>
   </div>
+  {% endif %}
 {% endblock %}
 
 {% block scripts %}
-  {% if lessons and not teaching_session.is_finished %}
+  {% if teaching_session.is_finished %}
+    <script type="module" src="{{ url_for('static', filename='js/results.js') }}"></script>
+  {% elif lessons %}
     <script type="module" src="{{ url_for('static', filename='js/session.js') }}"></script>
   {% endif %}
 {% endblock %}
