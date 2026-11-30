@@ -457,7 +457,7 @@ Progression follows DEC-029 and the non-punitive principles: studying is never b
 
 ### Tasks
 
-- [ ] Implement Teach Lino's back-and-forth (the Feynman Essay and Socratic Back-and-Forth merged, DEC-031): the student explains first at any length; Lino hears the earlier turns; a turn cap; ending early when Lino has no open needs; correction ladder steps 1–2. *(Lino hearing the earlier messages, a reply minimum, and the caps come earlier, in Phase 7 step 7.6, per DEC-033. What remains here is the opener's final minimum, the final turn cap, choosing lesson types from Lino's needs, and the correction ladder.)*
+- [ ] Implement Teach Lino's back-and-forth (the Feynman Essay and Socratic Back-and-Forth merged, DEC-031): the student explains first at any length; Lino hears the earlier turns; a turn cap; ending early when Lino has no open needs; correction ladder steps 1–2. *(Lino hearing the earlier messages, a reply minimum, and the caps come earlier, in Phase 7 step 7.6, per DEC-033. What remains here is the opener's final minimum, the final turn cap, choosing lesson types from Lino's needs, and the correction ladder. The opener's minimum, the turn cap, and ending early when Lino gets it were then settled and built in step 7.8c by DEC-035 and its amendment.)*
 - [ ] Implement Knowledge Check (DEC-031): once per session, before seatwork, one question to Lino about a concept the student chooses, answered only from what they taught, with "Fix it".
 - [ ] Implement Jargon Buster.
 - [ ] Implement Analogy Craft.
@@ -501,7 +501,7 @@ The demo is on 2026-12-05; the date does not cut what this phase delivers.
 - [ ] 7.7 The teaching chat, with "Lino is taking a nap" and the refusal messages.
 - [ ] 7.8 Seatwork, the answer reveal, the Report Card, and the level-up, rank-up, and streak moments.
 - [ ] 7.8b Imports keep only concepts that explain something (DEC-034): a clearer splitting prompt, a per-concept check that moves non-explaining parts to the skipped parts, a friendly message when nothing teachable is left, and "Leave this out" on the import review screen; tests and a live check on 2 or 3 real handouts.
-- [ ] 7.8c Teach Lino feels natural (DEC-035): a 5-word first explanation, up to 6 messages per concept, Lino's rewritten listening prompt, incomplete never counted as wrong (listening and grading), the topic guide in three states, and 3 to 6 core-idea key terms at import; tests and live checks.
+- [ ] 7.8c Teach Lino feels natural (DEC-035): a 5-word first explanation, up to 4 messages per concept with Lino ending the conversation when he gets it (amendment, 2026-11-30), Lino's rewritten listening prompt, incomplete never counted as wrong (listening and grading), the topic guide in three states, and 3 to 6 core-idea key terms at import; tests and live checks.
 - [ ] 7.9 Profile.
 
 **Checkpoint:** the core loop works in the browser.

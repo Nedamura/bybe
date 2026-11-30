@@ -2005,7 +2005,7 @@ A reference desk with the student's notes while teaching was discussed and set a
 **Decision:**
 
 1. **The first explanation of a concept needs 5 words** (was 25). Replies stay at 3. Texts under 12 words still skip the copy check (step 7.6).
-2. **Up to 6 messages per concept** in a session (was 4).
+2. **Up to 6 messages per concept** in a session (was 4). *Amended the same day: 4 messages, with Lino ending the conversation when he gets it (see the amendment below).*
 3. **Lino's listening prompt is rewritten** so he engages with what the student said: he puts the student's idea in his own, slightly naive words for the student to confirm or correct; he digs into what was just said (why, how, an example) before moving to a new topic; he does not always end with a question; and he avoids filler praise. The listening model stays Flash-Lite (`GEMINI_LISTEN_MODEL`).
 4. **Incomplete is not wrong (the wrong-idea fix, A + B):**
    - **A, listening:** a wrong idea is only a statement the notes say is false. A shorter or incomplete list, a vague phrase, or an extra item the notes don't mention is never a wrong idea; what is left out becomes a missing point.
@@ -2024,6 +2024,34 @@ A reference desk with the student's notes while teaching was discussed and set a
 - **Phase 7:** built as step 7.8c.
 
 **Paper differences:** the "Explanation length" row under "Paper Revisions Needed" now gives 5 words for the first explanation; the topic guide is new (not in the paper). Updated 2026-11-30.
+
+#### Amendment (2026-11-30): Lino stops when he gets it
+
+**Decision status:** Accepted
+
+**Approval source:** Project owner, explicit `APPROVE: B`, 2026-11-30. Option B, as Claude Code described it: Lino ends the conversation himself when he understands, decided by code, with the limit lowered to 4 messages. Approved scope: items 1 to 5 below.
+
+**Proposal source:** The project owner, testing step 7.8c: "6 replies back and forth feels too much, it feels somehow like you are just chatting just to fill up the limit". Claude Code compared three options: A, only lowering the limit; B, Lino stopping when he gets it; C, the student deciding when to move on (already possible).
+
+**Context:** Lino never decided that he understood, so he asked a question every turn until the last message, and "N replies left" read like a quota. DEC-031 item 2 had planned the conversation to end early "when Lino has no open needs", which the Phase 6 roadmap still listed.
+
+**Decision:**
+
+1. **Lino gets it (decided by code, not by Gemini's word):** after a message, every one of the concept's topics is "explained" in the topic guide, and the message has no verified wrong idea. For a concept without topics, the test is no verified wrong idea and no missing points.
+2. **When he gets it, Lino says so** ("Ohhh, I get it now!"-style, in his own words) and asks no question. The listening answer includes a second, question-free reply for this case, and code picks which reply to use, so no extra request is made. The "Next concept" button (or "Finish session" on the last concept) is highlighted.
+3. **The student can still add more** after Lino gets it, up to the limit. Nothing is locked.
+4. **Up to 4 messages per concept** in a session (amends item 2, which said 6). The count of replies left is shown only when one reply is left. Lino's thank-you on the last message stays.
+5. **Rewards don't change.** XP never depends on Lino getting it (DEC-031 item 4), and the topic guide and the wrong-idea rules stay as decided above.
+
+**Rationale:** the conversation ends when the teaching is done rather than when a counter runs out. Basing "gets it" on the topic guide and on code-checked wrong ideas keeps it predictable and hard to talk Lino into. Whatever Lino still lacks at the end stays in his memory for the later lesson types (DEC-031 item 2), so one conversation doesn't have to cover everything. Fewer turns also mean fewer Gemini requests.
+
+**Alternatives considered:** A, only a lower limit (simplest, but still a countdown, and a clear explanation still gets extra questions); C, the student always choosing when to move on (already possible, but feels like walking away from Lino); letting Gemini alone say when Lino is satisfied (no code rule, but easier to sway, which DEC-031 avoids).
+
+**Gemini cost:** about 1 to 4 listening requests per concept, often fewer than before: a typical 3-concept session is about 6 to 13 requests.
+
+**Consequences:** brings DEC-031 item 2's early ending forward from Phase 6 into Phase 7 (built in step 7.8c). The Phase 6 task for Teach Lino keeps the correction ladder and choosing lesson types from Lino's needs. Updates the "Explanation length" row under "Paper Revisions Needed".
+
+**Paper differences:** the paper's Socratic mode has no end rule. Covered by the updated "Explanation length" and "Learning modes" rows.
 
 ---
 
@@ -2051,7 +2079,7 @@ Differences between the built application's design and research paper Draft v0.7
 | Evaluation of explanations | Per-submission `EvaluationResult` with an `accuracy_score`, feedback, and Lino's dialogue | Lino listens after each lesson (reaction and needs); at the end of a session Lino does seatwork on stored questions, graded with code-checked quotes; Lino's score is counted by code; Lino's needs choose later lessons; correction ladder for wrong ideas | DEC-026, DEC-028 (Accepted) |
 | Copy-paste check | `difflib.SequenceMatcher` above 0.80 against segments of the reference text | Share of the explanation's 3-word phrases found in the concept's text; 0.40 or more is rejected | DEC-028 (Accepted) |
 | Tier 2 for submissions | Relevance check | "On topic" and "in English", judged inside Lino's listening request (no separate request) | DEC-028 (Accepted) |
-| Explanation length | Minimum 25 words (Feynman Essay) | 5–600 words for the first explanation; replies in a Teach Lino conversation need 3 words; up to 6 messages per concept in a session | DEC-028, DEC-033, DEC-035 (Accepted) |
+| Explanation length | Minimum 25 words (Feynman Essay) | 5–600 words for the first explanation; replies in a Teach Lino conversation need 3 words; up to 4 messages per concept in a session, ending early when Lino gets it (every topic explained and no wrong idea, checked by code) | DEC-028, DEC-033, DEC-035 (Accepted; amended 2026-11-30) |
 | Gemini unavailable during lessons | Local heuristic evaluator (circuit breaker) | No offline lesson evaluator: lessons are unavailable, sessions stay open, finished work is never lost | DEC-028 (Accepted) |
 | Gemini retries | Not described | One retry of the same model after a 503, then the backup model list | DEC-028 (Accepted; amends DEC-023) |
 | XP from evaluation | `raw_xp` returned with each evaluation | No XP in Phase 4; progression is to be based on Lino's code-counted seatwork score, never on Gemini-reported numbers | DEC-026, DEC-028 (Accepted) |
