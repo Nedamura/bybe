@@ -66,9 +66,11 @@ def heard(**changes):
 class FakeListener:
     def __init__(self, answer=None, error=None):
         self.answer, self.error, self.calls = answer or heard(), error, 0
+        self.heard = []  # what Lino was given each time: (explanation, earlier turns, last)
 
-    def listen(self, concept_title, concept_text, explanation):
+    def listen(self, concept_title, concept_text, explanation, earlier_turns=(), last=False):
         self.calls += 1
+        self.heard.append((explanation, list(earlier_turns), last))
         if self.error:
             raise self.error
         return self.answer
@@ -178,6 +180,7 @@ def test_teaching_a_lesson_saves_what_lino_heard(client, services, concept_id):
     assert lesson["explanation"] == EXPLANATION  # sanitised
     assert lesson["needs"]["wrong_ideas"] == [WRONG_POP.model_dump()]
     assert lesson["simplicity"] == 0.8
+    assert lesson.pop("messages_left") == 3  # replies still allowed about this concept
     session = client.get(f"{SESSIONS_URL}/{session_id}").get_json()
     assert session["lessons"] == [lesson]
 
@@ -349,3 +352,112 @@ def test_a_whole_session_works_in_mysql(mysql_app):
 
     assert response.status_code == 200
     assert response.get_json()["results"]["score"] == {"correct": 0, "out_of": 3}
+
+
+# ---------------------------------------------------------------- Teach Lino replies (step 7.6)
+
+REPLY = "From the top, not the bottom."
+
+
+def test_a_reply_lets_lino_hear_the_earlier_turns(client, services, concept_id):
+    session_id = start(client)
+    first = teach(client, session_id, concept_id).get_json()
+
+    response = teach(client, session_id, concept_id, REPLY)
+
+    assert response.status_code == 201
+    assert response.get_json()["messages_left"] == 2
+    first_heard, reply_heard = services.listener.heard
+    assert first_heard == (EXPLANATION, [], False)  # the first explanation is heard on its own
+    assert reply_heard == (REPLY, [(EXPLANATION, first["lino_reaction"])], False)
+
+
+def test_replies_have_a_lower_minimum_than_the_first_explanation(client, services, concept_id):
+    session_id = start(client)
+
+    too_short_to_start = teach(client, session_id, concept_id, "Plates on a pile.")
+    teach(client, session_id, concept_id)
+    short_reply = teach(client, session_id, concept_id, "Top, not bottom.")
+    too_short_reply = teach(client, session_id, concept_id, "The top.")
+
+    assert too_short_to_start.status_code == 400
+    assert too_short_to_start.get_json()["error_code"] == "TOO_SHORT"
+    assert short_reply.status_code == 201
+    assert too_short_reply.status_code == 400
+    assert too_short_reply.get_json()["error"] == "Please write at least 3 words (you wrote 2)."
+
+
+def test_a_short_reply_in_the_notes_own_words_is_not_called_copied(client, services, concept_id):
+    session_id = start(client)
+    teach(client, session_id, concept_id)
+
+    # Every 3-word phrase of this reply is in the notes, but it is far too short to judge
+    response = teach(client, session_id, concept_id, "Pop removes the item at the top")
+
+    assert response.status_code == 201
+
+
+def test_a_long_copied_reply_is_still_rejected(client, services, concept_id):
+    session_id = start(client)
+    teach(client, session_id, concept_id)
+
+    response = teach(
+        client,
+        session_id,
+        concept_id,
+        "A stack is a collection where the last item added is the first one removed. "
+        "Push adds an item to the top of the stack.",
+    )
+
+    assert response.status_code == 400
+    assert response.get_json()["error_code"] == "COPIED"
+
+
+def test_the_fourth_message_is_the_last_about_a_concept(client, services, concept_id):
+    session_id = start(client)
+    teach(client, session_id, concept_id)
+    for _ in range(2):
+        teach(client, session_id, concept_id, REPLY)
+
+    fourth = teach(client, session_id, concept_id, REPLY)
+    fifth = teach(client, session_id, concept_id, REPLY)
+
+    assert fourth.status_code == 201
+    assert fourth.get_json()["messages_left"] == 0
+    assert services.listener.heard[-1][2] is True  # Lino is told it is the last message
+    assert len(services.listener.heard[-1][1]) == 3  # and hears the three turns before it
+    assert fifth.status_code == 409
+    assert fifth.get_json()["error_code"] == "CONVERSATION_FULL"
+    assert services.listener.calls == 4  # the fifth cost no request
+    assert len(saved_lessons()) == 4
+
+
+def test_the_message_limit_is_per_concept(client, services, concept_id):
+    other = Concept(
+        study_module_id=db.session.get(Concept, concept_id).study_module_id,
+        position=2,
+        title="Queues",
+        content=NOTES,
+    )
+    db.session.add(other)
+    db.session.commit()
+    session_id = start(client)
+    for _ in range(4):
+        teach(client, session_id, concept_id)
+
+    response = teach(client, session_id, other.id)
+
+    assert response.status_code == 201
+    assert response.get_json()["messages_left"] == 3
+    assert services.listener.heard[-1][1] == []  # a new concept starts a new conversation
+
+
+def test_a_conversation_earns_teaching_xp_once(client, services, concept_id):
+    session_id = start(client)
+    teach(client, session_id, concept_id)
+    teach(client, session_id, concept_id, REPLY)
+    teach(client, session_id, concept_id, REPLY)
+
+    progress = finish(client, session_id).get_json()["progress"]
+
+    assert progress["xp"]["teaching"] == 10  # one concept taught: one lesson (DEC-031 item 4)

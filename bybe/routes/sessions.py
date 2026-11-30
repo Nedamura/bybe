@@ -4,7 +4,8 @@ POST /api/sessions/plan            preview today's plan (saves nothing)
 POST /api/sessions                 start a session, saving its plan with it (Lino picks, or the
                                    student's chosen concepts of one pool module)
 GET  /api/sessions/<id>            the session, its lessons, and its results
-POST /api/sessions/<id>/lessons    teach Lino a concept (Feynman Essay)
+POST /api/sessions/<id>/lessons    teach Lino a concept: the first explanation, or a reply in the
+                                   same Teach Lino conversation (DEC-033 item 4)
 POST /api/sessions/<id>/finish     Lino's seatwork and grading
 """
 
@@ -16,10 +17,12 @@ from bybe.extensions import db
 from bybe.lessons.exceptions import LessonError
 from bybe.lessons.teaching import (
     LESSON_TYPES,
+    ConversationFull,
     NotInPool,
     SessionFinished,
     SessionFull,
     finish_session,
+    messages_left,
     teach_lesson,
 )
 from bybe.models import Concept, StudyModule, TeachingSession, utc_now
@@ -141,14 +144,17 @@ def add_lesson(session_id):
     services = current_app.extensions["lesson_services"]
     try:
         attempt = teach_lesson(teaching_session, concept, explanation, services, current_app.config)
-    except (SessionFinished, SessionFull, NotInPool) as problem:
+    except (SessionFinished, SessionFull, ConversationFull, NotInPool) as problem:
         return error(problem.error_code, problem.message, 409)
     except LessonError as problem:
         return error(problem.error_code, problem.message, 400)
     except AIServiceUnavailable:
         return LINO_UNAVAILABLE
 
-    return attempt.to_dict(), 201
+    data = attempt.to_dict()
+    # How many more replies the student can send about this concept (DEC-033 item 4)
+    data["messages_left"] = messages_left(teaching_session, concept, current_app.config)
+    return data, 201
 
 
 @bp.post("/<int:session_id>/finish")

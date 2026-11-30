@@ -33,13 +33,20 @@ class Config:
     OFFLINE_DRAFT_WORDS = 200  # target chunk size when splitting without Gemini
 
     # Free checks on a student's explanation, before Gemini (DEC-028)
-    LESSON_MIN_WORDS = 25
+    LESSON_MIN_WORDS = 25  # the first explanation of a concept in a session
     LESSON_MAX_WORDS = 600
     COPY_PHRASE_WORDS = 3  # the copy check compares 3-word phrases
     COPY_MAX_SHARE = 0.40  # 40% or more of the phrases found in the concept's text = copied
+    # Teach Lino replies (DEC-033 item 4): the student answers Lino's question in the same
+    # conversation. Starting values; the final ones are settled in Phase 6 (DEC-031).
+    LESSON_REPLY_MIN_WORDS = 3  # a reply after the first explanation
+    LESSON_MAX_MESSAGES = 4  # messages about one concept in one session
+    # A text this short has too few 3-word phrases to tell copying from using the notes' words
+    # ("rows and tables"), so it skips the copy check
+    COPY_CHECK_MIN_WORDS = 12
 
     # Progression (DEC-029, with its account level and XP tweak amendments)
-    XP_PER_LESSON = 10
+    XP_PER_LESSON = 10  # a lesson is one concept taught, however many messages (DEC-031 item 4)
     XP_LESSONS_COUNTED = 3  # teaching XP counts at most this many lessons per session
     XP_PER_CORRECT_ANSWER = 10  # Lino's seatwork, counted by code ("unsure" earns nothing)
     XP_PER_IMPROVEMENT = 5  # each extra correct answer on a concept compared with last time
@@ -56,7 +63,7 @@ class Config:
     PLAN_MAX_LESSONS = 3  # about a 10-minute session
     PLAN_MAX_REVIEWS = 2  # reviews planned before new concepts
     PLAN_NO_NEW_WHEN_OVERDUE = 8  # this many overdue reviews: reviews only, no new concepts
-    SESSION_MAX_LESSONS = 6  # a safety cap, counting lessons added by hand from the Library
+    SESSION_MAX_LESSONS = 6  # concepts taught in one session (each can have several messages)
     # Mastery Points and ranks (DEC-029)
     MASTERY_POINTS_BY_STEP = (1, 2, 4, 6, 10)  # one per ladder step; 10 is "mastered"
     SET_ASIDE_FROZEN_DAYS = 30  # a set-aside concept keeps its points this long

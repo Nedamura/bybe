@@ -279,16 +279,21 @@ def test_four_concepts_share_six_seatwork_questions(client, grader, clock, conce
     assert sorted(concept["asked"] for concept in results["concepts"]) == [1, 1, 2, 2]
 
 
-def test_a_session_holds_at_most_six_lessons(app, client, grader, clock, concept_ids):
+def test_a_session_holds_at_most_six_concepts(app, client, grader, clock):
+    module = big_module(client, 7)
+    add_to_pool(client, module.id)
+    ids = [concept.id for concept in module.concepts]
     session_id = start(client)
-    for n in range(6):
-        assert teach(client, session_id, concept_ids[n % 4]).status_code == 201
+    for concept_id in ids[:6]:
+        assert teach(client, session_id, concept_id).status_code == 201
+    # A reply about a concept already in the session still fits: the cap counts concepts
+    assert teach(client, session_id, ids[0]).status_code == 201
 
-    response = teach(client, session_id, concept_ids[0])
+    response = teach(client, session_id, ids[6])
 
     assert response.status_code == 409
     assert response.get_json()["error_code"] == "SESSION_FULL"
-    assert len(db.session.get(TeachingSession, session_id).attempts) == 6
+    assert len(db.session.get(TeachingSession, session_id).attempts) == 7
 
 
 # ---------------------------------------------------------------- Choose what to teach

@@ -31,13 +31,17 @@ class LinoHeard:
     simplicity: float  # a note for the student only, never used for rewards
 
 
-def listen_to_explanation(listener, concept, explanation):
+def listen_to_explanation(listener, concept, explanation, earlier_turns=(), last=False):
     """Let Lino listen to an explanation of a concept. Returns LinoHeard.
 
-    explanation must already have passed the free checks. Raises ExplanationRejected if it is
-    not in English or not on topic, and AIServiceUnavailable if Gemini can't listen.
+    explanation must already have passed the free checks. In a Teach Lino conversation it is the
+    student's newest message, and earlier_turns are the (student message, Lino's reply) pairs
+    before it, oldest first; last is True when no more messages about it are allowed (DEC-033).
+    Wrong ideas and unexplained terms are still checked against the newest message only.
+    Raises ExplanationRejected if it is not in English or not on topic, and AIServiceUnavailable
+    if Gemini can't listen.
     """
-    answer = listener.listen(concept.title, concept.content, explanation)
+    answer = listener.listen(concept.title, concept.content, explanation, earlier_turns, last)
 
     if not answer.in_english:
         raise ExplanationRejected("NOT_ENGLISH", "Please explain it in English.")

@@ -51,7 +51,7 @@ class FakeListener:
         self.error = error
         self.calls = []
 
-    def listen(self, concept_title, concept_text, explanation):
+    def listen(self, concept_title, concept_text, explanation, earlier_turns=(), last=False):
         self.calls.append((concept_title, concept_text, explanation))
         if self.error:
             raise self.error

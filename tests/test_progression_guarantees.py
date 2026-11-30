@@ -94,9 +94,9 @@ def test_a_concept_due_at_midnight_is_planned_that_day(client, grader, clock, co
 
 def test_a_full_session_never_stops_the_next_one(client, grader, clock, concept_ids):
     full = start(client)
-    for n in range(6):
-        teach(client, full, concept_ids[n % 4])
-    assert teach(client, full, concept_ids[0]).status_code == 409  # this session is full
+    for _ in range(4):  # LESSON_MAX_MESSAGES about one concept
+        teach(client, full, concept_ids[0])
+    assert teach(client, full, concept_ids[0]).status_code == 409  # this conversation is full
 
     fresh = start(client)
 
@@ -238,9 +238,9 @@ def test_every_refusal_comes_with_a_friendly_message(app, client, grader, clock,
         replies.append(client.post("/api/pool", json={"module_id": module.id}))
     pool_full = replies[-1]
     full = start(client)
-    for n in range(6):
-        teach(client, full, concept_ids[n % 4])
-    session_full = teach(client, full, concept_ids[0])
+    for _ in range(4):  # LESSON_MAX_MESSAGES about one concept
+        teach(client, full, concept_ids[0])
+    conversation_full = teach(client, full, concept_ids[0])
     module_url = f"/api/modules/{module_of(concept_ids)}/concepts/{concept_ids[0]}"
     module_in_pool = client.patch(module_url, json={"included": False})
     bad_choice = client.post(
@@ -254,7 +254,7 @@ def test_every_refusal_comes_with_a_friendly_message(app, client, grader, clock,
 
     for response, code in [
         (pool_full, "POOL_FULL"),
-        (session_full, "SESSION_FULL"),
+        (conversation_full, "CONVERSATION_FULL"),
         (module_in_pool, "MODULE_IN_POOL"),
         (bad_choice, "BAD_CHOICE"),
         (no_lessons, "NO_LESSONS"),

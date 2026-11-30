@@ -28,7 +28,11 @@ class SessionFinished(LessonError):
 
 
 class SessionFull(LessonError):
-    """The session has reached the most lessons allowed (SESSION_MAX_LESSONS)."""
+    """The session has reached the most concepts allowed (SESSION_MAX_LESSONS)."""
+
+
+class ConversationFull(LessonError):
+    """The student has sent the most messages allowed about this concept (LESSON_MAX_MESSAGES)."""
 
 
 class NotInPool(LessonError):
@@ -52,23 +56,47 @@ def create_lesson_services(config):
     )
 
 
-def teach_lesson(teaching_session, concept, explanation, services, config):
-    """Run the free checks, let Lino listen, and save the lesson. Returns the TeachingAttempt.
+def earlier_messages(teaching_session, concept):
+    """The session's earlier messages about this concept, oldest first: the Teach Lino
+    conversation so far (DEC-033 item 4)."""
+    return [attempt for attempt in teaching_session.attempts if attempt.concept_id == concept.id]
 
-    Raises ExplanationRejected (nothing saved), SessionFinished, SessionFull, NotInPool, or
-    AIServiceUnavailable
-    (nothing saved; the student can try again).
+
+def messages_left(teaching_session, concept, config):
+    """How many more messages the student can send about this concept in this session."""
+    sent = len(earlier_messages(teaching_session, concept))
+    return max(config["LESSON_MAX_MESSAGES"] - sent, 0)
+
+
+def teach_lesson(teaching_session, concept, explanation, services, config):
+    """Run the free checks, let Lino listen, and save the message. Returns the TeachingAttempt.
+
+    Each saved TeachingAttempt is one message. The first message about a concept in a session is
+    the explanation; later ones are replies in the same Teach Lino conversation, which Lino hears
+    together with the earlier turns, and which have a lower minimum (DEC-033 item 4).
+
+    Raises ExplanationRejected (nothing saved), SessionFinished, SessionFull, ConversationFull,
+    NotInPool, or AIServiceUnavailable (nothing saved; the student can try again).
     """
     if teaching_session.is_finished:
         raise SessionFinished(
             "SESSION_FINISHED",
             "This session is already finished. Start a new session to keep teaching Lino.",
         )
+    earlier = earlier_messages(teaching_session, concept)
+    taught = {attempt.concept_id for attempt in teaching_session.attempts}
     limit = config["SESSION_MAX_LESSONS"]
-    if len(teaching_session.attempts) >= limit:
+    if not earlier and len(taught) >= limit:
         raise SessionFull(
             "SESSION_FULL",
-            f"This session already has {limit} lessons. Finish it to see how Lino does!",
+            f"This session already has {limit} concepts. Finish it to see how Lino does!",
+        )
+    max_messages = config["LESSON_MAX_MESSAGES"]
+    if len(earlier) >= max_messages:
+        raise ConversationFull(
+            "CONVERSATION_FULL",
+            f"You've sent Lino {max_messages} messages about {concept.title} in this session. "
+            "Move on to the next concept, or finish the session!",
         )
     # All teaching happens in the Active Pool (DEC-029, "simpler Library and Active Pool")
     if not is_active(concept, pool_module_ids(teaching_session.user_id)):
@@ -78,8 +106,14 @@ def teach_lesson(teaching_session, concept, explanation, services, config):
             "concept ticked) to your Active Pool to teach it.",
         )
 
-    checked = check_explanation(explanation, concept.content, config)
-    heard = listen_to_explanation(services.listener, concept, checked.text)
+    checked = check_explanation(explanation, concept.content, config, reply=bool(earlier))
+    heard = listen_to_explanation(
+        services.listener,
+        concept,
+        checked.text,
+        earlier_turns=[(attempt.explanation, attempt.lino_reaction) for attempt in earlier],
+        last=len(earlier) + 1 >= max_messages,
+    )
 
     attempt = TeachingAttempt(
         teaching_session=teaching_session,

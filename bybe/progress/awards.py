@@ -37,7 +37,9 @@ def award_session(teaching_session, results, config, now):
     )
     concept_ids = [concept["concept_id"] for concept in results["concepts"]]
     previous = last_correct(user.id, concept_ids)  # read before remember_session updates it
-    xp = session_xp(results, len(teaching_session.attempts), previous, config)
+    # A lesson is one concept taught, however many messages it took (DEC-031 item 4, DEC-033)
+    lessons_taught = len({attempt.concept_id for attempt in teaching_session.attempts})
+    xp = session_xp(results, lessons_taught, previous, config)
     awarded = xp["base"] * config["FIRST_SESSION_MULTIPLIER"] if first_session_today else xp["base"]
 
     had_finished_before = user.last_study_day is not None

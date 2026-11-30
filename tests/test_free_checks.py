@@ -15,9 +15,11 @@ from bybe.lessons.free_checks import (
 
 CONFIG = {
     "LESSON_MIN_WORDS": 25,
+    "LESSON_REPLY_MIN_WORDS": 3,
     "LESSON_MAX_WORDS": 600,
     "COPY_PHRASE_WORDS": 3,
     "COPY_MAX_SHARE": 0.40,
+    "COPY_CHECK_MIN_WORDS": 12,
 }
 
 NOTES = (
@@ -211,3 +213,27 @@ def test_returns_the_sanitized_text_and_its_word_count():
 def test_checks_run_in_order_length_then_words_then_copying():
     assert rejection("shit " * 3).error_code == "TOO_SHORT"
     assert rejection(f"{COPIED} shit").error_code == "NOT_ALLOWED_WORDS"
+
+
+# ---------------------------------------------------------------- replies (DEC-033 item 4)
+
+
+def test_a_reply_needs_only_three_words():
+    assert check_explanation("From the top.", NOTES, CONFIG, reply=True).word_count == 3
+
+    with pytest.raises(ExplanationRejected) as rejected:
+        check_explanation("From the top.", NOTES, CONFIG)  # a first explanation needs 25
+    assert rejected.value.error_code == "TOO_SHORT"
+
+
+def test_a_two_word_reply_is_too_short():
+    with pytest.raises(ExplanationRejected) as rejected:
+        check_explanation("The top.", NOTES, CONFIG, reply=True)
+    assert rejected.value.message == "Please write at least 3 words (you wrote 2)."
+
+
+def test_a_reply_still_has_no_rude_words():
+    with pytest.raises(ExplanationRejected) as rejected:
+        check_explanation("It is the shit top one.", NOTES, CONFIG, reply=True)
+    assert rejected.value.error_code == "NOT_ALLOWED_WORDS"
+

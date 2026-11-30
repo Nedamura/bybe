@@ -108,14 +108,21 @@ def check_not_copied(explanation, concept_text, phrase_words, max_share):
         )
 
 
-def check_explanation(explanation, concept_text, config):
+def check_explanation(explanation, concept_text, config, reply=False):
     """Run every free check on an explanation, in order. Returns a CheckedExplanation.
 
-    config holds the limits (the app's config): LESSON_MIN_WORDS, LESSON_MAX_WORDS,
-    COPY_PHRASE_WORDS, and COPY_MAX_SHARE.
+    reply: True for a reply in a Teach Lino conversation (an answer to Lino's question), which
+    has a lower minimum than the first explanation (DEC-033 item 4).
+    config holds the limits (the app's config): LESSON_MIN_WORDS, LESSON_REPLY_MIN_WORDS,
+    LESSON_MAX_WORDS, COPY_PHRASE_WORDS, COPY_MAX_SHARE, and COPY_CHECK_MIN_WORDS.
     """
     text = sanitize(explanation)
-    word_count = check_length(text, config["LESSON_MIN_WORDS"], config["LESSON_MAX_WORDS"])
+    min_words = config["LESSON_REPLY_MIN_WORDS"] if reply else config["LESSON_MIN_WORDS"]
+    word_count = check_length(text, min_words, config["LESSON_MAX_WORDS"])
     check_allowed_words(text)
-    check_not_copied(text, concept_text, config["COPY_PHRASE_WORDS"], config["COPY_MAX_SHARE"])
+    # A few words have too few phrases to judge: "rows and tables" may well be in the notes
+    if word_count >= config["COPY_CHECK_MIN_WORDS"]:
+        check_not_copied(
+            text, concept_text, config["COPY_PHRASE_WORDS"], config["COPY_MAX_SHARE"]
+        )
     return CheckedExplanation(text=text, word_count=word_count)
