@@ -143,7 +143,7 @@ def test_a_wrong_idea_lino_believed_is_remembered(app, client, grader, clock, co
     memory = memory_of(client, concept_ids[0])
     assert memory.step == 0
     assert memory.has_wrong_idea
-    assert memory.open_needs["wrong_ideas"] == [WRONG_POP.model_dump()]
+    assert memory.open_needs["wrong_ideas"] == [WRONG_POP.model_dump(exclude={"kind"})]
 
 
 def test_a_failed_grading_remembers_nothing(client, grader, clock, concept_ids):

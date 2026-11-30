@@ -50,7 +50,7 @@ def test_gemini_retry_and_lesson_timeouts_are_configured(app):
 
 
 def test_lesson_free_check_limits_are_configured(app):
-    assert app.config["LESSON_MIN_WORDS"] == 25
+    assert app.config["LESSON_MIN_WORDS"] == 5  # DEC-035
     assert app.config["LESSON_MAX_WORDS"] == 600
     assert app.config["COPY_PHRASE_WORDS"] == 3
     assert app.config["COPY_MAX_SHARE"] == 0.40

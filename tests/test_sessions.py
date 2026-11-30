@@ -46,6 +46,7 @@ EXPLANATION = (
 WRONG_POP = WrongIdea(
     student_quote="when you pop, you take the plate from the bottom of the pile first",
     notes_quote="Pop removes the item at the top of the stack.",
+    kind="false",
 )
 
 
@@ -57,7 +58,9 @@ def heard(**changes):
         "missing_points": ["Peek looks at the top item"],
         "unexplained_terms": [],
         "simplicity": 0.8,
+        "topics": [],
         "lino_reaction": "Plates! But how do you get the bottom plate out?",
+        "lino_got_it_reaction": "Ohhh, the top plate comes off first. I get it now!",
     }
     fields.update(changes)
     return ListenAnswer(**fields)
@@ -67,10 +70,14 @@ class FakeListener:
     def __init__(self, answer=None, error=None):
         self.answer, self.error, self.calls = answer or heard(), error, 0
         self.heard = []  # what Lino was given each time: (explanation, earlier turns, last)
+        self.topics = []  # the topics Lino was given each time
 
-    def listen(self, concept_title, concept_text, explanation, earlier_turns=(), last=False):
+    def listen(
+        self, concept_title, concept_text, explanation, earlier_turns=(), last=False, topics=()
+    ):
         self.calls += 1
         self.heard.append((explanation, list(earlier_turns), last))
+        self.topics.append(list(topics))
         if self.error:
             raise self.error
         return self.answer
@@ -178,7 +185,7 @@ def test_teaching_a_lesson_saves_what_lino_heard(client, services, concept_id):
     assert lesson["lesson_type"] == "feynman"
     assert lesson["concept_title"] == "Stacks"  # shown at the top while teaching
     assert lesson["explanation"] == EXPLANATION  # sanitised
-    assert lesson["needs"]["wrong_ideas"] == [WRONG_POP.model_dump()]
+    assert lesson["needs"]["wrong_ideas"] == [WRONG_POP.model_dump(exclude={"kind"})]
     assert lesson["simplicity"] == 0.8
     assert lesson.pop("messages_left") == 3  # replies still allowed about this concept
     session = client.get(f"{SESSIONS_URL}/{session_id}").get_json()
@@ -217,7 +224,7 @@ def test_unknown_concept_is_not_found(client, services):
 
 
 def test_a_free_check_rejection_costs_no_request_and_saves_nothing(client, services, concept_id):
-    response = teach(client, start(client), concept_id, "Too short to teach Lino anything.")
+    response = teach(client, start(client), concept_id, "Stacks are plates.")
 
     assert response.status_code == 400
     assert response.get_json()["error_code"] == "TOO_SHORT"
@@ -271,7 +278,7 @@ def test_finishing_grades_lino_and_saves_the_results(client, services, concept_i
     assert results["score"] == {"correct": 0, "out_of": 3}
     assert results["lino_summary"] == "I learned about plates!"
     concept_results = results["concepts"][0]
-    assert concept_results["lino_believes"] == [WRONG_POP.model_dump()]
+    assert concept_results["lino_believes"] == [WRONG_POP.model_dump(exclude={"kind"})]
     assert concept_results["seatwork"][0]["question"] == "Question 3?"  # about the wrong idea
     assert db.session.get(Concept, concept_id).seatwork_questions is not None  # stored
     assert client.get(f"{SESSIONS_URL}/{session_id}").get_json() == data
@@ -442,7 +449,7 @@ def test_the_message_limit_is_per_concept(client, services, concept_id):
     db.session.add(other)
     db.session.commit()
     session_id = start(client)
-    for _ in range(4):
+    for _ in range(4):  # LESSON_MAX_MESSAGES about one concept
         teach(client, session_id, concept_id)
 
     response = teach(client, session_id, other.id)
@@ -461,3 +468,44 @@ def test_a_conversation_earns_teaching_xp_once(client, services, concept_id):
     progress = finish(client, session_id).get_json()["progress"]
 
     assert progress["xp"]["teaching"] == 10  # one concept taught: one lesson (DEC-031 item 4)
+
+
+def test_lino_is_given_the_concepts_topics_and_the_guide_carries_over(
+    client, services, concept_id
+):
+    from bybe.ai.gemini_listener import TopicState
+
+    session_id = start(client)
+    services.listener.answer = heard(
+        wrong_ideas=[], topics=[TopicState(topic="stack", state="explained")]
+    )
+    first = teach(client, session_id, concept_id).get_json()
+    services.listener.answer = heard(topics=[TopicState(topic="stack", state="mentioned")])
+    reply = teach(client, session_id, concept_id, REPLY).get_json()
+
+    assert services.listener.topics[0] == ["stack"]  # the concept's key terms
+    assert first["needs"]["topics"] == {"stack": "explained"}
+    assert reply["needs"]["topics"] == {"stack": "explained"}  # never goes back
+
+
+def test_a_five_word_first_explanation_is_enough(client, services, concept_id):
+    response = teach(client, start(client), concept_id, "Stacks keep the newest plate.")
+
+    assert response.status_code == 201
+
+
+def test_lino_says_he_gets_it_and_the_flag_is_saved(client, services, concept_id):
+    from bybe.ai.gemini_listener import TopicState
+
+    session_id = start(client)
+    services.listener.answer = heard(
+        wrong_ideas=[], topics=[TopicState(topic="stack", state="explained")]
+    )
+
+    lesson = teach(client, session_id, concept_id).get_json()
+
+    assert lesson["lino_reaction"] == "Ohhh, the top plate comes off first. I get it now!"
+    assert lesson["needs"]["lino_gets_it"] is True
+    assert lesson["messages_left"] == 3  # the student can still add more
+    saved = client.get(f"{SESSIONS_URL}/{session_id}").get_json()["lessons"][0]
+    assert saved["needs"]["lino_gets_it"] is True  # so a reload shows it too

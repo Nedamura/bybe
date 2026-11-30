@@ -230,4 +230,5 @@ def test_the_prompt_says_what_a_concept_is_and_what_to_skip():
         assert part in instructions
     assert "explains_something" in instructions
     assert "A heading belongs to the section it introduces" in instructions
+    assert "3 to 6 key terms that name the core ideas it teaches" in instructions
 

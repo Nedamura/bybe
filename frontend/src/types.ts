@@ -173,7 +173,12 @@ export interface PlannedLesson {
   needs_fixing?: boolean;
   lesson_type: string;
   lino_line: string;
+  /** The concept's topics for the topic guide (DEC-035). Missing in plans saved before. */
+  key_terms?: string[];
 }
+
+/** How far a topic of the topic guide has been taught (DEC-035). */
+export type TopicState = "not_yet" | "mentioned" | "explained";
 
 /** One message the student sent while teaching, with Lino's reply (`TeachingAttempt.to_dict`).
  * Several messages about one concept form one Teach Lino conversation (DEC-033 item 4). */
@@ -184,7 +189,9 @@ export interface LessonMessage {
   lesson_type: string;
   explanation: string;
   lino_reaction: string;
-  needs: unknown;
+  /** What Lino still needs; `topics` is the topic guide after this message, and
+   * `lino_gets_it` is true when Lino understands the concept (DEC-035 amendment). */
+  needs: { topics?: Record<string, TopicState>; lino_gets_it?: boolean } & Record<string, unknown>;
   simplicity: number | null;
   created_at: string;
   /** Only in the reply to POST /api/sessions/<id>/lessons: replies still allowed. */

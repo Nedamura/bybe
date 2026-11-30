@@ -470,7 +470,7 @@ def test_session_page_has_the_teaching_frame_and_its_limits(client):
 
     for stage in ("plan", "teach", "finishing"):
         assert f'data-stage="{stage}"' in page
-    for setting in ('data-min-words="25"', 'data-reply-min-words="3"',
+    for setting in ('data-min-words="5"', 'data-reply-min-words="3"',
                     'data-max-words="600"', 'data-max-messages="4"'):
         assert setting in page
     assert "data-lesson-area" in page and "data-chat" in page and "data-nap" in page

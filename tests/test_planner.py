@@ -119,6 +119,7 @@ def test_a_new_module_plans_its_first_three_concepts(client, clock, concept_ids)
         "reason": "new",
         "needs_fixing": False,
         "lesson_type": "feynman",
+        "key_terms": first["key_terms"],
         "lino_line": first["lino_line"],
     }
     assert first["lino_line"] in [line.format(title="Stacks") for line in LINES["new"]]

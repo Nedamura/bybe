@@ -75,6 +75,16 @@
         <p class="label lesson__meta" data-lesson-meta></p>
         {# The current concept's title, always at the top (the project owner's requirement) #}
         <h1 class="lesson__title" id="concept-title" data-concept-title tabindex="-1"></h1>
+        {# The topic guide (DEC-035): the concept's topics, lighting up as the student teaches #}
+        <div class="topic-guide" data-topic-guide hidden>
+          <p class="label topic-guide__label">Topics to teach</p>
+          <ul class="topic-guide__list" data-topics></ul>
+          <p class="topic-guide__legend">
+            <span class="topic topic--not_yet">not yet</span>
+            <span class="topic topic--mentioned">mentioned</span>
+            <span class="topic topic--explained">explained</span>
+          </p>
+        </div>
         <img class="lesson__lino" data-lesson-lino src="{{ url_for('static', filename='lino/curious.svg') }}"
              width="119" height="161" alt="Lino">
       </header>
@@ -90,6 +100,12 @@
             <p class="nap__text">He can't listen right now. Your message is still here, so try again in a few minutes.</p>
           </div>
         </div>
+
+        {# Lino ends the conversation himself when he gets it (DEC-035 amendment) #}
+        <p class="got-it" data-got-it role="status" hidden>
+          <strong class="got-it__title">Lino gets it!</strong>
+          <span data-got-it-text></span>
+        </p>
 
         <form class="composer" data-composer novalidate>
           <label class="label composer__label" for="message" data-composer-label>Explain it to Lino</label>

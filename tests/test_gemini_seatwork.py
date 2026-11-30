@@ -131,3 +131,11 @@ def test_seatwork_tasks_fall_back_to_gemini_model(sdk_options):
 
     assert create_question_writer(no_task_models).gemini_client.models == ["fallback-model"]
     assert create_grader(no_task_models).gemini_client.models == ["fallback-model"]
+
+
+def test_grading_never_calls_an_incomplete_answer_wrong():
+    from bybe.ai.gemini_seatwork import GRADE_INSTRUCTIONS
+
+    assert "names only some of the items the notes list" in GRADE_INSTRUCTIONS
+    assert "is NEVER \"wrong\"" in GRADE_INSTRUCTIONS
+

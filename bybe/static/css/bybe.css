@@ -2089,8 +2089,116 @@ a.choice:hover {
   height: auto;
 }
 
+/* The topic guide (DEC-035): the concept's topics in three states */
+.topic-guide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.topic-guide__label {
+  margin: 0;
+  color: rgba(37, 37, 37, 0.65);
+}
+
+.topic-guide__list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.topic {
+  display: inline-block;
+  padding: 4px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-round);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  transition: background-color 0.4s ease, border-color 0.4s ease;
+}
+
+.topic--not_yet {
+  border-color: rgba(37, 37, 37, 0.2);
+  background: var(--bybe-line);
+  color: rgba(37, 37, 37, 0.6);
+}
+
+.topic--mentioned {
+  border-color: #d9a925;
+  background: #f8e3a1;
+  color: #5c4508;
+}
+
+.topic--explained {
+  border-color: #4e8a54;
+  background: #cfe8cf;
+  color: #1f4d25;
+}
+
+.topic--explained::before {
+  content: "✓ ";
+}
+
+.topic-guide__legend {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+}
+
+.topic-guide__legend .topic {
+  padding: 1px 8px;
+  font-size: 0.6875rem;
+  font-weight: 400;
+}
+
 .lesson__area {
   margin-top: 20px;
+}
+
+/* Lino gets it (DEC-035 amendment): a calm note under the chat, and the next step highlighted */
+.got-it {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid #4e8a54;
+  border-radius: var(--radius-m);
+  background: #e3f1e3;
+  color: #1f4d25;
+  font-size: 0.875rem;
+}
+
+.got-it__title::before {
+  content: "✓ ";
+}
+
+.button--ready {
+  background: var(--bybe-action);
+  animation: ready-glow 1.8s ease-in-out infinite;
+}
+
+@keyframes ready-glow {
+  0%,
+  100% {
+    box-shadow: var(--press-shadow-s), 0 0 0 0 rgba(245, 200, 92, 0);
+  }
+  50% {
+    box-shadow: var(--press-shadow-s), 0 0 0 6px rgba(245, 200, 92, 0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button--ready {
+    animation: none;
+    box-shadow: var(--press-shadow-s), 0 0 0 4px rgba(245, 200, 92, 0.5);
+  }
 }
 
 .chat {
@@ -2735,7 +2843,8 @@ a.choice:hover {
   .lesson__bar-fill,
   .answer--new,
   .milestone--new,
-  .odometer__strip {
+  .odometer__strip,
+  .topic {
     animation: none;
     transition: none;
   }

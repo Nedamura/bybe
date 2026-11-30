@@ -9,7 +9,7 @@
 import { get, post, type ApiError } from "./api.js";
 import { el, fill, staticUrl } from "./dom.js";
 import { required } from "./forms.js";
-import type { LessonMessage, PlannedLesson, TeachingSession } from "./types.js";
+import type { LessonMessage, PlannedLesson, TeachingSession, TopicState } from "./types.js";
 
 const root = required<HTMLElement>("[data-session]");
 const sessionId = Number(root.dataset.sessionId);
@@ -37,6 +37,8 @@ const messageProblem = required<HTMLElement>("[data-message-problem]", root);
 const wordCount = required<HTMLElement>("[data-word-count]", root);
 const sendButton = required<HTMLButtonElement>("[data-send]", root);
 const conversationDone = required<HTMLElement>("[data-conversation-done]", root);
+const gotIt = required<HTMLElement>("[data-got-it]", root);
+const gotItText = required<HTMLElement>("[data-got-it-text]", root);
 // Finishing
 const finishAsk = required<HTMLElement>("[data-finish-ask]", root);
 
@@ -114,6 +116,7 @@ function showLesson(position: number): void {
   messageProblem.hidden = true;
   messageBox.value = drafts.get(lesson.concept_id) ?? "";
   showChat(lesson);
+  showTopics(lesson);
   updateComposer();
   conceptTitle.focus({ preventScroll: true });
 }
@@ -153,6 +156,35 @@ function showChat(lesson: PlannedLesson): void {
   setLino(messages.length > 0 ? "happy" : "curious");
 }
 
+// ------------------------------------------------------------------ the topic guide (DEC-035)
+
+const topicGuide = required<HTMLElement>("[data-topic-guide]", root);
+const topicList = required<HTMLUListElement>("[data-topics]", root);
+const TOPIC_WORDS: Record<TopicState, string> = {
+  not_yet: "not yet",
+  mentioned: "mentioned",
+  explained: "explained",
+};
+
+/** The concept's topics, coloured by how far the conversation has taught each one. The states
+ * come from Lino's latest reply about this concept; before any, every topic is "not yet". */
+function showTopics(lesson: PlannedLesson): void {
+  const states = messagesAbout(lesson).at(-1)?.needs.topics ?? {};
+  const topics = lesson.key_terms ?? Object.keys(states);
+  topicGuide.hidden = topics.length === 0;
+  fill(
+    topicList,
+    ...topics.map((topic) => {
+      const state = states[topic] ?? "not_yet";
+      return el("li", {
+        class: `topic topic--${state}`,
+        text: topic,
+        attrs: { "aria-label": `${topic}: ${TOPIC_WORDS[state]}` },
+      });
+    }),
+  );
+}
+
 // ------------------------------------------------------------------ the message box
 
 function countWords(text: string): number {
@@ -164,13 +196,30 @@ function minimumNow(): number {
   return messagesAbout(current()).length > 0 ? REPLY_MIN_WORDS : MIN_WORDS;
 }
 
+/** True when Lino said he gets the concept after the latest message about it. The server
+ * decides this (all topics explained, no wrong idea); the page only shows it. */
+function linoGetsIt(lesson: PlannedLesson): boolean {
+  return messagesAbout(lesson).at(-1)?.needs.lino_gets_it === true;
+}
+
 function updateComposer(): void {
   const sent = messagesAbout(current()).length;
   const left = MAX_MESSAGES - sent;
+  const getsIt = linoGetsIt(current());
+  const lastConcept = index >= plan.length - 1;
   composer.hidden = left <= 0;
-  conversationDone.hidden = left > 0;
-  composerLabel.textContent = sent === 0 ? "Explain it to Lino" : "Answer Lino";
-  messageBox.placeholder = sent === 0 ? "Explain it in your own words…" : "Write your answer…";
+  conversationDone.hidden = left > 0 || getsIt;
+  // When Lino gets it, the conversation can end: point to the next step, but let the student
+  // add more if they want (nothing is locked)
+  gotIt.hidden = !getsIt;
+  gotItText.textContent =
+    (lastConcept ? "Finish the session whenever you're ready." : "Move on to the next concept whenever you're ready.") +
+    (left > 0 ? " You can still add more below." : "");
+  nextButton.classList.toggle("button--ready", getsIt && !lastConcept);
+  finishButton.classList.toggle("button--ready", getsIt && lastConcept);
+  composerLabel.textContent = sent === 0 ? "Explain it to Lino" : getsIt ? "Add more (optional)" : "Answer Lino";
+  messageBox.placeholder =
+    sent === 0 ? "Explain it in your own words…" : getsIt ? "Anything else to add?" : "Write your answer…";
   sendButton.textContent = sent === 0 ? "Send to Lino" : "Send reply";
   updateWordCount();
 }
@@ -182,7 +231,8 @@ function updateWordCount(): void {
   const left = MAX_MESSAGES - sent;
   const limits =
     words < minimum ? ` · at least ${minimum}` : words > MAX_WORDS ? ` · at most ${MAX_WORDS}` : "";
-  const replies = sent > 0 ? ` · ${left} ${left === 1 ? "reply" : "replies"} left` : "";
+  // Only the last reply is pointed out, so the limit never reads like a quota to fill
+  const replies = sent > 0 && left === 1 ? " · last reply" : "";
   wordCount.textContent = `${words} ${words === 1 ? "word" : "words"}${limits}${replies}`;
   sendButton.disabled = sending || words < minimum || words > MAX_WORDS;
 }
@@ -249,6 +299,7 @@ async function send(): Promise<void> {
   setLino("happy");
   messageBox.value = "";
   drafts.delete(lesson.concept_id);
+  showTopics(lesson);
   updateComposer();
   if (!composer.hidden) messageBox.focus();
 }

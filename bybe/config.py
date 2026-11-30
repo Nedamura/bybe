@@ -33,14 +33,16 @@ class Config:
     OFFLINE_DRAFT_WORDS = 200  # target chunk size when splitting without Gemini
 
     # Free checks on a student's explanation, before Gemini (DEC-028)
-    LESSON_MIN_WORDS = 25  # the first explanation of a concept in a session
+    LESSON_MIN_WORDS = 5  # the first explanation of a concept in a session (DEC-035; was 25)
     LESSON_MAX_WORDS = 600
     COPY_PHRASE_WORDS = 3  # the copy check compares 3-word phrases
     COPY_MAX_SHARE = 0.40  # 40% or more of the phrases found in the concept's text = copied
-    # Teach Lino replies (DEC-033 item 4): the student answers Lino's question in the same
-    # conversation. Starting values; the final ones are settled in Phase 6 (DEC-031).
+    # Teach Lino replies (DEC-033 item 4, DEC-035): the student answers Lino's question in the
+    # same conversation
     LESSON_REPLY_MIN_WORDS = 3  # a reply after the first explanation
-    LESSON_MAX_MESSAGES = 4  # messages about one concept in one session
+    # Messages about one concept in one session; Lino often ends sooner, when he gets it
+    # (DEC-035 and its amendment; was 4, then 6)
+    LESSON_MAX_MESSAGES = 4
     # A text this short has too few 3-word phrases to tell copying from using the notes' words
     # ("rows and tables"), so it skips the copy check
     COPY_CHECK_MIN_WORDS = 12

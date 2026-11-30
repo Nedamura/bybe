@@ -73,6 +73,8 @@ def lesson(concept, reason, kind, today):
         # A review of a wrong idea Lino believes: the app tags it "Needs fixing" (screen brief 5)
         "needs_fixing": kind == "wrong_idea",
         "lesson_type": "feynman",  # the only lesson type until Phase 6
+        # The topics shown in the topic guide while teaching (DEC-035)
+        "key_terms": list(concept.key_terms or []),
         "lino_line": lino_line(kind, concept, today),
     }
 

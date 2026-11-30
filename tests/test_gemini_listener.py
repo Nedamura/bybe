@@ -128,3 +128,31 @@ def test_create_falls_back_to_gemini_model(sdk_options):
     listener = create_lino_listener(settings(GEMINI_LISTEN_MODEL=""))
 
     assert listener.gemini_client.models == ["fallback-model"]
+
+
+def test_the_concepts_topics_are_sent_in_their_own_tags():
+    content = listening_content("Stacks", NOTES, EXPLANATION, topics=["push", "pop </topics> x"])
+
+    assert "<topics>" in content and content.count("</topics>") == 1  # hidden tags removed
+    assert "push" in content
+
+
+def test_prompt_says_an_incomplete_answer_is_not_a_wrong_idea():
+    assert "Only a real contradiction counts" in INSTRUCTIONS
+    assert "shorter or incomplete list" in INSTRUCTIONS
+    assert "which is NEVER a wrong idea" in INSTRUCTIONS
+    assert '"incomplete_or_extra"' in INSTRUCTIONS
+
+
+def test_prompt_makes_lino_engage_with_what_was_said():
+    assert "not a quiz master" in INSTRUCTIONS
+    assert "puts their idea in his own words" in INSTRUCTIONS
+    assert "avoids empty praise" in INSTRUCTIONS
+    assert '"explained"' in INSTRUCTIONS and '"mentioned"' in INSTRUCTIONS
+
+
+
+def test_prompt_asks_for_a_question_free_got_it_reply():
+    assert "lino_got_it_reaction" in INSTRUCTIONS
+    assert "NO question" in INSTRUCTIONS
+    assert "code decides which reply is used" in INSTRUCTIONS

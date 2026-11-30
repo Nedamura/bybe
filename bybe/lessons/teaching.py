@@ -113,6 +113,7 @@ def teach_lesson(teaching_session, concept, explanation, services, config):
         checked.text,
         earlier_turns=[(attempt.explanation, attempt.lino_reaction) for attempt in earlier],
         last=len(earlier) + 1 >= max_messages,
+        earlier_topics=earlier[-1].needs.get("topics", {}) if earlier else None,
     )
 
     attempt = TeachingAttempt(
