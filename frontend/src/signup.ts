@@ -2,6 +2,7 @@
 // Lino's name and colour keep their defaults here; "Name the egg" lets the student choose them
 // (step 7.10).
 
+import "./account_switch.js"; // the animated switch to Log in
 import { post } from "./api.js";
 import { clearProblems, fieldValue, required, showProblems, whileBusy } from "./forms.js";
 import { goTo } from "./navigation.js";

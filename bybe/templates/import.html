@@ -22,18 +22,19 @@
 
     <div class="tabs" role="tablist" aria-label="How to add your notes">
       <button class="tab tab--active" type="button" role="tab" aria-selected="true"
-              aria-controls="panel-pdf" id="tab-pdf" data-tab="pdf">Upload PDF</button>
+              aria-controls="panel-pdf" id="tab-pdf" data-tab="pdf"><img src="{{ url_for('static', filename='icons/file.svg') }}" width="16" height="16" alt="">Upload PDF</button>
       <button class="tab" type="button" role="tab" aria-selected="false"
-              aria-controls="panel-text" id="tab-text" data-tab="text" tabindex="-1">Paste text</button>
+              aria-controls="panel-text" id="tab-text" data-tab="text" tabindex="-1"><img src="{{ url_for('static', filename='icons/clipboard.svg') }}" width="16" height="16" alt="">Paste text</button>
     </div>
 
     <div class="tab-panel" id="panel-pdf" role="tabpanel" aria-labelledby="tab-pdf" data-panel="pdf">
       <label class="drop-zone" data-drop-zone>
         <input class="visually-hidden" type="file" accept="application/pdf,.pdf" data-file-input>
+        <img class="drop-zone__icon" src="{{ url_for('static', filename='icons/file.svg') }}" width="28" height="28" alt="">
         <span class="drop-zone__title">Drop your PDF here</span>
         <span class="button">Choose PDF</span>
-        <span class="drop-zone__file" data-file-name>No file chosen</span>
-        <span class="drop-zone__limits">Text-based PDF in English · up to 5 MB and 100 pages · 100–10,000 words</span>
+        <span class="drop-zone__file" data-file-name></span>
+        <span class="drop-zone__limits">Text-based PDF in English · Up to 5 MB and 100 pages<br>100–10,000 words</span>
       </label>
     </div>
 

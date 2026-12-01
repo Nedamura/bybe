@@ -67,7 +67,7 @@ function chooseSource(chosen: Source): void {
 
 function setFile(file: File | null): void {
   chosenFile = file;
-  fileName.textContent = file ? file.name : "No file chosen";
+  fileName.textContent = file ? file.name : ""; // nothing until a PDF is chosen (Figma)
   chooseProblem.hidden = true;
   updateCheckButton();
 }

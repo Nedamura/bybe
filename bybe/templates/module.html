@@ -19,7 +19,9 @@
   {% endif %}
 
   <div data-module data-module-id="{{ module.id }}">
-    <h1 class="page-title">{{ module.title }}</h1>
+    {# The last word in italic brown, like the Figma titles ("Networking <em>Basics</em>") #}
+    {% set words = module.title.rsplit(" ", 1) %}
+    <h1 class="page-title">{% if words | length == 2 %}{{ words[0] }} <em>{{ words[1] }}</em>{% else %}{{ module.title }}{% endif %}</h1>
 
     <div class="module-meta">
       <label class="area-select">
@@ -41,6 +43,12 @@
     <div class="concept-head">
       <p class="label" data-concept-count></p>
       <p class="label" data-ticked-count></p>
+    </div>
+    {# Column headings over the concepts (Figma MODULE DETAILS), shown with the progress columns #}
+    <div class="concept-columns" data-concept-columns aria-hidden="true" hidden>
+      <span class="concept-columns__concept">Concept</span>
+      <span class="concept-columns__status">Status</span>
+      <span class="concept-columns__mastery">Mastery</span>
     </div>
     <ul class="concept-list" data-concept-list>
       <li class="module-list__loading">Loading concepts…</li>

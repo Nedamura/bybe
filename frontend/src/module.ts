@@ -55,6 +55,8 @@ async function showModule(): Promise<void> {
   required<HTMLElement>("[data-lock-note]", root).hidden = !module.in_pool;
   areaSelect.addEventListener("change", () => void changeArea(module));
   fill(list, ...module.concepts.map((concept) => conceptRow(concept, module.in_pool, progress.get(concept.id))));
+  // The Status and Mastery headings only make sense when the rows show them (in Studying Now)
+  required<HTMLElement>("[data-concept-columns]").hidden = progress.size === 0;
   showCounts(module.concepts);
 }
 
@@ -77,7 +79,7 @@ function showPoolState(module: ModuleDetails): void {
   const place = required<HTMLElement>("[data-pool-state]", root);
   if (module.in_pool) {
     const manage = el("button", {
-      class: "link-button",
+      class: "button button--secondary button--small",
       text: "Remove from Studying Now",
       attrs: { type: "button" },
     });

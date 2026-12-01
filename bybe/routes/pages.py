@@ -186,6 +186,8 @@ def teaching_session(session_id):
         teaching_session=found,
         progress=progress,
         time_spent=time_spent(found),
+        report_quote=report_quote(found) if found.is_finished else None,
+        lino_notes=lino_notes(found) if found.is_finished else [],
         milestones=milestone_details(found, progress),
     )
 
@@ -211,6 +213,68 @@ def milestone_details(teaching_session, progress):
         ],
         "finished_today": finished_day == today,
     }
+
+
+# What Lino says on the Report Card: written lines, playful and a little naive, not a summary of
+# what he learned (the project owner, 2026-12-01). Picked by code, so it costs no Gemini request.
+REPORT_LINES = (
+    "Quack! My brain feels bigger already. Can we do this again tomorrow?",
+    "Teaching a duck is hard work, and you made it look easy!",
+    "I tried to write it all down, but ducks can't hold pencils. I'll just remember!",
+    "Is this what being smart feels like? It's kind of tickly.",
+    "I can't wait to show the other ducks everything you taught me!",
+    "Every time you explain something, I get a little less confused. Quack!",
+    "My head is full of new words. I think most of them are even right!",
+    "Same time next time? I promise to remember... most of it!",
+)
+MIXED_UP_LINES = (
+    "Hmm, something still feels wobbly in my head. Will you help me fix it next time?",
+    "I think I mixed something up... but that's how learning works, right? Quack!",
+    "Oops, a few of my feathers are in a knot. Let's untangle them next time!",
+)
+
+
+def report_quote(teaching_session):
+    """Lino's line for a finished session's Report Card, the same every time it is opened."""
+    results = teaching_session.results or {}
+    mixed_up = any(concept.get("lino_believes") for concept in results.get("concepts", []))
+    lines = MIXED_UP_LINES if mixed_up else REPORT_LINES
+    return lines[teaching_session.id % len(lines)]
+
+
+NOTES_MAX_ITEMS = 4  # per kind of note, so a concept's notes stay short
+
+
+def lino_notes(teaching_session):
+    """Lino's notes for the Report Card, per concept taught, from what he recorded while listening
+    (no Gemini request): the topics the student explained, the important points he is still
+    wondering about, and the words he didn't understand. Concepts with nothing to say are left out.
+    """
+    by_concept = {}
+    for attempt in teaching_session.attempts:  # oldest first
+        by_concept.setdefault(attempt.concept_id, []).append(attempt)
+    notes = []
+    for concept in (teaching_session.results or {}).get("concepts", []):
+        attempts = by_concept.get(concept["concept_id"], [])
+        if not attempts:
+            continue
+        latest = attempts[-1].needs or {}  # the topics and missing points cover the conversation
+        taught = [topic for topic, state in (latest.get("topics") or {}).items() if state == "explained"]
+        words, seen = [], set()
+        for attempt in attempts:  # unexplained words come from each message
+            for word in (attempt.needs or {}).get("unexplained_terms", []):
+                if word.casefold() not in seen:
+                    seen.add(word.casefold())
+                    words.append(word)
+        entry = {
+            "title": concept["title"],
+            "taught": taught[:NOTES_MAX_ITEMS],
+            "wondering": list(latest.get("missing_points") or [])[:NOTES_MAX_ITEMS],
+            "words": words[:NOTES_MAX_ITEMS],
+        }
+        if entry["taught"] or entry["wondering"] or entry["words"]:
+            notes.append(entry)
+    return notes
 
 
 def time_spent(teaching_session):

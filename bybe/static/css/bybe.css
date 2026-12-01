@@ -299,6 +299,7 @@ h1, h2, h3 {
 }
 
 .account__card {
+  position: relative; /* for the colour wipe when switching to the other page */
   width: min(1104px, 100%);
   min-height: 640px;
   display: grid;
@@ -317,6 +318,8 @@ h1, h2, h3 {
 }
 
 .account__form-side {
+  position: relative;
+  z-index: 1; /* above the colour wipe */
   align-self: center;
   width: min(424px, 100%);
   justify-self: center;
@@ -408,6 +411,7 @@ h1, h2, h3 {
 
 .account__panel {
   position: relative;
+  z-index: 1; /* above the card's colour wipe */
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -418,6 +422,43 @@ h1, h2, h3 {
   background: var(--account-panel);
   color: var(--account-panel-text);
   text-align: center;
+}
+
+/* Switching to the other page (account_switch.ts): the other page's colours wipe in over the card
+   and inside the moving panel */
+.account__card-next {
+  position: absolute;
+  inset: -1px;
+  z-index: 0;
+  border-radius: 32px;
+  pointer-events: none;
+}
+
+.account--dark .account__card-next {
+  border: 1px solid var(--bybe-ink);
+  background: #fcf8ec;
+  box-shadow: 7px 9px 0 #d4c5aa;
+}
+
+.account--light .account__card-next {
+  border: 1px solid #74716c;
+  background: #38383a;
+  box-shadow: 7px 9px 0 #171719;
+}
+
+.account__panel-next {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.account--dark .account__panel-next {
+  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255, 243, 208, 0.06) 0deg 6deg, transparent 6deg 15deg), #27281d;
+}
+
+.account--light .account__panel-next {
+  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(48, 41, 34, 0.06) 0deg 6deg, transparent 6deg 15deg), #fcf8ec;
 }
 
 /* The sunburst behind Lino (Figma "Letterpress iris and rays") */
@@ -1092,16 +1133,6 @@ h1, h2, h3 {
   text-decoration: underline;
 }
 
-.link-button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--bybe-text);
-  font: 400 0.875rem/1.4 var(--font-ui);
-  text-decoration: underline;
-  cursor: pointer;
-}
-
 .icon-button {
   display: grid;
   place-items: center;
@@ -1465,16 +1496,51 @@ h1, h2, h3 {
   opacity: 0.55;
 }
 
+/* A tick box like Figma's: ink outline, yellow with a check when ticked */
 .tick {
   flex: none;
   width: 20px;
   height: 20px;
-  accent-color: var(--bybe-ink);
+  margin: 0;
+  border: 1.5px solid var(--bybe-ink);
+  border-radius: 4px;
+  background: #fff;
+  appearance: none;
   cursor: pointer;
 }
 
+.tick:checked {
+  background: #f5c85c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='10'%3E%3Cpath d='M1 5l3.5 3.5L11 1.5' fill='none' stroke='%23252525' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center;
+}
+
+.tick:focus-visible {
+  outline: 3px solid var(--bybe-action);
+  outline-offset: 2px;
+}
+
 .tick:disabled {
+  opacity: 0.6;
   cursor: not-allowed;
+}
+
+/* The headings over the concept rows, lined up with the row's columns */
+.concept-columns {
+  display: flex;
+  gap: 14px;
+  padding: 0 60px 8px 48px;
+  font: 700 0.75rem/1.2 var(--font-ui);
+}
+
+.concept-columns__concept {
+  flex: 1;
+}
+
+.concept-columns__status {
+  width: 124px; /* the row's 138px status column, less the gap between these headings */
+}
+
+.concept-columns__mastery {
+  width: 52px;
 }
 
 .concept-row__text,
@@ -1499,10 +1565,11 @@ h1, h2, h3 {
 }
 
 .concept-row__progress {
-  display: flex;
+  display: grid;
   flex: none;
+  grid-template-columns: 138px 52px;
   align-items: center;
-  gap: 12px;
+  justify-items: start;
 }
 
 .concept-row__mp {
@@ -1533,6 +1600,9 @@ h1, h2, h3 {
 }
 
 .tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   padding: 9px 16px;
   border: 1px solid rgba(37, 37, 37, 0.25);
   border-radius: 8px;
@@ -1577,6 +1647,14 @@ h1, h2, h3 {
 .drop-zone__file {
   font-weight: 700;
   overflow-wrap: anywhere;
+}
+
+.drop-zone__file:empty {
+  display: none; /* nothing until a PDF is chosen */
+}
+
+.drop-zone__icon {
+  margin-bottom: -4px;
 }
 
 .drop-zone__limits {
@@ -1867,7 +1945,6 @@ h1, h2, h3 {
 /* Teach: the Studying Now module cards (DEC-037) */
 
 .study-now {
-  max-width: 736px;
   margin: 32px auto 0;
 }
 
@@ -1876,13 +1953,24 @@ h1, h2, h3 {
   color: rgba(37, 37, 37, 0.6);
 }
 
+/* Up to three cards side by side, centred; fewer cards stay centred at the same width */
 .module-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.module-cards > .module-card {
+  flex: 0 1 calc((100% - 32px) / 3);
+  min-width: 220px;
+}
+
+.module-cards > .empty-state {
+  flex: 1 1 100%;
 }
 
 .module-card {
@@ -1923,8 +2011,13 @@ h1, h2, h3 {
 
 .module-card__progress {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 6px 10px;
+}
+
+.module-card__progress .progress-bar {
+  flex: 1 1 110px;
 }
 
 .module-card__count {
@@ -2919,25 +3012,61 @@ a.choice:hover {
 .report {
   position: relative;
   isolation: isolate;
-  margin: 8px calc((100% - min(1100px, 100vw - 48px)) / 2) 0;
-  padding: 28px 0 8px;
+  margin: 4px calc((100% - min(1100px, 100vw - 48px)) / 2) 0;
+  padding: 30px 0 4px; /* room above "REPORT CARD" */
 }
 
-/* The sunburst behind it, filling the whole window (Figma: 48 slices in three creams, with a
-   soft light in the middle). The session's bar stays above it (.focus__bar) */
+/* The sunburst behind it, filling the whole window (Figma: 48 slices in three creams). The rays
+   turn slowly and breathe a little, like light; the session's bar stays above (.focus__bar).
+   The square is much larger than the window, so its corners never show while it turns. */
 .report::before {
+  content: "";
+  position: fixed;
+  top: 48%;
+  left: 50%;
+  z-index: -1;
+  width: 220vmax;
+  height: 220vmax;
+  margin: -110vmax 0 0 -110vmax;
+  background: repeating-conic-gradient(from 90deg, #fbf3db 0deg 7.5deg, #f5e4bd 7.5deg 15deg, #eed5a3 15deg 22.5deg, #fbf3db 22.5deg 30deg);
+  animation: rays-turn 120s linear infinite, rays-breathe 7s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+/* Figma's soft light in the middle, and a subtle vignette darkening the window's edges */
+.report::after {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
-  background:
-    radial-gradient(ellipse at 50% 48%, rgba(255, 255, 255, 0.7) 0%, rgba(253, 246, 227, 0.4) 30%, rgba(240, 226, 195, 0.75) 100%),
-    repeating-conic-gradient(from 90deg at 50% 48%, #fbf3db 0deg 7.5deg, #f5e4bd 7.5deg 15deg, #eed5a3 15deg 22.5deg, #fbf3db 22.5deg 30deg);
+  background: radial-gradient(ellipse at 50% 48%, rgba(255, 255, 255, 0.7) 0%, rgba(253, 246, 227, 0.4) 30%, rgba(240, 226, 195, 0.7) 72%, rgba(130, 90, 40, 0.3) 100%);
   pointer-events: none;
 }
 
+@keyframes rays-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes rays-breathe {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.78;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .report::before {
+    animation: none;
+  }
+}
+
 .report__title {
-  width: min(708px, 100%);
+  width: min(500px, 100%);
   margin: 0 auto;
 }
 
@@ -2947,31 +3076,58 @@ a.choice:hover {
   height: auto;
 }
 
-/* The red ticket */
-.report__ticket {
-  position: relative;
+/* The red ticket, with notches punched out of its edges: the mask cuts real holes (the sunburst
+   shows through), each rimmed by a thin dark ring, and the wrapper's drop shadow follows the
+   notched shape */
+.report__ticket-wrap {
   max-width: 1100px;
-  margin: 28px auto 0;
-  padding: 22px;
+  margin: 22px auto 0;
+  filter: drop-shadow(6px 6px 0 #1b1c1c);
+}
+
+.report__ticket {
+  --notch: 10.5px; /* the hole's radius; the rim (12px, 2px thick) shows just outside it */
+  --edge-1: 40px; /* the side notches' distance from the top and bottom */
+  position: relative;
+  padding: 16px;
   border: 2px solid #1b1c1c;
   border-radius: 16px;
   background: #af3b38;
-  box-shadow: 6px 6px 0 #1b1c1c;
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at 0 var(--edge-1), #0000 98%, #000),
+    radial-gradient(circle var(--notch) at 0 50%, #0000 98%, #000),
+    radial-gradient(circle var(--notch) at 0 calc(100% - var(--edge-1)), #0000 98%, #000),
+    radial-gradient(circle var(--notch) at 100% var(--edge-1), #0000 98%, #000),
+    radial-gradient(circle var(--notch) at 100% 50%, #0000 98%, #000),
+    radial-gradient(circle var(--notch) at 100% calc(100% - var(--edge-1)), #0000 98%, #000),
+    radial-gradient(circle var(--notch) at 30% 0, #0000 98%, #000),
+    radial-gradient(circle var(--notch) at 30% 100%, #0000 98%, #000);
+  -webkit-mask-composite: source-in;
+  mask:
+    radial-gradient(circle var(--notch) at 0 var(--edge-1), #0000 98%, #000),
+    radial-gradient(circle var(--notch) at 0 50%, #0000 98%, #000),
+    radial-gradient(circle var(--notch) at 0 calc(100% - var(--edge-1)), #0000 98%, #000),
+    radial-gradient(circle var(--notch) at 100% var(--edge-1), #0000 98%, #000),
+    radial-gradient(circle var(--notch) at 100% 50%, #0000 98%, #000),
+    radial-gradient(circle var(--notch) at 100% calc(100% - var(--edge-1)), #0000 98%, #000),
+    radial-gradient(circle var(--notch) at 30% 0, #0000 98%, #000),
+    radial-gradient(circle var(--notch) at 30% 100%, #0000 98%, #000);
+  mask-composite: intersect;
 }
 
+/* A notch's rim: a dark ring centred on the edge; the mask keeps only the part inside the ticket */
 .report__hole {
   position: absolute;
   width: 24px;
   height: 24px;
   border: 2px solid #1b1c1c;
   border-radius: 50%;
-  background: #fcf9f8;
 }
 
 .report__hole--l1,
 .report__hole--l2,
 .report__hole--l3 {
-  left: -14px;
+  left: -14px; /* the ticket's 2px border: the ring's centre lands on the outer edge */
 }
 
 .report__hole--r1,
@@ -2982,37 +3138,37 @@ a.choice:hover {
 
 .report__hole--l1,
 .report__hole--r1 {
-  top: 24px;
+  top: calc(var(--edge-1) - 14px);
 }
 
 .report__hole--l2,
 .report__hole--r2 {
-  top: calc(50% - 12px);
+  top: calc(50% - 14px);
 }
 
 .report__hole--l3,
 .report__hole--r3 {
-  bottom: 24px;
+  bottom: calc(var(--edge-1) - 14px);
 }
 
 .report__hole--top,
 .report__hole--bottom {
-  left: calc(30.07% - 12px);
+  left: calc(30% - 14px);
 }
 
 .report__hole--top {
-  top: -13px;
+  top: -14px;
 }
 
 .report__hole--bottom {
-  bottom: -13px;
+  bottom: -14px;
 }
 
 /* The paper inside the ticket: Lino on the left, a dashed tear line, then the panel */
 .report__paper {
   display: grid;
-  grid-template-columns: minmax(0, 32%) minmax(0, 1fr);
-  min-height: 420px;
+  grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
+  height: 500px; /* every Report Card is the same size; Lino’s notes scroll inside */
   border: 1px solid #7d1c1c;
   border-radius: 12px;
   background: #fbf6ea;
@@ -3029,23 +3185,26 @@ a.choice:hover {
 }
 
 .report__lino img {
-  width: min(190px, 70%);
+  width: min(140px, 60%);
   height: auto;
   filter: drop-shadow(2px 3px 0 rgba(0, 0, 0, 0.15));
 }
 
 .report__summary {
-  max-width: 287px;
-  margin: 18px 0 0;
+  max-width: 260px;
+  margin: 12px 0 0;
   color: #252525;
-  font: 400 22px/1.25 "Newsreader", var(--font-display);
+  font: 400 18px/1.25 "Newsreader", var(--font-display);
   text-align: center;
 }
 
 /* The dark "Session breakdown" panel */
 .report__panel {
-  margin: 16px;
-  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 12px;
+  padding: 12px 16px 14px;
   border: 2px solid #151a16;
   border-radius: 8px;
   background: #1b221d;
@@ -3083,7 +3242,7 @@ a.choice:hover {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
-  margin-top: 14px;
+  margin-top: 12px;
 }
 
 .report__column {
@@ -3109,6 +3268,7 @@ a.choice:hover {
 
 .report__row::before {
   content: "";
+  transform-origin: left center; /* the dotted line traces from the name to the value */
   order: 1;
   flex: 1;
   min-width: 8px;
@@ -3118,6 +3278,7 @@ a.choice:hover {
 
 .report__row dd {
   order: 2;
+  transform-origin: right center; /* a value grows and settles from its right edge */
   margin: 0;
   font-weight: 700;
   white-space: nowrap;
@@ -3133,7 +3294,7 @@ a.choice:hover {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 14px;
+  margin-top: 12px;
   padding: 7px 13px;
   border: 1px solid rgba(128, 118, 100, 0.5);
   border-radius: 6px;
@@ -3148,6 +3309,8 @@ a.choice:hover {
 }
 
 .report__stars-label span {
+  display: inline-block; /* so the score can grow and settle when it pops in */
+  transform-origin: left center;
   margin-left: 8px;
   color: #f7eed4;
   letter-spacing: 0;
@@ -3157,12 +3320,12 @@ a.choice:hover {
 .report__star-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px;
+  gap: 4px;
 }
 
 .report__star-row img {
-  width: 15px;
-  height: 14.25px;
+  width: 22px;
+  height: 21px;
 }
 
 .report__gains-label {
@@ -3175,10 +3338,34 @@ a.choice:hover {
 
 /* The four tickets on Figma's scalloped, perforated stock */
 .report__tickets {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   min-height: 64px;
+}
+
+/* The strip itself. While the Report Card plays, it is uncovered one ticket at a time as each
+   ticket lands (--tickets-shown, set by results.ts); otherwise all four show */
+.report__tickets::before {
+  content: "";
+  position: absolute;
+  inset: 0;
   background: url("../report/gains-tickets.svg") 0 0 / 100% 100% no-repeat;
+  clip-path: inset(0 calc(100% - var(--tickets-shown, 4) * 25%) 0 0);
+}
+
+.report__gain {
+  position: relative; /* above the strip */
+}
+
+/* A slot still waiting for its ticket: a faint dashed outline, its text hidden */
+.report--playing .report__gain[data-slot] {
+  border: 1px dashed rgba(203, 199, 182, 0.35);
+  border-radius: 6px;
+}
+
+.report--playing .report__gain[data-slot] > * {
+  opacity: 0;
 }
 
 .report__gain {
@@ -3211,16 +3398,78 @@ a.choice:hover {
 .report__gain--streak { color: #57321b; }
 
 /* "Lino got mixed up" (DEC-038), in the panel where Figma has the final grade */
-.mixed-up {
-  margin-top: 14px;
-  padding-top: 12px;
+/* Lino's notes: under the session gains, filling the rest of the panel and scrolling inside it */
+.lino-notes {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  margin-top: 12px;
+  padding-top: 10px;
   border-top: 1px solid rgba(128, 118, 100, 0.4);
 }
 
-.mixed-up__label {
+.lino-notes__label {
+  width: fit-content;
   margin: 0 0 6px;
   color: #f7eed4;
   font: 700 16px/24px "Epilogue", var(--font-ui);
+  letter-spacing: -0.4px;
+  text-transform: uppercase;
+}
+
+.lino-notes__scroll {
+  flex: 1;
+  min-height: 0;
+  padding-right: 6px;
+  overflow-y: auto;
+  scrollbar-color: rgba(203, 199, 182, 0.4) transparent;
+  scrollbar-width: thin;
+}
+
+.lino-notes__scroll:focus-visible {
+  outline: 2px solid #f5c85c;
+  outline-offset: 2px;
+}
+
+.lino-notes__concept + .lino-notes__concept,
+.mixed-up + .lino-notes__concept {
+  margin-top: 10px;
+}
+
+.lino-notes__title {
+  margin: 0 0 2px;
+  color: #f7eed4;
+  font: 700 10.5px/1.5 "JetBrains Mono", var(--font-label);
+}
+
+.lino-notes__line {
+  margin: 0 0 2px;
+  color: #d1c5b0;
+  font: 500 10.5px/1.5 "JetBrains Mono", var(--font-label);
+  overflow-wrap: anywhere;
+}
+
+.lino-notes__line span {
+  display: inline-block;
+  width: 1.2em;
+  font-weight: 700;
+}
+
+.lino-notes__line--taught span { color: #b7dda1; }
+.lino-notes__line--wondering span { color: #ffdf9a; }
+.lino-notes__line--words span { color: #a9d8f0; }
+
+.mixed-up {
+  margin-bottom: 4px;
+}
+
+.mixed-up__label {
+  width: fit-content;
+  transform-origin: left center; /* the stamp lands from its left edge */
+  margin: 0 0 4px;
+  color: #ffdcbd;
+  font: 700 13px/20px "Epilogue", var(--font-ui);
   letter-spacing: -0.4px;
   text-transform: uppercase;
 }
@@ -3261,36 +3510,88 @@ a.choice:hover {
   flex-wrap: wrap;
   justify-content: center;
   gap: 17px;
-  margin-top: 28px;
+  margin-top: 18px;
 }
 
-.report__button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 47px;
-  padding: 0 22px;
-  border: 1px solid #252525;
-  border-radius: 8px;
-  background: #fffdf8;
-  color: #252525;
-  font: 700 16px/20px "Arimo", Arial, var(--font-ui);
-  text-decoration: none;
-  cursor: pointer;
+/* ---- The Report Card's entrance (results.ts playReport). Parts wait hidden until their turn;
+   without JavaScript nothing is hidden. */
+.report--playing [data-pending] {
+  opacity: 0;
 }
 
-.report__button--main {
-  background: #f5c85c;
+/* A rolling digit: a column of 0 to the digit, moved up one line at a time */
+.roll {
+  display: inline-block;
+  height: 1.25em;
+  overflow: hidden;
+  line-height: 1.25em;
+  white-space: pre; /* keeps a space as wide as a space */
+  vertical-align: top;
 }
 
-.report__button:hover {
-  box-shadow: 2px 2px 0 #252525;
+.roll__strip {
+  display: flex;
+  flex-direction: column;
 }
+
+.roll__strip > span {
+  height: 1.25em;
+}
+
+/* A session gain popping up in the middle of the screen before flying into its ticket */
+.gain-pop-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 49;
+  background: rgba(27, 28, 28, 0.55);
+}
+
+.gain-pop {
+  position: fixed;
+  z-index: 50;
+  transform-origin: center;
+  filter: drop-shadow(3px 3px 0 #1b1c1c); /* on the wrapper, so the ticket's shape keeps it */
+}
+
+/* The ticket's shape: scalloped left and right edges, cut out with a mask */
+.gain-pop__ticket {
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  -webkit-mask:
+    radial-gradient(circle 3.5px at left, #0000 97%, #000) left / 51% 9px repeat-y,
+    radial-gradient(circle 3.5px at right, #0000 97%, #000) right / 51% 9px repeat-y;
+  mask:
+    radial-gradient(circle 3.5px at left, #0000 97%, #000) left / 51% 9px repeat-y,
+    radial-gradient(circle 3.5px at right, #0000 97%, #000) right / 51% 9px repeat-y;
+}
+
+.gain-pop__ticket.report__gain--xp { background: #f7d56c; }
+.gain-pop__ticket.report__gain--mp { background: #a9d8f0; }
+.gain-pop__ticket.report__gain--level { background: #b7dda1; }
+.gain-pop__ticket.report__gain--streak { background: #f4b478; }
+
+/* A "Your notes say" line flashes as its mistake slides in */
+.mixed-up__item p:last-child {
+  border-radius: 3px;
+}
+
+.report__skip-hint {
+  margin: 12px 0 0;
+  color: rgba(37, 37, 37, 0.6);
+  font: 400 0.6875rem/1.4 var(--font-label);
+  text-align: center;
+}
+
 
 @media (max-width: 700px) {
   .report__paper,
   .report__rows {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .report__paper {
+    height: auto; /* stacked in one column, the fixed height no longer fits */
   }
 
   .report__lino {
@@ -3302,7 +3603,10 @@ a.choice:hover {
   .report__tickets {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 4px;
-    background: none;
+  }
+
+  .report__tickets::before {
+    display: none;
   }
 
   .report__gain { border-radius: 6px; }

@@ -39,7 +39,7 @@ export function setUpPoolDialog(): PoolDialog {
       counts.new > 0 ? el("span", { class: "tag tag--new", text: `${counts.new} new` }) : null,
     ];
     const actions = el("div", { class: "pool-manage__actions" });
-    const removeButton = el("button", { class: "link-button", text: "Remove", attrs: { type: "button" } });
+    const removeButton = el("button", { class: "button button--secondary button--small", text: "Remove", attrs: { type: "button" } });
     actions.append(removeButton);
 
     // Ask first (screen brief 2): removing pauses the module; Lino keeps what he learned

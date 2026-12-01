@@ -84,8 +84,10 @@
       <img src="{{ url_for('static', filename='report/report-card-title.svg') }}" width="708" height="127" alt="Report Card">
     </h1>
 
+    {# The wrapper casts the ticket's shadow, so the shadow follows the punched-out notches #}
+    <div class="report__ticket-wrap">
     <div class="report__ticket">
-      {# The punched holes around the ticket's edge (Figma) #}
+      {# The rims of the notches punched out of the ticket's edge (the ticket's mask cuts the holes) #}
       <span class="report__hole report__hole--l1" aria-hidden="true"></span>
       <span class="report__hole report__hole--l2" aria-hidden="true"></span>
       <span class="report__hole report__hole--l3" aria-hidden="true"></span>
@@ -98,7 +100,7 @@
       <div class="report__paper">
         <div class="report__lino">
           <img src="{{ url_for('static', filename='lino/happy.svg') }}" width="119" height="161" alt="">
-          <p class="report__summary">“{{ results.get("lino_summary", "") }}”</p>
+          <p class="report__summary">“{{ report_quote }}”</p>
         </div>
 
         <div class="report__panel">
@@ -164,39 +166,65 @@
             </div>
           {% endif %}
 
-          {# Every wrong idea Lino still believes, whatever seatwork asked (DEC-038, DEC-026 item 6
-             step 3: no wrong idea leaves a session unmarked) #}
-          {% if mixed_up %}
-            <section class="mixed-up" aria-labelledby="mixed-up-heading">
-              <h3 class="mixed-up__label" id="mixed-up-heading">Lino got mixed up</h3>
-              <ul class="mixed-up__list">
-                {% for concept in mixed_up %}
-                  {% for idea in concept.lino_believes %}
-                    <li class="mixed-up__item">
-                      <p class="mixed-up__concept">{{ concept.title }}</p>
-                      <p><strong>You taught:</strong> “{{ idea.student_quote }}”</p>
-                      <p><strong>Your notes say:</strong> “{{ idea.notes_quote }}”</p>
-                    </li>
-                  {% endfor %}
-                {% endfor %}
-              </ul>
-              <p class="mixed-up__note">Lino will bring {{ "this" if mixed_count == 1 else "these" }} back soon so you can set him straight.</p>
-            </section>
-          {% endif %}
+          {# Lino's notes (the project owner, 2026-12-01): always shown, scrolling inside the panel so
+             the ticket keeps one size. First what Lino got mixed up (DEC-038, DEC-026 item 6 step 3:
+             no wrong idea leaves a session unmarked), then per concept what was taught, what he is
+             still wondering about, and the words he didn't get. #}
+          <section class="lino-notes" aria-labelledby="lino-notes-heading">
+            <h3 class="lino-notes__label" id="lino-notes-heading">Lino’s notes</h3>
+            <div class="lino-notes__scroll" tabindex="0" aria-label="Lino’s notes">
+              {% if mixed_up %}
+                <section class="mixed-up" aria-labelledby="mixed-up-heading">
+                  <h4 class="mixed-up__label" id="mixed-up-heading">Lino got mixed up</h4>
+                  <ul class="mixed-up__list">
+                    {% for concept in mixed_up %}
+                      {% for idea in concept.lino_believes %}
+                        <li class="mixed-up__item">
+                          <p class="mixed-up__concept">{{ concept.title }}</p>
+                          <p><strong>You taught:</strong> “{{ idea.student_quote }}”</p>
+                          <p><strong>Your notes say:</strong> “{{ idea.notes_quote }}”</p>
+                        </li>
+                      {% endfor %}
+                    {% endfor %}
+                  </ul>
+                  <p class="mixed-up__note">Lino will bring {{ "this" if mixed_count == 1 else "these" }} back soon so you can set him straight.</p>
+                </section>
+              {% endif %}
+              {% for note in lino_notes %}
+                <div class="lino-notes__concept">
+                  <p class="lino-notes__title">{{ note.title }}</p>
+                  {% if note.taught %}
+                    <p class="lino-notes__line lino-notes__line--taught"><span aria-hidden="true">✓</span> You taught me: {{ note.taught | join(", ") }}</p>
+                  {% endif %}
+                  {% if note.wondering %}
+                    <p class="lino-notes__line lino-notes__line--wondering"><span aria-hidden="true">?</span> I’m still wondering about: {{ note.wondering | join("; ") }}</p>
+                  {% endif %}
+                  {% if note.words %}
+                    <p class="lino-notes__line lino-notes__line--words"><span aria-hidden="true">✎</span> Words I didn’t get: {{ note.words | join(", ") }}</p>
+                  {% endif %}
+                </div>
+              {% endfor %}
+              {% if not mixed_up and not lino_notes %}
+                <p class="lino-notes__line">No notes this time. Teach me more and I’ll write some down!</p>
+              {% endif %}
+            </div>
+          </section>
         </div>
       </div>
+    </div>
     </div>
 
     <div class="report__actions">
       {% if has_moments %}
-        <button class="report__button" type="button" data-replay>View answers</button>
-        <button class="report__button report__button--main" type="button" data-to-moments>Continue</button>
+        <button class="button button--secondary" type="button" data-replay>View answers</button>
+        <button class="button" type="button" data-to-moments>Continue</button>
       {% else %}
-        <a class="report__button" href="{{ url_for('pages.home') }}">Back to Home</a>
-        <button class="report__button" type="button" data-replay>View answers</button>
-        <a class="report__button report__button--main" href="{{ url_for('pages.teach') }}">Start another session</a>
+        <a class="button button--secondary" href="{{ url_for('pages.home') }}">Back to Home</a>
+        <button class="button button--secondary" type="button" data-replay>View answers</button>
+        <a class="button" href="{{ url_for('pages.teach') }}">Start another session</a>
       {% endif %}
     </div>
+    <p class="report__skip-hint" data-skip-hint hidden>Click or press any key to skip</p>
   </section>
 
   {# ---------------------------------------------------------------- milestones #}

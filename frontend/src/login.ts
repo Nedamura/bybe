@@ -1,6 +1,7 @@
 // Log in page (step 7.2): send the username and password, then open the page the student was
 // trying to reach (or Home).
 
+import "./account_switch.js"; // the animated switch to Sign up
 import { post } from "./api.js";
 import { clearProblems, fieldValue, required, showProblems, whileBusy } from "./forms.js";
 import { goTo, safeNext } from "./navigation.js";

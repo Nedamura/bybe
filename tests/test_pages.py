@@ -208,7 +208,7 @@ def test_import_page_loads_with_its_four_stages(client):
     for stage in ("choose", "checking", "problem", "review"):
         assert f'data-stage="{stage}"' in page
     assert 'accept="application/pdf,.pdf"' in page
-    assert "up to 5 MB and 100 pages · 100–10,000 words" in page
+    assert "Up to 5 MB and 100 pages<br>100–10,000 words" in page  # the limits, on two lines
     assert page.count("<option value=") == len(SUBJECT_AREAS)
     assert '<script type="module" src="/static/js/import.js">' in page
 
@@ -582,7 +582,10 @@ def test_results_page_has_the_reveal_moments_and_report(client, fake_lino):
     assert page.count("data-answer>") == len(items) > 0
     for item in items:
         assert str(escape(item["question"])) in page
-    assert str(escape(finished["results"]["lino_summary"])) in page
+    # Lino's line is a written, playful one (not Gemini's summary); this session has a mix-up
+    from bybe.routes.pages import MIXED_UP_LINES
+
+    assert any(str(escape(line)) in page for line in MIXED_UP_LINES)
     score = finished["results"]["score"]
     # The Report Card (Figma "SESSION - REAL TEST RESULTS"): Lino's score in the breakdown and
     # as stars, and the session gains as tickets
@@ -878,3 +881,44 @@ def test_time_spent_is_shown_as_minutes_and_seconds(app):
     assert time_spent(session) == "06:42"
     assert time_spent(hours_later) is None  # left open and finished much later: not meaningful
     assert time_spent(TeachingSession(created_at=start)) is None  # not finished
+
+
+def test_linos_report_line_is_written_and_fits_the_session():
+    from bybe.routes.pages import MIXED_UP_LINES, REPORT_LINES, report_quote
+
+    clean = TeachingSession(id=7, results={"concepts": [{"lino_believes": []}]})
+    mixed = TeachingSession(id=7, results={"concepts": [{"lino_believes": [{"student_quote": "x"}]}]})
+
+    assert report_quote(clean) in REPORT_LINES
+    assert report_quote(mixed) in MIXED_UP_LINES
+    assert report_quote(clean) == report_quote(clean)  # the same each time the page is opened
+
+
+def test_linos_notes_come_from_what_he_heard(client):
+    from bybe.routes.pages import lino_notes
+
+    module = pool_module(client.user, "Data structures", ["Stacks", "Queues"])
+    started = start_session(client)
+    stacks, queues = module.concepts
+    for needs in (
+        {"topics": {"push": "explained", "pop": "mentioned"}, "missing_points": ["peek"],
+         "unexplained_terms": ["LIFO"]},
+        {"topics": {"push": "explained", "pop": "explained"}, "missing_points": [],
+         "unexplained_terms": ["lifo", "stack frame"]},
+    ):
+        db.session.add(TeachingAttempt(teaching_session_id=started["id"], concept=stacks,
+                                       lesson_type="feynman", explanation="x",
+                                       lino_reaction="y", needs=needs))
+    found = db.session.get(TeachingSession, started["id"])
+    found.results = {"concepts": [{"concept_id": stacks.id, "title": "Stacks"},
+                                  {"concept_id": queues.id, "title": "Queues"}]}
+    db.session.commit()
+
+    notes = lino_notes(found)
+
+    assert notes == [{
+        "title": "Stacks",
+        "taught": ["push", "pop"],  # the latest topic guide covers the whole conversation
+        "wondering": [],  # the latest message: peek was covered by then
+        "words": ["LIFO", "stack frame"],  # from every message, without repeats
+    }]  # Queues was never taught: no notes
