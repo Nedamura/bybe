@@ -186,3 +186,9 @@ def test_prompt_asks_which_earlier_wrong_ideas_are_corrected():
     assert "correction_quote (the student's words in the newest message" in INSTRUCTIONS
     assert "A message that only talks about something else does not correct it" in INSTRUCTIONS
     assert "never corrects a mistake about another one" in INSTRUCTIONS
+
+
+def test_prompt_makes_lino_question_a_wrong_idea_instead_of_going_along():
+    assert "he does NOT go along with it" in INSTRUCTIONS
+    assert "doesn't ask how it works" in INSTRUCTIONS
+    assert "This comes before anything else in his reply" in INSTRUCTIONS

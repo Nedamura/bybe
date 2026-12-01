@@ -115,6 +115,9 @@ def teach_lesson(teaching_session, concept, explanation, services, config):
         last=len(earlier) + 1 >= max_messages,
         earlier_topics=earlier[-1].needs.get("topics", {}) if earlier else None,
         earlier_wrong_ideas=still_believed(attempt.needs for attempt in earlier),
+        notes_checked_before=[
+            quote for attempt in earlier for quote in attempt.needs.get("notes_checked", [])
+        ],
     )
 
     attempt = TeachingAttempt(

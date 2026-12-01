@@ -96,6 +96,7 @@ def test_returns_lino_reaction_needs_and_simplicity():
             "unexplained_terms": [],
             "topics": {},  # the concept has no topics (key terms)
             "corrected_ideas": [],
+            "notes_checked": [],
             "lino_gets_it": False,  # a missing point is left
         },
         simplicity=0.8,
@@ -557,3 +558,66 @@ def test_the_concepts_own_name_is_too_broad_to_count_as_a_topic():
     # "stack" is the concept's name, so the shared word "bottom" decides
     assert about_the_same_thing(idea, "From the top, not the bottom.", ["stack"], "Stacks")
     assert not about_the_same_thing(idea, "Stacks are useful for undo.", ["stack"], "Stacks")
+
+
+# ---------------------------------------------------------------- the correction ladder (DEC-038)
+
+
+def test_lino_checks_the_notes_when_an_earlier_mistake_is_not_corrected():
+    listener = FakeListener(answer())  # this message corrects nothing
+
+    result = listen_to_explanation(listener, CONCEPT, EXPLANATION, earlier_wrong_ideas=[POP_WRONG])
+
+    assert result.reaction == (
+        'Hmm, wait. Before we go on, your notes say "removes the item at the top". '
+        "Did I mix something up?"
+    )
+    assert result.needs["notes_checked"] == [POP_WRONG["student_quote"]]
+
+
+def test_lino_checks_the_notes_only_once_per_mistake():
+    result = listen_to_explanation(
+        FakeListener(answer()), CONCEPT, EXPLANATION,
+        earlier_wrong_ideas=[POP_WRONG], notes_checked_before=[POP_WRONG["student_quote"]],
+    )
+
+    assert result.reaction == "Oh, like plates in the cafeteria! Which plate comes off first?"
+    assert result.needs["notes_checked"] == []
+
+
+def test_lino_does_not_check_the_notes_once_the_mistake_is_corrected():
+    listener = FakeListener(
+        answer(corrected_wrong_ideas=[correction(POP_WRONG["student_quote"])])
+    )
+
+    result = listen_to_explanation(listener, CONCEPT, CORRECTED, earlier_wrong_ideas=[POP_WRONG])
+
+    assert result.needs["notes_checked"] == []
+    assert "your notes say" not in result.reaction
+
+
+def test_lino_does_not_check_the_notes_on_the_last_message():
+    result = listen_to_explanation(
+        FakeListener(answer()), CONCEPT, EXPLANATION, last=True, earlier_wrong_ideas=[POP_WRONG]
+    )
+
+    assert result.needs["notes_checked"] == []
+
+
+def test_a_mistake_in_the_newest_message_gets_a_question_first_not_the_notes():
+    wrong = WrongIdea(student_quote="Pop takes the bottom plate out first",
+                      notes_quote="removes the item at the top of the stack", kind="false")
+
+    result = listen_to_explanation(FakeListener(answer(wrong_ideas=[wrong])), CONCEPT, EXPLANATION)
+
+    assert result.needs["wrong_ideas"]  # step 1: Lino's own puzzled question, from Gemini
+    assert result.needs["notes_checked"] == []
+
+
+def test_the_notes_line_has_no_doubled_full_stop():
+    from bybe.lessons.listening import check_notes_line
+
+    assert check_notes_line("Pop removes the top item.") == (
+        'Hmm, wait. Before we go on, your notes say "Pop removes the top item." '
+        "Did I mix something up?"
+    )

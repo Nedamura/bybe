@@ -2869,6 +2869,45 @@ a.choice:hover {
   border-bottom: 1px dotted rgba(37, 37, 37, 0.3);
 }
 
+/* "Lino got mixed up" (DEC-038): every wrong idea Lino still believes, with the notes beside it */
+.mixed-up {
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  border: 1px solid #c9877a;
+  border-radius: var(--radius-m);
+  background: #fbe9e5;
+}
+
+.mixed-up__label {
+  margin: 0 0 8px;
+  color: #7a2e1f;
+}
+
+.mixed-up__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mixed-up__item p {
+  margin: 0 0 2px;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.mixed-up__item .mixed-up__concept {
+  font-weight: 700;
+}
+
+.mixed-up__note {
+  margin: 10px 0 0;
+  color: rgba(37, 37, 37, 0.75);
+  font-size: 0.75rem;
+}
+
 .report__body .report__gains-label {
   margin-bottom: 8px;
 }

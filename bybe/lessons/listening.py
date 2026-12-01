@@ -18,6 +18,9 @@ Checks on Gemini's answer:
   meaningful word with it) (DEC-037); still_believed() then leaves it out of what Lino
   believes. While a wrong idea is still believed, its topic stays below "explained" and Lino
   doesn't get it
+- Lino checks the notes (DEC-038, correction ladder step 2): if a wrong idea from an earlier
+  message is still believed after this one, his reply quotes the notes passage it differs
+  from, once per wrong idea and never on the last message (needs["notes_checked"])
 - Lino gets it (code decides, DEC-035 amendment): every one of the concept's topics is
   explained and the message has no verified wrong idea (for a concept without topics: no
   verified wrong idea and no missing points). Then his question-free reply is used, or a
@@ -55,6 +58,7 @@ def listen_to_explanation(
     last=False,
     earlier_topics=None,
     earlier_wrong_ideas=(),
+    notes_checked_before=(),
 ):
     """Let Lino listen to an explanation of a concept. Returns LinoHeard.
 
@@ -66,6 +70,8 @@ def listen_to_explanation(
     never goes back to a lower state in a session (DEC-035).
     earlier_wrong_ideas: the verified wrong ideas Lino still believes from earlier messages
     about this concept (dicts, from still_believed), so a correction can be noticed (DEC-037).
+    notes_checked_before: student quotes of the wrong ideas Lino already checked the notes
+    about in this conversation, so he does it once per wrong idea (DEC-038).
     Raises ExplanationRejected if it is not in English or not on topic, and AIServiceUnavailable
     if Gemini can't listen.
     """
@@ -114,7 +120,34 @@ def listen_to_explanation(
     needs["lino_gets_it"] = lino_gets_it(needs, has_topics=bool(topics), believed=believed)
     if needs["lino_gets_it"]:
         reaction = got_it_reaction(answer.lino_got_it_reaction)
+    to_check = notes_to_check(earlier_wrong_ideas, believed, notes_checked_before, last)
+    needs["notes_checked"] = [to_check["student_quote"]] if to_check else []
+    if to_check:
+        reaction = check_notes_line(to_check["notes_quote"])
     return LinoHeard(reaction=reaction, needs=needs, simplicity=between_0_and_1(answer.simplicity))
+
+
+def notes_to_check(earlier_wrong_ideas, believed, notes_checked_before, last):
+    """The earlier wrong idea Lino checks the notes about now (DEC-038), or None: one still
+    believed after this message, that he hasn't checked before, and not on the last message
+    (the results show it instead)."""
+    if last:
+        return None
+    still = {quote_key(idea["student_quote"]) for idea in believed}
+    checked = {quote_key(quote) for quote in notes_checked_before}
+    for idea in earlier_wrong_ideas:
+        key = quote_key(idea["student_quote"])
+        if key in still and key not in checked:
+            return idea
+    return None
+
+
+def check_notes_line(notes_quote):
+    """Lino quoting the student's own notes about a mistake (correction ladder step 2). The
+    quote was verified in the notes when the wrong idea was found, so nothing new is said."""
+    quote = " ".join(notes_quote.split())
+    end = "" if quote.endswith((".", "!", "?")) else "."  # no doubled full stop
+    return f'Hmm, wait. Before we go on, your notes say "{quote}"{end} Did I mix something up?'
 
 
 def corrections(reported, earlier_ideas, explanation, topics=(), concept_title=""):

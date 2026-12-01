@@ -557,3 +557,17 @@ def test_an_uncorrected_mistake_is_still_believed(client, services, concept_id):
     results = finish(client, session_id).get_json()["results"]
 
     assert results["concepts"][0]["lino_believes"] == [WRONG_POP.model_dump(exclude={"kind"})]
+
+
+def test_lino_checks_the_notes_once_on_the_reply_after_a_mistake(client, services, concept_id):
+    session_id = start(client)
+    teach(client, session_id, concept_id)  # message 1: Lino picks up WRONG_POP
+    services.listener.answer = heard(wrong_ideas=[])  # replies that don't correct it
+
+    second = teach(client, session_id, concept_id, REPLY).get_json()
+    third = teach(client, session_id, concept_id, REPLY).get_json()
+
+    assert second["lino_reaction"].startswith("Hmm, wait. Before we go on, your notes say")
+    assert WRONG_POP.notes_quote in second["lino_reaction"]
+    assert second["needs"]["notes_checked"] == [WRONG_POP.student_quote]
+    assert third["lino_reaction"] == "Plates! But how do you get the bottom plate out?"  # once only

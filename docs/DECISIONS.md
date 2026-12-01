@@ -2176,6 +2176,44 @@ Open question 2 (whether the rotation can use Lino's memory dates or needs a new
 
 ---
 
+### DEC-038 — Misconception Handling: Lino Questions Mistakes, Checks the Notes, and Shows Them
+
+**Classification:** Working decision
+
+**Decision status:** Accepted
+
+**Approval source:** Project owner, 2026-12-01: "approve, then implement the next step", replying to Claude Code's recommendation "`APPROVE: A + B + C first, then the misconception evaluation (Flash-Lite vs Flash), before 7.10`". Approved scope: items 1 to 5 below.
+
+**Implementation status:** Not Started
+
+**Proposal source:** The project owner, 2026-11-30: "the user can be really wrong in teaching a concept to lino, but it Lino still just goes with it as if you are correct. the seatworks at the end only reveal what stuff you didnt teach, not what stuff you taught wrong", and "this feels like a real core problem for this bybe system". Claude Code read the latest sessions in the development database (read only) and found three problems:
+
+- **Lino plays along with a caught mistake:** listening verified "ARP request uses the three way handshake" as a wrong idea, but Lino's reply took it as true ("How does that handshake actually start…?").
+- **A mistake shows only if a seatwork question lands on it:** a "wrong" verdict needs a seatwork question about the same passage, and the results page does not list what Lino believes, so DEC-026 item 6's promise "No wrong idea leaves a session unmarked" is not kept.
+- **Some mistakes are missed:** subtle statements (for example, that IP addresses identify networks, and that MAC addresses are alphanumerical) were not flagged by listening, and Lino's answers repeating them were graded correct. This is the cost of DEC-035's "incomplete is not wrong" leniency together with Flash-Lite, and needs measuring before rules change.
+
+**Decision:**
+
+1. **A, Lino questions the mistake (correction ladder step 1, DEC-026 item 6):** when listening finds a wrong idea, Lino does not go along with it. He is puzzled by that exact statement and asks one question built only from what the student said (an odd consequence of it, or a conflict with something else they said), so the student can catch it. He still never teaches, corrects, or states facts the student did not say.
+2. **B, Lino checks the notes (correction ladder step 2, brought forward from Phase 6):** if a verified wrong idea is still believed after the student's next message (not corrected), Lino quotes the student's own notes once for it: "Hmm, wait. Your notes say "…". Did I mix something up?" The quote is the wrong idea's notes quote, already verified by code, so no extra request is made. It is not used on the last message about a concept (the results show it instead).
+3. **C, "Lino got mixed up" on the results (correction ladder step 3):** the results list every wrong idea Lino still believes about each concept, with the student's words and what the notes say, whatever seatwork questions were picked. No Gemini request.
+4. **A misconception evaluation follows** (scratch scripts, nothing saved): about 15 test explanations (clear mistakes, subtle mistakes, incomplete but right, a correct extra, and corrections), each run through listening and grading on Flash-Lite and on Flash, counting mistakes caught, fair answers wrongly flagged, and response time. The project owner then chooses the listening model and any rule changes from the results.
+5. **Order:** this work (step 7.9f, then the evaluation inside step 7.9e) comes before 7.10; if time runs short before the demo, styling is trimmed first.
+
+**Rationale:** learning by teaching only works if a mistake taught to Lino is noticed and shown; otherwise Bybe reinforces it and rewards it. Steps 1 to 3 of the correction ladder were already accepted in DEC-026; the conversation built in Phase 7 makes step 2 possible now. Measuring detection before tightening rules avoids bringing back unfair "wrong" verdicts for incomplete answers (DEC-035).
+
+**Alternatives considered:** a fourth, red topic chip for "mixed up" (an immediate signal, but the project owner chose three states in DEC-035; can be proposed later); making listening and grading stricter at once (catches more, but brings back unfair verdicts before anything is measured); a seatwork question written for each mistake (always marked by a verdict, but extra requests).
+
+**Consequences:**
+
+- **Implements DEC-026 item 6 steps 1 to 3**; step 2 moves from Phase 6 to Phase 7.
+- **Roadmap (Phase 7):** a new step 7.9f before 7.9e; 7.9e gains the misconception evaluation.
+- The topic guide and "Lino gets it" rules of DEC-035 and DEC-037 stay: a believed wrong idea already keeps its topic below "explained" and stops "Lino gets it".
+
+**Paper differences:** the research paper has no correction ladder; covered by the "Evaluation of explanations" row under "Paper Revisions Needed" (correction ladder for wrong ideas).
+
+---
+
 ## 4. Proposed Architectural Changes
 
 ## 5. Unresolved Decisions

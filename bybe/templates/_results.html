@@ -72,6 +72,27 @@
           {% endfor %}
         </ul>
 
+        {# Every wrong idea Lino still believes, whatever seatwork asked (DEC-038, DEC-026 item 6
+           step 3: no wrong idea leaves a session unmarked) #}
+        {% set mixed_up = results.get("concepts", []) | selectattr("lino_believes") | list %}
+        {% if mixed_up %}
+          <section class="mixed-up" aria-labelledby="mixed-up-heading">
+            <h2 class="label mixed-up__label" id="mixed-up-heading">Lino got mixed up</h2>
+            <ul class="mixed-up__list">
+              {% for concept in mixed_up %}
+                {% for idea in concept.lino_believes %}
+                  <li class="mixed-up__item">
+                    <p class="mixed-up__concept">{{ concept.title }}</p>
+                    <p><strong>You taught:</strong> “{{ idea.student_quote }}”</p>
+                    <p><strong>Your notes say:</strong> “{{ idea.notes_quote }}”</p>
+                  </li>
+                {% endfor %}
+              {% endfor %}
+            </ul>
+            <p class="mixed-up__note">Lino will bring {{ "this" if mixed_up | length == 1 and mixed_up[0].lino_believes | length == 1 else "these" }} back soon so you can set him straight.</p>
+          </section>
+        {% endif %}
+
         {% if progress %}
           <p class="label report__gains-label">Session gains</p>
           <div class="report__gains">

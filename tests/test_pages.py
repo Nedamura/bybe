@@ -827,3 +827,33 @@ def test_the_session_plan_groups_reviews_and_new_concepts(client):
     assert page.index("Quick reviews") < page.index("Primary keys")
     assert page.index("Primary keys") < page.index("New in Databases 101")
     assert page.index("New in Databases 101") < page.index("Foreign keys")
+
+
+def test_the_report_card_lists_what_lino_got_mixed_up(client, fake_lino):
+    from test_sessions import WRONG_POP
+
+    finished = finished_session(client)  # the fake Lino believes a wrong idea about pop
+
+    page = client.get(f"/session/{finished['id']}").get_data(as_text=True)
+
+    assert "Lino got mixed up" in page
+    assert str(escape(WRONG_POP.student_quote)) in page
+    assert str(escape(WRONG_POP.notes_quote)) in page
+    assert "Lino will bring this back soon so you can set him straight." in page
+
+
+def test_no_mixed_up_section_when_lino_believes_nothing_wrong(client):
+    module = pool_module(client.user, "Databases 101", ["Primary keys"])
+    started = start_session(client)
+    taught(started["id"], module.concepts[0])
+    found = db.session.get(TeachingSession, started["id"])
+    found.results = {"concepts": [{"concept_id": module.concepts[0].id, "title": "Primary keys",
+                                   "correct": 1, "asked": 1, "out_of": 1, "seatwork": [],
+                                   "lino_believes": [], "simplicity": None}],
+                     "score": {"correct": 1, "out_of": 1}, "lino_summary": "Thanks!"}
+    found.finished_at = utc_now()
+    db.session.commit()
+
+    page = client.get(f"/session/{started['id']}").get_data(as_text=True)
+
+    assert "Lino got mixed up" not in page
