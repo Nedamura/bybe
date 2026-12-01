@@ -192,3 +192,9 @@ def test_prompt_makes_lino_question_a_wrong_idea_instead_of_going_along():
     assert "he does NOT go along with it" in INSTRUCTIONS
     assert "doesn't ask how it works" in INSTRUCTIONS
     assert "This comes before anything else in his reply" in INSTRUCTIONS
+
+
+def test_prompt_keeps_notes_facts_out_of_linos_replies():
+    assert "Lino only knows what the student told him" in INSTRUCTIONS
+    assert "never from the notes, even when it is true" in INSTRUCTIONS
+    assert "no detail or word taken from the notes" in INSTRUCTIONS
