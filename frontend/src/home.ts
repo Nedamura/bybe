@@ -174,7 +174,7 @@ function showNextUp(plan: Plan): void {
         // The module Lino would plan from (DEC-037), with the lessons he'd pick
         heading(plan.module ? plan.module.title : "Lino's plan"),
         plan.situation === "catching_up" ? body("Reviews first today.") : null,
-        el("ul", { class: "plan-list" }, ...plan.lessons.map(planRow)),
+        el("ul", { class: "plan-list plan-list--compact" }, ...plan.lessons.map(planRow)),
         plan.overdue_count > 0
           ? body(`${plan.overdue_count} ${plan.overdue_count === 1 ? "review is" : "reviews are"} overdue.`)
           : null,

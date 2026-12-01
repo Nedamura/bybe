@@ -28,21 +28,33 @@
     </div>
     <h1 class="page-title session-plan__title">Lino's seatwork</h1>
 
+    {# Each answer as a card (Figma "Answer Reveal"): the question, Lino's answer, and a verdict box #}
+    {% set total = results.get("concepts", []) | map(attribute="seatwork") | map("length") | sum %}
+    {% set count = namespace(n=0) %}
     <ol class="answers" data-answers>
       {% for concept in results.get("concepts", []) %}
         {% for item in concept.seatwork %}
+          {% set count.n = count.n + 1 %}
           {% set verdict = VERDICTS.get(item.verdict, ("Unsure · not counted", "tag--unsure")) %}
           <li class="answer answer--{{ item.verdict }}" data-answer>
-            <p class="label answer__concept">{{ concept.title }}</p>
+            <p class="label answer__number">Question {{ count.n }} of {{ total }} · {{ concept.title }}</p>
             <p class="answer__question">{{ item.question }}</p>
             <div class="answer__lino">
-              <span class="chat__who">Lino</span>
+              <p class="label answer__label">Lino's answer</p>
               <p class="answer__text">{{ item.lino_answer }}</p>
             </div>
-            <span class="tag {{ verdict[1] }}">{{ verdict[0] }}</span>
-            {% if item.verdict == "wrong" and item.notes_quote %}
-              <p class="answer__notes"><strong>Your notes say:</strong> “{{ item.notes_quote }}”</p>
-            {% endif %}
+            <div class="verdict verdict--{{ item.verdict }}">
+              <strong class="verdict__title">{{ verdict[0] }}</strong>
+              {% if item.verdict == "wrong" and item.notes_quote %}
+                <p><strong>Your notes say:</strong> “{{ item.notes_quote }}”</p>
+              {% elif item.verdict == "correct" %}
+                <p>Lino answered from what you taught him.</p>
+              {% elif item.verdict == "not_taught" %}
+                <p>You didn't teach Lino this part yet.</p>
+              {% else %}
+                <p>This one couldn't be judged, so it doesn't count.</p>
+              {% endif %}
+            </div>
           </li>
         {% endfor %}
       {% endfor %}

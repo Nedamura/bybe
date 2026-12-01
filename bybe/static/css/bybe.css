@@ -557,8 +557,10 @@ h1, h2, h3 {
   min-height: 100vh;
 }
 
+/* The page column is at most 832px wide and centred by the side padding, so an element's own
+   margins (such as "margin: 0" on a list) can never pull it out of line on wide windows */
 .app__main {
-  padding: 40px clamp(24px, 6vw, 100px);
+  padding: 40px max(clamp(24px, 6vw, 100px), calc((100% - 832px) / 2));
   outline: none;
 }
 
@@ -956,6 +958,28 @@ h1, h2, h3 {
   font: 400 0.6875rem/1.5 var(--font-label);
 }
 
+/* Home's Next up card: short rows, like the Figma HOME page's compact card. The module is in
+   the card's heading, so each row leaves it out */
+.plan-list--compact {
+  gap: 0;
+}
+
+.plan-list--compact .plan-list__item {
+  padding: 7px 0;
+  border: 0;
+  border-bottom: 1px dotted rgba(37, 37, 37, 0.3);
+  border-radius: 0;
+  background: none;
+}
+
+.plan-list--compact .plan-list__item:last-child {
+  border-bottom: 0;
+}
+
+.plan-list--compact .plan-list__module {
+  display: none;
+}
+
 .tip {
   margin: 32px auto 0;
   text-align: center;
@@ -1035,10 +1059,18 @@ h1, h2, h3 {
   font-size: 0.875rem;
 }
 
+/* A small label with a line running to its right (Figma "3 MODULES") */
 .section-label {
-  margin: 0 0 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid rgba(37, 37, 37, 0.15);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0 0 14px;
+}
+
+.section-label::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid rgba(37, 37, 37, 0.2);
 }
 
 .section-title {
@@ -1130,6 +1162,7 @@ h1, h2, h3 {
   font: 700 0.75rem/1.4 var(--font-ui);
   appearance: none;
   cursor: pointer;
+  field-sizing: content; /* as wide as the chosen subject, not the longest one (Figma) */
 }
 
 .area-status {
@@ -1282,10 +1315,10 @@ h1, h2, h3 {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 16px;
+  gap: 18px;
   padding: 18px 20px;
-  border: 2px solid var(--bybe-ink);
-  border-radius: var(--radius-m);
+  border: 1.5px solid var(--bybe-ink);
+  border-radius: var(--radius-l);
   background: var(--bybe-surface);
 }
 
@@ -1301,7 +1334,7 @@ h1, h2, h3 {
 
 .module-row__title {
   color: var(--bybe-text);
-  font: 700 1.25rem/1.3 var(--font-ui);
+  font: 700 1.375rem/1.3 var(--font-ui);
   text-decoration: none;
   overflow-wrap: anywhere;
 }
@@ -1805,6 +1838,20 @@ h1, h2, h3 {
 }
 
 /* Teach */
+
+/* Centred like the Figma TEACH page: Lino and his line, the title, then the intro */
+.teach-hero {
+  text-align: center;
+}
+
+.teach-hero .lino-says {
+  justify-content: center;
+  text-align: left;
+}
+
+.teach-hero .page-intro {
+  margin-inline: auto;
+}
 
 .teach-hero__title {
   margin-top: 24px;
@@ -2507,11 +2554,11 @@ a.choice:hover {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
-  padding: 18px 20px;
-  border: 2px solid var(--bybe-ink);
-  border-radius: var(--radius-m);
-  background: var(--bybe-surface);
+  gap: 12px;
+  padding: 24px;
+  border: 1.5px solid var(--bybe-ink);
+  border-radius: var(--radius-l);
+  background: #fffdf7;
 }
 
 .answer--new {
@@ -2525,38 +2572,78 @@ a.choice:hover {
   }
 }
 
-.answer__concept {
+.answer__number,
+.answer__label {
   margin: 0;
-  color: rgba(37, 37, 37, 0.6);
+  color: #8a5a14;
 }
 
 .answer__question {
   margin: 0;
-  font-weight: 700;
-  font-size: 1.0625rem;
+  font: 700 1.5rem/1.25 var(--font-display);
   overflow-wrap: anywhere;
 }
 
 .answer__lino {
   align-self: stretch;
-  padding: 12px 16px;
-  border-radius: var(--radius-m);
-  background: var(--bybe-cream);
+  margin-top: 4px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(37, 37, 37, 0.15);
 }
 
 .answer__text {
-  margin: 4px 0 0;
-  font: 400 1.0625rem/1.45 var(--font-display);
+  margin: 6px 0 0;
+  font: 400 1.1875rem/1.45 var(--font-display);
   overflow-wrap: anywhere;
 }
 
-.answer__notes {
-  margin: 0;
-  padding: 10px 14px;
-  border-left: 3px solid var(--bybe-error);
-  background: #fbefe9;
-  font-size: 0.9375rem;
+/* The verdict box under Lino's answer (Figma "Answer Reveal") */
+.verdict {
+  align-self: stretch;
+  margin-top: 4px;
+  padding: 12px 14px;
+  border-radius: 8px;
   overflow-wrap: anywhere;
+}
+
+.verdict__title {
+  display: block;
+  font: 700 1rem/1.3 var(--font-ui);
+}
+
+.verdict p {
+  margin: 4px 0 0;
+  color: rgba(37, 37, 37, 0.8);
+  font-size: 0.875rem;
+}
+
+.verdict--correct {
+  background: #d7eadb;
+}
+
+.verdict--correct .verdict__title {
+  color: #1f4d25;
+}
+
+.verdict--wrong {
+  background: #f6dcd4;
+}
+
+.verdict--wrong .verdict__title {
+  color: #7a2e1f;
+}
+
+.verdict--not_taught {
+  background: #f3ecd9;
+}
+
+.verdict--unsure {
+  background: var(--bybe-line);
+}
+
+/* The reveal's buttons sit centred under the cards, as in Figma */
+.reveal .actions-end {
+  justify-content: center;
 }
 
 /* The milestone screens after the Report Card (Figma "Session milestones": Level Up, Rank Up,
@@ -2825,7 +2912,20 @@ a.choice:hover {
 }
 
 .report {
+  position: relative;
+  isolation: isolate;
   margin-top: 24px;
+}
+
+/* The Figma Report Card's sunburst, soft and still, fading out towards the edges */
+.report::before {
+  content: "";
+  position: absolute;
+  inset: -40px -120px;
+  z-index: -1;
+  background: repeating-conic-gradient(from 0deg at 50% 45%, #f6e6c2 0deg 9deg, transparent 9deg 18deg);
+  mask-image: radial-gradient(ellipse at 50% 45%, #000 30%, transparent 72%);
+  pointer-events: none;
 }
 
 .report__title {
