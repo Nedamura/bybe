@@ -1834,7 +1834,7 @@ Added under "Paper Revisions Needed" (2026-11-29).
 
 **Proposal source:** Claude Code's `PROPOSE Phase 7` (2026-11-30). It reviewed the roadmap, DEC-029 to DEC-032, `docs/design/SCREEN_BRIEF.md`, the backend's routes and limits, and the project owner's Figma file "Bybe - High-Fidelity Wireframes": about 150 desktop screens, a Components page, and a Moodboard.
 
-**Implementation status:** In Progress — Pass 1 (steps 7.1–7.9, with 7.8b and 7.8c) and the checkpoint verified 2026-11-30 (`pytest` 738 passed, `tsc` clean, browser checks; see the roadmap's Phase 7 progress note). Remaining: steps 7.9b–7.9e (DEC-037), Pass 2 (7.10, 7.11), and the written browser checklist.
+**Implementation status:** In Progress — Pass 1 (steps 7.1–7.9, with 7.8b and 7.8c) and the checkpoint verified 2026-11-30; the demo refinement steps 7.9b–7.9f verified 2026-12-01 (`pytest` 776 passed, `tsc` clean, browser checks; see the roadmap's Phase 7 progress notes). Remaining: Pass 2 (7.10, 7.11) and the written browser checklist.
 
 **Context:**
 
@@ -2078,7 +2078,7 @@ A reference desk with the student's notes while teaching was discussed and set a
 
 **Approval source:** Project owner, explicit `APPROVE then commit and push`, 2026-11-30, right after `RECORD PROPOSAL` recorded this proposal. Approved scope: the proposal below (option C, items 1 to 5). The approval did not answer the open questions, so they stay open and are settled before or during `IMPLEMENT` (the new name, open question 1, is the project owner's choice).
 
-**Implementation status:** Not Started
+**Implementation status:** Implemented, as amended by DEC-037 — step 7.9c, verified 2026-12-01: "Studying Now" in the app's text, "Next up" on the most urgent module card and on Home, and the session plan grouped into "Quick reviews" and "New in <module>" with Lino's summary line (tests and a browser check, 19 of 19). The rotation uses `last_graded_on` ("studied longest ago"), so no database change was needed (open question 2).
 
 **Proposal source:** The project owner, 2026-11-30: "I feel like the active pool is confusing, since it combines multiple concepts from different modules into one session, any improvements or revisals we could do?" Claude Code compared four options in discussion, then in `PROPOSE: clearer sessions`. Recorded by `RECORD PROPOSAL`, 2026-11-30.
 
@@ -2145,7 +2145,7 @@ Open question 2 (whether the rotation can use Lino's memory dates or needs a new
 
 **Approval source:** Project owner, 2026-11-30: "1. laptop 2. yes, remove it, APPROVE", after Claude Code's `PROPOSE: Refining Bybe's Core Learning Experience Before the Demo` and the follow-up on the import evaluation ("use the ones weve already used"). Approved scope: the consolidated proposal (items 1 to 8 below), with the open questions answered: the demo runs on the project owner's laptop; the global mixed session is removed; the import evaluation reuses the modules already imported.
 
-**Implementation status:** Not Started
+**Implementation status:** In Progress — items 1 to 7 verified 2026-12-01: module-started sessions, the pool-wide session removed, "Next up", catch-up per module, "N of M introduced" (step 7.9c); corrected mistakes no longer believed (step 7.9b); the tidier teaching screen (step 7.9d); and the live evaluation with its prompt change (step 7.9e). Remaining: item 8's demo scope (steps 7.10 and 7.11, the sample module, the backup recording, and the Knowledge Check stretch goal).
 
 **Proposal source:** The project owner's `PROPOSE` of 2026-11-30, with 14 concerns about making the existing learning experience cohesive, intuitive, reliable, and enjoyable before the demo on 2026-12-05, keeping the Active Pool and avoiding a major overhaul. Claude Code checked the repository and the accepted decisions, and found that several concerns were already decided or built (DEC-026, DEC-027, DEC-031, DEC-035), and one real gap: `lino_believes` in `bybe/lessons/grading.py` collects every verified wrong idea from every message about a concept, so a mistake the student corrects later in the conversation is still believed at seatwork.
 
@@ -2184,7 +2184,7 @@ Open question 2 (whether the rotation can use Lino's memory dates or needs a new
 
 **Approval source:** Project owner, 2026-12-01: "approve, then implement the next step", replying to Claude Code's recommendation "`APPROVE: A + B + C first, then the misconception evaluation (Flash-Lite vs Flash), before 7.10`". Approved scope: items 1 to 5 below.
 
-**Implementation status:** Not Started
+**Implementation status:** In Progress — items 1 to 3 implemented (step 7.9f, verified 2026-12-01: tests, a browser check of the Report Card, and live checks), and item 4's evaluation run (step 7.9e: Flash-Lite caught 9 of 9 mistakes and flagged 0 of 6 fair answers; Flash timed out on 14 of 17 listening attempts). Remaining: the project owner's choice of listening model and any rule changes (item 4).
 
 **Proposal source:** The project owner, 2026-11-30: "the user can be really wrong in teaching a concept to lino, but it Lino still just goes with it as if you are correct. the seatworks at the end only reveal what stuff you didnt teach, not what stuff you taught wrong", and "this feels like a real core problem for this bybe system". Claude Code read the latest sessions in the development database (read only) and found three problems:
 
