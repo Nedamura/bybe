@@ -2262,14 +2262,41 @@ a.choice:hover {
 
 .topic-guide__legend {
   display: flex;
-  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   margin: 0;
+  color: rgba(37, 37, 37, 0.6);
+  font-size: 0.6875rem;
 }
 
-.topic-guide__legend .topic {
-  padding: 1px 8px;
-  font-size: 0.6875rem;
-  font-weight: 400;
+.legend-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 6px;
+  border: 1px solid;
+  border-radius: 50%;
+}
+
+.legend-dot:first-child {
+  margin-left: 0;
+}
+
+.legend-dot--not_yet {
+  border-color: rgba(37, 37, 37, 0.35);
+  background: var(--bybe-line);
+}
+
+.legend-dot--mentioned {
+  border-color: #d9a925;
+  background: #f8e3a1;
+}
+
+.legend-dot--explained {
+  border-color: #4e8a54;
+  background: #cfe8cf;
 }
 
 .lesson__area {

@@ -92,10 +92,11 @@
         <div class="topic-guide" data-topic-guide hidden>
           <p class="label topic-guide__label">Topics to teach</p>
           <ul class="topic-guide__list" data-topics></ul>
+          {# A small key for the colours (DEC-037 item 6): dots, not full chips #}
           <p class="topic-guide__legend">
-            <span class="topic topic--not_yet">not yet</span>
-            <span class="topic topic--mentioned">mentioned</span>
-            <span class="topic topic--explained">explained</span>
+            <span class="legend-dot legend-dot--not_yet" aria-hidden="true"></span>not yet
+            <span class="legend-dot legend-dot--mentioned" aria-hidden="true"></span>mentioned
+            <span class="legend-dot legend-dot--explained" aria-hidden="true"></span>explained
           </p>
         </div>
         <img class="lesson__lino" data-lesson-lino src="{{ url_for('static', filename='lino/curious.svg') }}"

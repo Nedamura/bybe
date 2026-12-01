@@ -229,11 +229,16 @@ function updateWordCount(): void {
   const minimum = minimumNow();
   const sent = messagesAbout(current()).length;
   const left = MAX_MESSAGES - sent;
-  const limits =
-    words < minimum ? ` · at least ${minimum}` : words > MAX_WORDS ? ` · at most ${MAX_WORDS}` : "";
-  // Only the last reply is pointed out, so the limit never reads like a quota to fill
-  const replies = sent > 0 && left === 1 ? " · last reply" : "";
-  wordCount.textContent = `${words} ${words === 1 ? "word" : "words"}${limits}${replies}`;
+  // Counters only when they help (DEC-037 item 6): while the text is too short or too long, and
+  // on the last reply. The limit never reads like a quota to fill
+  const counted = `${words} ${words === 1 ? "word" : "words"}`;
+  const parts = [
+    words === 0 && sent === 0 ? `At least ${minimum} words` : "", // a hint for the first message only
+    words > 0 && words < minimum ? `${counted} · at least ${minimum}` : "",
+    words > MAX_WORDS ? `${counted} · at most ${MAX_WORDS}` : "",
+    sent > 0 && left === 1 ? "Last reply" : "",
+  ].filter(Boolean);
+  wordCount.textContent = parts.join(" · ");
   sendButton.disabled = sending || words < minimum || words > MAX_WORDS;
 }
 
