@@ -1834,7 +1834,7 @@ Added under "Paper Revisions Needed" (2026-11-29).
 
 **Proposal source:** Claude Code's `PROPOSE Phase 7` (2026-11-30). It reviewed the roadmap, DEC-029 to DEC-032, `docs/design/SCREEN_BRIEF.md`, the backend's routes and limits, and the project owner's Figma file "Bybe - High-Fidelity Wireframes": about 150 desktop screens, a Components page, and a Moodboard.
 
-**Implementation status:** In Progress — Pass 1 (steps 7.1–7.9, with 7.8b and 7.8c) and the checkpoint verified 2026-11-30; the demo refinement steps 7.9b–7.9f verified 2026-12-01 (`pytest` 776 passed, `tsc` clean, browser checks; see the roadmap's Phase 7 progress notes). Remaining: Pass 2 (7.10, 7.11) and the written browser checklist.
+**Implementation status:** In Progress — Pass 1 (steps 7.1–7.9, with 7.8b and 7.8c) and the checkpoint verified 2026-11-30; the demo refinement steps 7.9b–7.9f and step 7.10 (as 7.10 and 7.10b) verified 2026-12-01 (`pytest` 779 passed, `tsc` clean, browser checks; see the roadmap's Phase 7 progress notes). Remaining: step 7.11 (the written browser checklist and basic accessibility). Lino's moods beyond the chat and "Name the egg" were not built (optional under DEC-037).
 
 **Context:**
 
@@ -2145,7 +2145,7 @@ Open question 2 (whether the rotation can use Lino's memory dates or needs a new
 
 **Approval source:** Project owner, 2026-11-30: "1. laptop 2. yes, remove it, APPROVE", after Claude Code's `PROPOSE: Refining Bybe's Core Learning Experience Before the Demo` and the follow-up on the import evaluation ("use the ones weve already used"). Approved scope: the consolidated proposal (items 1 to 8 below), with the open questions answered: the demo runs on the project owner's laptop; the global mixed session is removed; the import evaluation reuses the modules already imported.
 
-**Implementation status:** In Progress — items 1 to 7 verified 2026-12-01: module-started sessions, the pool-wide session removed, "Next up", catch-up per module, "N of M introduced" (step 7.9c); corrected mistakes no longer believed (step 7.9b); the tidier teaching screen (step 7.9d); and the live evaluation with its prompt change (step 7.9e). Remaining: item 8's demo scope (steps 7.10 and 7.11, the sample module, the backup recording, and the Knowledge Check stretch goal).
+**Implementation status:** In Progress — items 1 to 7 verified 2026-12-01 (steps 7.9b–7.9e), and the core of step 7.10 on the demo screens verified 2026-12-01. Remaining under item 8: step 7.11, the tested sample module, the backup recording, and the Knowledge Check stretch goal.
 
 **Proposal source:** The project owner's `PROPOSE` of 2026-11-30, with 14 concerns about making the existing learning experience cohesive, intuitive, reliable, and enjoyable before the demo on 2026-12-05, keeping the Active Pool and avoiding a major overhaul. Claude Code checked the repository and the accepted decisions, and found that several concerns were already decided or built (DEC-026, DEC-027, DEC-031, DEC-035), and one real gap: `lino_believes` in `bybe/lessons/grading.py` collects every verified wrong idea from every message about a concept, so a mistake the student corrects later in the conversation is still believed at seatwork.
 
