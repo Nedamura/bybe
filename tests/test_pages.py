@@ -584,8 +584,14 @@ def test_results_page_has_the_reveal_moments_and_report(client, fake_lino):
         assert str(escape(item["question"])) in page
     assert str(escape(finished["results"]["lino_summary"])) in page
     score = finished["results"]["score"]
-    assert f'{score["correct"]} <span>out of {score["out_of"]}</span>' in page
+    # The Report Card (Figma "SESSION - REAL TEST RESULTS"): Lino's score in the breakdown and
+    # as stars, and the session gains as tickets
+    assert f'<dd class="report__value--peach">{score["correct"]} / {score["out_of"]}</dd>' in page
+    assert f'Lino’s score <span>{score["correct"]} of {score["out_of"]}</span>' in page
+    assert page.count("report/star-filled.svg") == score["correct"]
+    assert page.count("report/star-empty.svg") == score["out_of"] - score["correct"]
     assert f'+{finished["progress"]["xp"]["awarded"]} XP' in page
+    assert 'alt="Report Card"' in page and "Session breakdown" in page
 
 
 def test_a_wrong_answer_shows_what_the_notes_say(client, fake_lino):
@@ -613,7 +619,8 @@ def test_the_first_session_celebrates_hatching_and_day_1_of_the_streak(client, f
     assert "Lino hatched!" in page
     assert "Day 1 of your streak" in page
     assert "+1 today" in page
-    assert "×2 first session of the day" in page
+    assert "· ×2 today" in page  # the XP ticket (the full wording shows on hover)
+    assert 'title="×2 first session of the day"' in page
 
 
 def test_a_second_session_the_same_day_has_no_streak_moment(client, fake_lino):
@@ -625,7 +632,7 @@ def test_a_second_session_the_same_day_has_no_streak_moment(client, fake_lino):
     assert second["progress"]["streak"]["counted_today"] is False
     assert "Day 1 of your streak" not in page and "-day streak!" not in page
     assert "Already counted today" in page
-    assert "×2 first session of the day" not in page
+    assert "×2" not in page
     assert "Lino hatched!" not in page  # he hatched last time
 
 
@@ -857,3 +864,17 @@ def test_no_mixed_up_section_when_lino_believes_nothing_wrong(client):
     page = client.get(f"/session/{started['id']}").get_data(as_text=True)
 
     assert "Lino got mixed up" not in page
+
+
+def test_time_spent_is_shown_as_minutes_and_seconds(app):
+    from datetime import datetime
+
+    from bybe.routes.pages import time_spent
+
+    start = datetime(2026, 12, 1, 8, 0, 0)
+    session = TeachingSession(created_at=start, finished_at=start + timedelta(minutes=6, seconds=42))
+    hours_later = TeachingSession(created_at=start, finished_at=start + timedelta(hours=5))
+
+    assert time_spent(session) == "06:42"
+    assert time_spent(hours_later) is None  # left open and finished much later: not meaningful
+    assert time_spent(TeachingSession(created_at=start)) is None  # not finished

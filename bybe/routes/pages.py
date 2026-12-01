@@ -185,7 +185,7 @@ def teaching_session(session_id):
         "session.html",
         teaching_session=found,
         progress=progress,
-        minutes_spent=minutes_spent(found),
+        time_spent=time_spent(found),
         milestones=milestone_details(found, progress),
     )
 
@@ -213,13 +213,16 @@ def milestone_details(teaching_session, progress):
     }
 
 
-def minutes_spent(teaching_session):
-    """Minutes from starting to finishing a session, for the Report Card, or None. A session
-    left open and finished hours later would give a meaningless number, so none is shown."""
+def time_spent(teaching_session):
+    """The time from starting to finishing a session as "MM:SS", for the Report Card, or None.
+    A session left open and finished hours later would give a meaningless time, so none is
+    shown."""
     if teaching_session.finished_at is None:
         return None
-    minutes = (teaching_session.finished_at - teaching_session.created_at).total_seconds() / 60
-    return max(1, round(minutes)) if minutes <= 180 else None
+    seconds = round((teaching_session.finished_at - teaching_session.created_at).total_seconds())
+    if not 0 <= seconds <= 180 * 60:
+        return None
+    return f"{seconds // 60:02d}:{seconds % 60:02d}"
 
 
 @bp.get("/profile")

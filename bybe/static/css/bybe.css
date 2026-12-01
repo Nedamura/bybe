@@ -104,6 +104,7 @@
 
 body {
   margin: 0;
+  overflow-x: clip; /* decorations such as the Report Card's sunburst never add sideways scrolling */
   background: var(--bybe-paper);
   color: var(--bybe-text);
   font-family: var(--font-ui);
@@ -1760,6 +1761,8 @@ h1, h2, h3 {
 }
 
 .focus__bar {
+  position: relative;
+  z-index: 1; /* above the Report Card's sunburst */
   display: flex;
   align-items: center;
   gap: 14px;
@@ -2911,44 +2914,108 @@ a.choice:hover {
   margin-top: 16px;
 }
 
+/* The Report Card (Figma "SESSION - REAL TEST RESULTS"). Sizes and colours are Figma's; the card
+   is wider than the session column (up to 1100px), like the Figma frame. */
 .report {
   position: relative;
   isolation: isolate;
-  margin-top: 24px;
+  margin: 8px calc((100% - min(1100px, 100vw - 48px)) / 2) 0;
+  padding: 28px 0 8px;
 }
 
-/* The Figma Report Card's sunburst, soft and still, fading out towards the edges */
+/* The sunburst behind it, filling the whole window (Figma: 48 slices in three creams, with a
+   soft light in the middle). The session's bar stays above it (.focus__bar) */
 .report::before {
   content: "";
-  position: absolute;
-  inset: -40px -120px;
+  position: fixed;
+  inset: 0;
   z-index: -1;
-  background: repeating-conic-gradient(from 0deg at 50% 45%, #f6e6c2 0deg 9deg, transparent 9deg 18deg);
-  mask-image: radial-gradient(ellipse at 50% 45%, #000 30%, transparent 72%);
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(255, 255, 255, 0.7) 0%, rgba(253, 246, 227, 0.4) 30%, rgba(240, 226, 195, 0.75) 100%),
+    repeating-conic-gradient(from 90deg at 50% 48%, #fbf3db 0deg 7.5deg, #f5e4bd 7.5deg 15deg, #eed5a3 15deg 22.5deg, #fbf3db 22.5deg 30deg);
   pointer-events: none;
 }
 
 .report__title {
-  margin: 0 0 20px;
-  padding: 6px 0;
-  border-top: 3px solid #b3392f;
-  border-bottom: 3px solid #b3392f;
-  color: #b3392f;
-  font: 700 3.5rem/1 var(--font-label);
-  letter-spacing: 0.04em;
-  text-align: center;
-  text-transform: uppercase;
+  width: min(708px, 100%);
+  margin: 0 auto;
 }
 
-.report__card {
+.report__title img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* The red ticket */
+.report__ticket {
+  position: relative;
+  max-width: 1100px;
+  margin: 28px auto 0;
+  padding: 22px;
+  border: 2px solid #1b1c1c;
+  border-radius: 16px;
+  background: #af3b38;
+  box-shadow: 6px 6px 0 #1b1c1c;
+}
+
+.report__hole {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border: 2px solid #1b1c1c;
+  border-radius: 50%;
+  background: #fcf9f8;
+}
+
+.report__hole--l1,
+.report__hole--l2,
+.report__hole--l3 {
+  left: -14px;
+}
+
+.report__hole--r1,
+.report__hole--r2,
+.report__hole--r3 {
+  right: -14px;
+}
+
+.report__hole--l1,
+.report__hole--r1 {
+  top: 24px;
+}
+
+.report__hole--l2,
+.report__hole--r2 {
+  top: calc(50% - 12px);
+}
+
+.report__hole--l3,
+.report__hole--r3 {
+  bottom: 24px;
+}
+
+.report__hole--top,
+.report__hole--bottom {
+  left: calc(30.07% - 12px);
+}
+
+.report__hole--top {
+  top: -13px;
+}
+
+.report__hole--bottom {
+  bottom: -13px;
+}
+
+/* The paper inside the ticket: Lino on the left, a dashed tear line, then the panel */
+.report__paper {
   display: grid;
-  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
-  gap: 20px;
-  padding: 20px;
-  border: 10px solid #b3392f;
-  border-radius: var(--radius-l);
-  background: #fcf8ec;
-  box-shadow: 6px 6px 0 var(--bybe-ink);
+  grid-template-columns: minmax(0, 32%) minmax(0, 1fr);
+  min-height: 420px;
+  border: 1px solid #7d1c1c;
+  border-radius: 12px;
+  background: #fbf6ea;
 }
 
 .report__lino {
@@ -2956,64 +3023,212 @@ a.choice:hover {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  padding-right: 20px;
-  border-right: 2px dashed #b3392f;
-  text-align: center;
+  margin: 4px 0;
+  padding: 16px;
+  border-right: 2px dashed rgba(163, 48, 48, 0.8);
+}
+
+.report__lino img {
+  width: min(190px, 70%);
+  height: auto;
+  filter: drop-shadow(2px 3px 0 rgba(0, 0, 0, 0.15));
 }
 
 .report__summary {
+  max-width: 287px;
+  margin: 18px 0 0;
+  color: #252525;
+  font: 400 22px/1.25 "Newsreader", var(--font-display);
+  text-align: center;
+}
+
+/* The dark "Session breakdown" panel */
+.report__panel {
+  margin: 16px;
+  padding: 14px 16px 16px;
+  border: 2px solid #151a16;
+  border-radius: 8px;
+  background: #1b221d;
+  box-shadow: inset 0 2px 4px 2px rgba(0, 0, 0, 0.05);
+  color: #cbc7b6;
+  font-family: "JetBrains Mono", var(--font-label);
+}
+
+.report__panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid rgba(128, 118, 100, 0.4);
+}
+
+.report__panel-title {
   margin: 0;
-  font: italic 400 1.25rem/1.35 var(--font-display);
+  color: #f7eed4;
+  font: 700 20px/28px "Epilogue", var(--font-ui);
+  letter-spacing: -0.5px;
+  text-transform: uppercase;
+}
+
+.report__panel-tag {
+  margin: 0;
+  font: 500 10px/26px "JetBrains Mono", var(--font-label);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.report__rows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 14px;
+}
+
+.report__column {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+
+/* A row: the name, a dashed leader line, then the value */
+.report__row {
+  display: flex;
+  align-items: center;
+  font: 500 11.5px/16px "JetBrains Mono", var(--font-label);
+}
+
+.report__row dt {
+  overflow: hidden;
+  max-width: 62%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.report__row::before {
+  content: "";
+  order: 1;
+  flex: 1;
+  min-width: 8px;
+  margin: 0 6px;
+  border-bottom: 1px dashed rgba(128, 118, 100, 0.5);
+}
+
+.report__row dd {
+  order: 2;
+  margin: 0;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.report__value--gold { color: #ffdf9a; }
+.report__value--peach { color: #ffdcbd; }
+.report__value--orange { color: #fdb569; }
+.report__value--muted { color: #cbc7b6; }
+
+.report__stars {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 7px 13px;
+  border: 1px solid rgba(128, 118, 100, 0.5);
+  border-radius: 6px;
+  background: #242c26;
+}
+
+.report__stars-label {
+  margin: 0;
+  font: 700 10.5px/26px "JetBrains Mono", var(--font-label);
+  letter-spacing: 0.525px;
+  text-transform: uppercase;
+}
+
+.report__stars-label span {
+  margin-left: 8px;
+  color: #f7eed4;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.report__star-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.report__star-row img {
+  width: 15px;
+  height: 14.25px;
+}
+
+.report__gains-label {
+  margin: 12px 0 3px;
+  color: #f7eed4;
+  font: 700 12px/16px "Epilogue", var(--font-ui);
+  letter-spacing: -0.3px;
+  text-transform: uppercase;
+}
+
+/* The four tickets on Figma's scalloped, perforated stock */
+.report__tickets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  min-height: 64px;
+  background: url("../report/gains-tickets.svg") 0 0 / 100% 100% no-repeat;
+}
+
+.report__gain {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 6px 14px 7px;
   overflow-wrap: anywhere;
 }
 
-.report__body .label {
-  margin: 0;
+.report__gain-name {
+  font: 700 9.4px/1.3 "JetBrains Mono", var(--font-label);
+  text-transform: uppercase;
 }
 
-.report__score {
-  margin: 2px 0 10px;
-  font: 400 3rem/1 var(--font-display);
+.report__gain strong {
+  margin-top: 4px;
+  color: #22251d;
+  font: 700 16px/1.2 "Epilogue", var(--font-ui);
 }
 
-.report__score span {
-  color: rgba(37, 37, 37, 0.6);
-  font-size: 1.25rem;
+.report__gain-detail {
+  margin-top: 3px;
+  font: 500 8.6px/1.3 "JetBrains Mono", var(--font-label);
 }
 
-.report__concepts {
-  margin: 0 0 18px;
-  padding: 0;
-  list-style: none;
-  font: 400 0.8125rem/1.6 var(--font-label);
-}
+.report__gain--xp { color: #51401d; }
+.report__gain--mp { color: #19394c; }
+.report__gain--level { color: #28452a; }
+.report__gain--streak { color: #57321b; }
 
-.report__concepts li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  border-bottom: 1px dotted rgba(37, 37, 37, 0.3);
-}
-
-/* "Lino got mixed up" (DEC-038): every wrong idea Lino still believes, with the notes beside it */
+/* "Lino got mixed up" (DEC-038), in the panel where Figma has the final grade */
 .mixed-up {
-  margin: 0 0 18px;
-  padding: 14px 16px;
-  border: 1px solid #c9877a;
-  border-radius: var(--radius-m);
-  background: #fbe9e5;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(128, 118, 100, 0.4);
 }
 
 .mixed-up__label {
-  margin: 0 0 8px;
-  color: #7a2e1f;
+  margin: 0 0 6px;
+  color: #f7eed4;
+  font: 700 16px/24px "Epilogue", var(--font-ui);
+  letter-spacing: -0.4px;
+  text-transform: uppercase;
 }
 
 .mixed-up__list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -3021,86 +3236,80 @@ a.choice:hover {
 
 .mixed-up__item p {
   margin: 0 0 2px;
-  font-size: 0.8125rem;
+  color: #d1c5b0;
+  font: 500 10.5px/1.5 "JetBrains Mono", var(--font-label);
   overflow-wrap: anywhere;
 }
 
+.mixed-up__item strong {
+  color: #ffdcbd;
+}
+
 .mixed-up__item .mixed-up__concept {
+  color: #f7eed4;
   font-weight: 700;
 }
 
 .mixed-up__note {
-  margin: 10px 0 0;
-  color: rgba(37, 37, 37, 0.75);
-  font-size: 0.75rem;
-}
-
-.report__body .report__gains-label {
-  margin-bottom: 8px;
-}
-
-.report__gains {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.gain {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 14px;
-  border: 1px solid var(--bybe-ink);
-  border-radius: 8px;
-}
-
-.gain strong {
-  font-size: 1.25rem;
-}
-
-.gain__detail {
-  color: rgba(37, 37, 37, 0.75);
-  font: 400 0.6875rem/1.4 var(--font-label);
-}
-
-.gain--xp { background: #f8d978; }
-.gain--streak { background: #f3b27a; }
-.gain--level { background: #a9d4ec; }
-.gain--rank { background: #b9dc9e; }
-
-.report__time {
-  margin: 14px 0 0;
-  color: rgba(37, 37, 37, 0.7);
-  font-size: 0.8125rem;
+  margin: 8px 0 0;
+  color: #cbc7b6;
+  font: 500 10px/1.5 "JetBrains Mono", var(--font-label);
 }
 
 .report__actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 12px;
+  gap: 17px;
   margin-top: 28px;
 }
 
+.report__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 47px;
+  padding: 0 22px;
+  border: 1px solid #252525;
+  border-radius: 8px;
+  background: #fffdf8;
+  color: #252525;
+  font: 700 16px/20px "Arimo", Arial, var(--font-ui);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.report__button--main {
+  background: #f5c85c;
+}
+
+.report__button:hover {
+  box-shadow: 2px 2px 0 #252525;
+}
+
 @media (max-width: 700px) {
-  .report__card {
+  .report__paper,
+  .report__rows {
     grid-template-columns: minmax(0, 1fr);
-    border-width: 6px;
   }
 
   .report__lino {
-    padding: 0 0 16px;
     border-right: 0;
-    border-bottom: 2px dashed #b3392f;
+    border-bottom: 2px dashed rgba(163, 48, 48, 0.8);
   }
 
-  .report__title {
-    font-size: 2.25rem;
+  /* Too narrow for the ticket strip: each ticket gets its own colour */
+  .report__tickets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    background: none;
   }
 
-  .report__gains {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  .report__gain { border-radius: 6px; }
+  .report__gain--xp { background: #f7d56c; }
+  .report__gain--mp { background: #a9d8f0; }
+  .report__gain--level { background: #b7dda1; }
+  .report__gain--streak { background: #f4b478; }
 
   .milestone__panels {
     grid-template-columns: minmax(0, 1fr);

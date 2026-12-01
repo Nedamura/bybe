@@ -67,86 +67,134 @@
   </section>
 
   {# ---------------------------------------------------------------- report #}
+  {# The Report Card (Figma "SESSION - REAL TEST RESULTS"): the red ticket frame with punched holes,
+     Lino and his line on the left, and the dark "Session breakdown" panel on the right. Figma items
+     Bybe doesn't have (retention, the other lesson types, session stars, currency, a letter grade;
+     DEC-033 item 6) are replaced with real data: concepts taught, mixed-up ideas, level, rank, Lino's
+     score as stars, Mastery Points, and "Lino got mixed up" (DEC-038). #}
+  {% set score = results.get("score", {}) %}
+  {% set concepts = results.get("concepts", []) %}
+  {% set mixed_up = concepts | selectattr("lino_believes") | list %}
+  {% set mixed_count = mixed_up | map(attribute="lino_believes") | map("length") | sum %}
+  {% set clarities = concepts | map(attribute="simplicity") | reject("none") | list %}
+  {% set clarity = (clarities | sum) / (clarities | length) if clarities else none %}
+  {% set turns = (teaching_session.attempts | length) - (concepts | length) %}
   <section class="report" data-stage="report" hidden>
-    <h1 class="report__title">Report Card</h1>
-    <div class="report__card">
-      <div class="report__lino">
-        <img src="{{ url_for('static', filename='lino/happy.svg') }}" width="119" height="161" alt="">
-        <p class="report__summary">“{{ results.get("lino_summary", "") }}”</p>
-      </div>
-      <div class="report__body">
-        {% set score = results.get("score", {}) %}
-        <p class="label">Lino's score</p>
-        <p class="report__score">{{ score.get("correct", 0) }} <span>out of {{ score.get("out_of", 0) }}</span></p>
-        <ul class="report__concepts">
-          {% for concept in results.get("concepts", []) %}
-            <li><span>{{ concept.title }}</span><span>{{ concept.correct }} / {{ concept.out_of }}</span></li>
-          {% endfor %}
-        </ul>
+    <h1 class="report__title">
+      <img src="{{ url_for('static', filename='report/report-card-title.svg') }}" width="708" height="127" alt="Report Card">
+    </h1>
 
-        {# Every wrong idea Lino still believes, whatever seatwork asked (DEC-038, DEC-026 item 6
-           step 3: no wrong idea leaves a session unmarked) #}
-        {% set mixed_up = results.get("concepts", []) | selectattr("lino_believes") | list %}
-        {% if mixed_up %}
-          <section class="mixed-up" aria-labelledby="mixed-up-heading">
-            <h2 class="label mixed-up__label" id="mixed-up-heading">Lino got mixed up</h2>
-            <ul class="mixed-up__list">
-              {% for concept in mixed_up %}
-                {% for idea in concept.lino_believes %}
-                  <li class="mixed-up__item">
-                    <p class="mixed-up__concept">{{ concept.title }}</p>
-                    <p><strong>You taught:</strong> “{{ idea.student_quote }}”</p>
-                    <p><strong>Your notes say:</strong> “{{ idea.notes_quote }}”</p>
-                  </li>
-                {% endfor %}
-              {% endfor %}
-            </ul>
-            <p class="mixed-up__note">Lino will bring {{ "this" if mixed_up | length == 1 and mixed_up[0].lino_believes | length == 1 else "these" }} back soon so you can set him straight.</p>
-          </section>
-        {% endif %}
+    <div class="report__ticket">
+      {# The punched holes around the ticket's edge (Figma) #}
+      <span class="report__hole report__hole--l1" aria-hidden="true"></span>
+      <span class="report__hole report__hole--l2" aria-hidden="true"></span>
+      <span class="report__hole report__hole--l3" aria-hidden="true"></span>
+      <span class="report__hole report__hole--r1" aria-hidden="true"></span>
+      <span class="report__hole report__hole--r2" aria-hidden="true"></span>
+      <span class="report__hole report__hole--r3" aria-hidden="true"></span>
+      <span class="report__hole report__hole--top" aria-hidden="true"></span>
+      <span class="report__hole report__hole--bottom" aria-hidden="true"></span>
 
-        {% if progress %}
-          <p class="label report__gains-label">Session gains</p>
-          <div class="report__gains">
-            <div class="gain gain--xp">
-              <span class="label">XP</span>
-              <strong>+{{ progress.xp.awarded }} XP</strong>
-              <span class="gain__detail">
-                {{ progress.xp.teaching }} teaching · {{ progress.xp.seatwork }} seatwork
-                {%- if progress.xp.improvement %} · {{ progress.xp.improvement }} improvement{% endif %}
-                {%- if progress.xp.doubled %} · ×2 first session of the day{% endif %}
-              </span>
-            </div>
-            <div class="gain gain--streak">
-              <span class="label">Streak</span>
-              <strong><span aria-hidden="true">🔥</span> {{ progress.streak.days }} {{ "day" if progress.streak.days == 1 else "days" }}</strong>
-              <span class="gain__detail">{{ "+1 today" if progress.streak.counted_today else "Already counted today" }}</span>
-            </div>
-            <div class="gain gain--level">
-              <span class="label">Level</span>
-              <strong>Lvl {{ progress.level.after }}</strong>
-              <span class="gain__detail">{{ "Level up!" if progress.level.leveled_up else progress.total_xp ~ " XP in total" }}</span>
-            </div>
-            <div class="gain gain--rank">
-              <span class="label">Rank</span>
-              <strong>{{ progress.rank.after or "—" }}</strong>
-              <span class="gain__detail">{{ "Rank up!" if progress.rank.ranked_up else "Mastery Points grow as Lino remembers" }}</span>
-            </div>
+      <div class="report__paper">
+        <div class="report__lino">
+          <img src="{{ url_for('static', filename='lino/happy.svg') }}" width="119" height="161" alt="">
+          <p class="report__summary">“{{ results.get("lino_summary", "") }}”</p>
+        </div>
+
+        <div class="report__panel">
+          <div class="report__panel-head">
+            <h2 class="report__panel-title">Session breakdown</h2>
+            {% if concepts %}<p class="report__panel-tag">{{ concepts | length }} {{ "concept" if concepts | length == 1 else "concepts" }} taught</p>{% endif %}
           </div>
-        {% endif %}
-        {% if minutes_spent %}
-          <p class="report__time">Time spent: {{ minutes_spent }} {{ "minute" if minutes_spent == 1 else "minutes" }}</p>
-        {% endif %}
+
+          <div class="report__rows">
+            <dl class="report__column">
+              <div class="report__row"><dt>Time spent</dt><dd class="report__value--gold">{{ time_spent or "—" }}</dd></div>
+              <div class="report__row"><dt>Lino’s seatwork</dt><dd class="report__value--peach">{{ score.get("correct", 0) }} / {{ score.get("out_of", 0) }}</dd></div>
+              <div class="report__row"><dt>Teach Lino clarity</dt><dd class="report__value--orange">
+                {%- if clarity is none %}—{% elif clarity >= 0.7 %}Clear{% elif clarity >= 0.4 %}Fairly clear{% else %}Hard to follow{% endif -%}
+              </dd></div>
+              <div class="report__row"><dt>Socratic depth</dt><dd class="report__value--gold">{{ turns }} {{ "turn" if turns == 1 else "turns" }}</dd></div>
+            </dl>
+            <dl class="report__column">
+              {% for concept in concepts %}
+                <div class="report__row"><dt>{{ concept.title }}</dt><dd class="report__value--gold">{{ concept.correct }} / {{ concept.out_of }}</dd></div>
+              {% endfor %}
+              <div class="report__row"><dt>Mixed up</dt><dd class="{{ 'report__value--peach' if mixed_count else 'report__value--muted' }}">{{ mixed_count if mixed_count else "None" }}</dd></div>
+            </dl>
+          </div>
+
+          <div class="report__stars">
+            <p class="report__stars-label">Lino’s score <span>{{ score.get("correct", 0) }} of {{ score.get("out_of", 0) }}</span></p>
+            <span class="report__star-row" aria-hidden="true">
+              {%- for n in range(score.get("out_of", 0)) -%}
+                <img src="{{ url_for('static', filename='report/star-filled.svg' if n < score.get('correct', 0) else 'report/star-empty.svg') }}" width="15" height="14" alt="">
+              {%- endfor -%}
+            </span>
+          </div>
+
+          {% if progress %}
+            <h3 class="report__gains-label">Session gains</h3>
+            <div class="report__tickets">
+              <div class="report__gain report__gain--xp">
+                <span class="report__gain-name">Total XP</span>
+                <strong>+{{ progress.xp.awarded }} XP</strong>
+                <span class="report__gain-detail"
+                      {%- if progress.xp.doubled %} title="×2 first session of the day"{% endif %}>
+                  {{ progress.xp.teaching }} teach · {{ progress.xp.seatwork }} seatwork
+                  {%- if progress.xp.improvement %} · {{ progress.xp.improvement }} improvement{% endif %}
+                  {%- if progress.xp.doubled %} · ×2 today{% endif %}
+                </span>
+              </div>
+              <div class="report__gain report__gain--mp">
+                <span class="report__gain-name">Mastery</span>
+                <strong>{{ milestones.mastery.mastery_points if milestones else "—" }} MP</strong>
+                <span class="report__gain-detail">{{ "Rank up! " if progress.rank.ranked_up }}{{ progress.rank.after or "" }}</span>
+              </div>
+              <div class="report__gain report__gain--level">
+                <span class="report__gain-name">Level</span>
+                <strong>Lvl {{ progress.level.after }}</strong>
+                <span class="report__gain-detail">{{ "Level up!" if progress.level.leveled_up else progress.total_xp ~ " XP in total" }}</span>
+              </div>
+              <div class="report__gain report__gain--streak">
+                <span class="report__gain-name">Streak</span>
+                <strong>{{ progress.streak.days }} {{ "day" if progress.streak.days == 1 else "days" }}</strong>
+                <span class="report__gain-detail">{{ "+1 today" if progress.streak.counted_today else "Already counted today" }}</span>
+              </div>
+            </div>
+          {% endif %}
+
+          {# Every wrong idea Lino still believes, whatever seatwork asked (DEC-038, DEC-026 item 6
+             step 3: no wrong idea leaves a session unmarked) #}
+          {% if mixed_up %}
+            <section class="mixed-up" aria-labelledby="mixed-up-heading">
+              <h3 class="mixed-up__label" id="mixed-up-heading">Lino got mixed up</h3>
+              <ul class="mixed-up__list">
+                {% for concept in mixed_up %}
+                  {% for idea in concept.lino_believes %}
+                    <li class="mixed-up__item">
+                      <p class="mixed-up__concept">{{ concept.title }}</p>
+                      <p><strong>You taught:</strong> “{{ idea.student_quote }}”</p>
+                      <p><strong>Your notes say:</strong> “{{ idea.notes_quote }}”</p>
+                    </li>
+                  {% endfor %}
+                {% endfor %}
+              </ul>
+              <p class="mixed-up__note">Lino will bring {{ "this" if mixed_count == 1 else "these" }} back soon so you can set him straight.</p>
+            </section>
+          {% endif %}
+        </div>
       </div>
     </div>
 
     <div class="report__actions">
-      <button class="button button--secondary" type="button" data-replay>See Lino's answers again</button>
       {% if has_moments %}
-        <button class="button" type="button" data-to-moments>Continue</button>
+        <button class="report__button" type="button" data-replay>View answers</button>
+        <button class="report__button report__button--main" type="button" data-to-moments>Continue</button>
       {% else %}
-        <a class="button button--secondary" href="{{ url_for('pages.home') }}">Back to Home</a>
-        <a class="button" href="{{ url_for('pages.teach') }}">Start another session</a>
+        <a class="report__button" href="{{ url_for('pages.home') }}">Back to Home</a>
+        <button class="report__button" type="button" data-replay>View answers</button>
+        <a class="report__button report__button--main" href="{{ url_for('pages.teach') }}">Start another session</a>
       {% endif %}
     </div>
   </section>
