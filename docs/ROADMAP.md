@@ -451,22 +451,23 @@ Progression follows DEC-029 and the non-punitive principles: studying is never b
 
 ## PHASE 6 — Remaining Learning Modes
 
-**Order:** built after Phase 7 (DEC-030, Accepted 2026-11-28). The lesson types and their order are set by DEC-027 and DEC-031 (Accepted 2026-11-29), adding each lesson type to the existing screens. Their open questions are settled in `PROPOSE: Phase 6`.
+**Order:** built after Phase 7 (DEC-030, Accepted 2026-11-28). The lesson types are set by DEC-027 and DEC-031 (Accepted 2026-11-29); how they are chosen, their designs, and the build plan by DEC-042 (Accepted 2026-12-02): Teach Lino's back-and-forth is the core of every concept, and when it ends Lino offers at most one follow-up chosen by code from his state. Each type follows its Figma frames. Before the demo (2026-12-05): 6.5, 6.1, and 6.2, then step 7.11; after the demo: 6.3 and 6.4.
 
 **Goal:** Complete Bybe's five lesson types.
 
 ### Tasks
 
-- [ ] Implement Teach Lino's back-and-forth (the Feynman Essay and Socratic Back-and-Forth merged, DEC-031): the student explains first at any length; Lino hears the earlier turns; a turn cap; ending early when Lino has no open needs; correction ladder steps 1–2. *(Lino hearing the earlier messages, a reply minimum, and the caps come earlier, in Phase 7 step 7.6, per DEC-033. What remains here is the opener's final minimum, the final turn cap, choosing lesson types from Lino's needs, and the correction ladder. The opener's minimum, the turn cap, and ending early when Lino gets it were then settled and built in step 7.8c by DEC-035 and its amendment.)*
-- [ ] Implement Knowledge Check (DEC-031): once per session, before seatwork, one question to Lino about a concept the student chooses, answered only from what they taught, with "Fix it".
-- [ ] Implement Jargon Buster.
-- [ ] Implement Analogy Craft.
-- [ ] Implement Lino's Mind Trace / Lino Tries It, with Mermaid.js visualizations.
-- [ ] Add mode-specific validation and tests.
+- [x] Teach Lino's back-and-forth (DEC-031): built in Phase 7 (steps 7.6, 7.8c, 7.9f; DEC-033, DEC-035, DEC-038, DEC-040).
+- [ ] 6.1 Choosing the follow-up from Lino's state (DEC-042 item 2: a wrong idea stays in Teach Lino; an unexplained word gives Jargon Buster; a topic only mentioned or a hard-to-follow explanation gives Analogy Craft; "Lino gets it" gives Lino Tries It), offered in the chat and never forced; and Jargon Buster (one term, the Figma card and "What Lino understood").
+- [ ] 6.2 Knowledge Check (DEC-031 item 3): one optional question before seatwork about a chosen concept, Lino answering only from what was taught, a reply to fix it; and the seatwork progress screen.
+- [ ] 6.3 Analogy Craft: the Figma ticket, the matching parts, a clarification only when needed.
+- [ ] 6.4 Lino Tries It: Lino's first attempt as a table, code, or a Mermaid.js flowchart, selecting the mistake, a hint, "Lino tries again", and "Replay example".
+- [ ] 6.5 The "+10 XP" moment when a concept's lesson ends, and "+MP" per concept on the Report Card (DEC-042 item 6).
+- [ ] Type-specific validation and tests for each step, and the migration for follow-up activity and the Knowledge Check.
 
 ### Completion Criteria
 
-All five modes are accessible and use the shared evaluation and progression systems while preserving their distinct teaching interactions.
+All five lesson types are reachable as Lino's state calls for them, follow their Figma designs, and use the shared evaluation and progression systems while keeping their distinct teaching interactions.
 
 **Status:** Not Started
 
