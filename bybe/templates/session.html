@@ -31,6 +31,8 @@
        data-max-words="{{ config.LESSON_MAX_WORDS }}"
        data-max-messages="{{ config.LESSON_MAX_MESSAGES }}"
        data-jargon-max-words="{{ config.JARGON_MAX_WORDS }}"
+       data-check-min-words="{{ config.CHECK_MIN_WORDS }}"
+       data-check-max-words="{{ config.CHECK_MAX_WORDS }}"
        data-xp-per-lesson="{{ config.XP_PER_LESSON }}"
        data-xp-lessons-counted="{{ config.XP_LESSONS_COUNTED }}">
 
@@ -189,11 +191,101 @@
       <p class="page-problem" data-lesson-problem role="alert" hidden></p>
     </section>
 
+    {# ---------------------------------------------------------------- Knowledge Check #}
+    {# Once per session, before seatwork (DEC-031 item 3; Figma "Session · Knowledge Check"): the
+       student asks Lino one question about a concept they taught, reads his answer, and may
+       reply once to fix it. Optional. session.ts shows it after "Finish". #}
+    <section class="check" data-stage="check" hidden aria-labelledby="check-title">
+      <div class="lesson__progress">
+        <p class="label">Knowledge Check</p>
+        <div class="lesson__bar" aria-hidden="true"><span class="lesson__bar-fill" style="width: 100%"></span></div>
+      </div>
+
+      <h1 class="visually-hidden" id="check-title">Knowledge Check</h1>
+      {# The parchment banner (Figma asset) with curved lettering #}
+      <div class="check__banner" aria-hidden="true">
+        <img src="{{ url_for('static', filename='knowledge/parchment-scroll.svg') }}" width="494" height="128" alt="">
+        <svg class="check__lettering" viewBox="0 0 494 128" width="494" height="128">
+          <path id="check-arc" d="M78 84 Q247 14 416 84" fill="none"></path>
+          <text><textPath href="#check-arc" startOffset="50%" text-anchor="middle">Knowledge Check</textPath></text>
+        </svg>
+      </div>
+      <img class="check__lino" data-check-lino src="{{ url_for('static', filename='lino/curious.svg') }}"
+           width="119" height="161" alt="">
+      <p class="check__concept" data-check-concept hidden></p>
+
+      {# 1. Ask Lino #}
+      <form class="check__form" data-check-ask novalidate>
+        <p class="check__intro">Ask {{ lino_name }} one question about what you taught him. This check is optional.</p>
+        <p class="check__label" id="check-concepts-label">Concept from this session</p>
+        <div class="check__concepts" role="radiogroup" aria-labelledby="check-concepts-label" data-check-concepts></div>
+        <label class="check__label" for="check-question">Your question</label>
+        <textarea class="field__input check__box" id="check-question" rows="3" data-check-question
+                  placeholder="Ask about something you taught him…"></textarea>
+        <p class="composer__problem" data-check-problem role="alert" hidden></p>
+        <div class="check__actions">
+          <button class="check__skip" type="button" data-check-skip>Skip to seatwork</button>
+          <button class="button" type="submit" data-check-send>Ask {{ lino_name }}</button>
+        </div>
+      </form>
+
+      {# 2. His answer, and 3. the reply #}
+      <div class="check__exchange" data-check-answer hidden>
+        <div class="check__card" data-check-question-card>
+          <p class="check__label">Your question</p>
+          <p class="check__card-text" data-check-asked></p>
+        </div>
+        <div class="check__card check__card--lino" aria-live="polite">
+          <p class="check__label">{{ lino_name }}'s answer</p>
+          <p class="check__card-text check__card-text--lino" data-check-lino-answer></p>
+        </div>
+        <div class="check__actions" data-check-answer-actions>
+          <button class="button button--secondary" type="button" data-check-reply-open>Reply to {{ lino_name }}</button>
+          <button class="button" type="button" data-check-continue>Continue to seatwork</button>
+        </div>
+        <form class="check__form" data-check-reply hidden novalidate>
+          <label class="check__label" for="check-reply">Your reply</label>
+          <textarea class="field__input check__box" id="check-reply" rows="3" data-check-reply-box
+                    placeholder="Fix or add to what {{ lino_name }} said…"></textarea>
+          <p class="composer__problem" data-check-reply-problem role="alert" hidden></p>
+          <div class="check__actions">
+            <button class="check__skip" type="button" data-check-continue>Continue to seatwork</button>
+            <button class="button" type="submit" data-check-reply-send>Send and continue</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="nap" data-check-nap hidden role="alert">
+        <img src="{{ url_for('static', filename='lino/sleepy.svg') }}" width="119" height="161" alt="">
+        <div>
+          <p class="nap__title">{{ lino_name }} is taking a nap</p>
+          <p class="nap__text">He can't answer right now. Try again in a few minutes, or go on to seatwork.</p>
+        </div>
+      </div>
+    </section>
+
     {# ---------------------------------------------------------------- finishing #}
-    <section class="checking" data-stage="finishing" hidden aria-live="polite">
-      <img src="{{ url_for('static', filename='lino/thinking.svg') }}" width="119" height="161" alt="">
-      <h2 class="checking__title">{{ lino_name }} is doing his seatwork…</h2>
-      <p class="checking__text">He's answering questions using only what you taught him. This can take up to a minute.</p>
+    {# Lino's seatwork (Figma "Session · Seatwork"): grading is one request, so the list moves on
+       as time passes, and the last concept waits until the results are back #}
+    <section class="seatwork" data-stage="finishing" hidden aria-labelledby="seatwork-title">
+      <ol class="stages" aria-label="Session stages">
+        <li class="stages__item stages__item--done">Teaching</li>
+        <li class="stages__item stages__item--done">Knowledge Check</li>
+        <li class="stages__item stages__item--current" aria-current="step">Seatwork</li>
+      </ol>
+      <h1 class="seatwork__title" id="seatwork-title">{{ lino_name }} is doing his seatwork</h1>
+      <p class="seatwork__text">{{ lino_name }} is answering questions about what you taught him.</p>
+      <div class="seatwork__body">
+        <img class="seatwork__lino" src="{{ url_for('static', filename='lino/thinking.svg') }}" width="119" height="161" alt="">
+        <div class="seatwork__card" aria-live="polite">
+          <p class="check__label">Seatwork in progress</p>
+          <h2 class="seatwork__card-title">Question progress</h2>
+          <p class="seatwork__count" data-seatwork-count></p>
+          <div class="seatwork__bar" data-seatwork-bar aria-hidden="true"></div>
+          <ol class="seatwork__list" data-seatwork-list></ol>
+          <p class="seatwork__foot" data-seatwork-foot>Updates as {{ lino_name }} works through each concept.</p>
+        </div>
+      </div>
     </section>
   </div>
   {% endif %}

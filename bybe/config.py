@@ -49,6 +49,9 @@ class Config:
     # Jargon Buster (DEC-042 item 4): one word explained "in a sentence or two"
     JARGON_MAX_WORDS = 80
     JARGON_MAX_MESSAGES = 3  # tries at explaining the word, then Lino lets it go
+    # Knowledge Check (DEC-031 item 3): the student's one question to Lino before seatwork
+    CHECK_MIN_WORDS = 3
+    CHECK_MAX_WORDS = 60
 
     # Progression (DEC-029, with its account level and XP tweak amendments)
     XP_PER_LESSON = 10  # a lesson is one concept taught, however many messages (DEC-031 item 4)

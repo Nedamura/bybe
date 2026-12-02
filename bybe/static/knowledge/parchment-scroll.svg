@@ -1,0 +1,33 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="494" height="128" viewBox="0 0 494 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Engraved parchment scroll">
+<path id="Vector" d="M53 90C39 92 33 106 44 115C57 125 78 120 82 108C84 102 80 95 73 94M441 90C455 92 461 106 450 115C437 125 416 120 412 108C410 102 414 95 421 94" fill="url(#paint0_linear_0_51)" stroke-width="2.5" stroke="#503420"/>
+<path id="Vector_2" d="M48 108C51 115 66 116 73 109C77 104 68 99 63 103C61 105 63 107 67 107M446 108C443 115 428 116 421 109C417 104 426 99 431 103C433 105 431 107 427 107" stroke-width="1.5" stroke-linecap="round" stroke="#D9B075"/>
+<path id="Vector_3" d="M22 55C144 7 350 7 472 55C482 46 477 38 467 38C474 30 488 33 491 42C496 55 481 70 474 81C467 91 467 99 471 104C474 109 469 113 458 109C330 62 164 62 36 109C25 113 20 109 23 104C27 99 27 91 20 81C13 70 -2 55 3 42C6 33 20 30 27 38C17 38 12 46 22 55Z" fill="url(#paint1_linear_0_51)" stroke-width="2.5" stroke-linejoin="round" stroke="#503420"/>
+<path id="Vector_4" d="M37 55C158 12 336 12 457 55M34 100C158 53 336 53 460 100" stroke-width="1.4" stroke-linecap="round" stroke="#916436"/>
+<path id="Vector_5" opacity="0.8" d="M45 59C161 21 333 21 449 59M42 101C164 58 330 58 452 101" stroke="#FBE9BA"/>
+<g id="left">
+<path id="Vector_6" d="M22 55C9 58 3 48 10 42C15 37 25 38 27 43C29 48 20 52 16 48C14 46 17 43 21 44" stroke-width="1.6" stroke-linecap="round" stroke="#684626"/>
+<path id="Vector_7" d="M17 59C26 67 33 81 34 88C35 93 34 96 32 98M23 62C31 70 37 82 38 89M29 60C36 68 42 78 43 84M35 59C40 65 44 72 47 79M42 57L51 73M48 56L54 68" stroke-width="1.05" stroke-linecap="round" stroke="#98703F"/>
+<path id="Vector_8" d="M24 104C32 106 45 100 56 97" stroke-width="1.3" stroke-linecap="round" stroke="#6F482A"/>
+</g>
+<g id="Group">
+<path id="Vector_9" d="M472 55C485 58 491 48 484 42C479 37 469 38 467 43C465 48 474 52 478 48C480 46 477 43 473 44" stroke-width="1.6" stroke-linecap="round" stroke="#684626"/>
+<path id="Vector_10" d="M477 59C468 67 461 81 460 88C459 93 460 96 462 98M471 62C463 70 457 82 456 89M465 60C458 68 452 78 451 84M459 59C454 65 450 72 447 79M452 57L443 73M446 56L440 68" stroke-width="1.05" stroke-linecap="round" stroke="#98703F"/>
+<path id="Vector_11" d="M470 104C462 106 449 100 438 97" stroke-width="1.3" stroke-linecap="round" stroke="#6F482A"/>
+</g>
+<path id="Vector_12" d="M61 71L65 65L71 69L67 75L61 71ZM433 71L429 65L423 69L427 75L433 71Z" fill="#875C32"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_51" x1="38.3094" y1="90" x2="42.6985" y2="150.37" gradientUnits="userSpaceOnUse">
+<stop stop-color="#6E4829"/>
+<stop offset="1" stop-color="#CEA366"/>
+</linearGradient>
+<linearGradient id="paint1_linear_0_51" x1="1.99905" y1="19" x2="447.866" y2="162.055" gradientUnits="userSpaceOnUse">
+<stop stop-color="#BA8746"/>
+<stop offset="0.14" stop-color="#E4C487"/>
+<stop offset="0.48" stop-color="#F7E6B8"/>
+<stop offset="0.82" stop-color="#E7CB91"/>
+<stop offset="1" stop-color="#BA8746"/>
+</linearGradient>
+</defs>
+</svg>

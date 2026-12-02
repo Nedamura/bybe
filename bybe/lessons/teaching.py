@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from sqlalchemy import func
 
 from bybe.ai.exceptions import AIServiceUnavailable
+from bybe.ai.gemini_check import create_checker
 from bybe.ai.gemini_jargon import create_jargon_buster
 from bybe.ai.gemini_listener import create_lino_listener
 from bybe.ai.gemini_opener import create_opener
@@ -18,9 +19,10 @@ from bybe.lessons.follow_ups import follow_up_for
 from bybe.lessons.free_checks import check_explanation
 from bybe.lessons.grading import grade_session
 from bybe.lessons.jargon import listen_to_jargon
+from bybe.lessons.knowledge_check import ask_lino, check_to_reply_to, save_reply
 from bybe.lessons.lesson_kinds import TEACH_LINO, latest_teach_needs, teach_lino_messages
 from bybe.lessons.listening import listen_to_explanation, still_believed
-from bybe.models import TeachingAttempt, TeachingSession, User, utc_now
+from bybe.models import Concept, TeachingAttempt, TeachingSession, User, utc_now
 from bybe.progress.awards import award_session, mastery_at_finish
 from bybe.progress.mastery import points_by_concept
 from bybe.progress.memory import remember_session
@@ -60,6 +62,7 @@ class LessonServices:
     grader: object  # GeminiGrader
     opener: object = None  # GeminiOpener (DEC-040); None keeps the fixed opening lines
     jargon_buster: object = None  # GeminiJargonBuster (DEC-042)
+    checker: object = None  # GeminiChecker, for the Knowledge Check (DEC-031 item 3)
 
 
 def create_lesson_services(config):
@@ -69,6 +72,7 @@ def create_lesson_services(config):
         grader=create_grader(config),
         opener=create_opener(config),
         jargon_buster=create_jargon_buster(config),
+        checker=create_checker(config),
     )
 
 
@@ -91,7 +95,7 @@ def messages_left(teaching_session, concept, config):
     return max(config["LESSON_MAX_MESSAGES"] - sent, 0)
 
 
-def teach_lesson(teaching_session, concept, explanation, services, config):
+def teach_lesson(teaching_session, concept, explanation, services, config, extra_turn=None):
     """Run the free checks, let Lino listen, and save the message. Returns the TeachingAttempt.
 
     Each saved TeachingAttempt is one message. The first message about a concept in a session is
@@ -99,6 +103,10 @@ def teach_lesson(teaching_session, concept, explanation, services, config):
     together with the earlier turns, and which have a lower minimum (DEC-033 item 4). A
     follow-up's messages (Jargon Buster) are part of the conversation Lino hears, but don't count
     towards LESSON_MAX_MESSAGES.
+
+    extra_turn: (the student's Knowledge Check question, Lino's answer) for the reply to a
+    Knowledge Check (DEC-031 item 3): Lino hears that exchange just before the reply, and the
+    reply is one extra message, allowed beyond the limit and the last before seatwork.
 
     Raises ExplanationRejected (nothing saved), SessionFinished, SessionFull, ConversationFull,
     NotInPool, or AIServiceUnavailable (nothing saved; the student can try again).
@@ -112,7 +120,7 @@ def teach_lesson(teaching_session, concept, explanation, services, config):
     earlier = earlier_messages(teaching_session, concept)
     sent = len(teach_lino_messages(earlier))
     max_messages = config["LESSON_MAX_MESSAGES"]
-    if sent >= max_messages:
+    if sent >= max_messages and extra_turn is None:
         raise ConversationFull(
             "CONVERSATION_FULL",
             f"You've sent {name} {max_messages} messages about {concept.title} in this session. "
@@ -120,13 +128,16 @@ def teach_lesson(teaching_session, concept, explanation, services, config):
         )
     check_can_teach(teaching_session, concept, name, config)
 
-    checked = check_explanation(explanation, concept.content, config, reply=bool(earlier))
+    checked = check_explanation(
+        explanation, concept.content, config, reply=bool(earlier) or extra_turn is not None
+    )
+    turns = [(attempt.explanation, attempt.lino_reaction) for attempt in earlier]
     heard = listen_to_explanation(
         services.listener,
         concept,
         checked.text,
-        earlier_turns=[(attempt.explanation, attempt.lino_reaction) for attempt in earlier],
-        last=sent + 1 >= max_messages,
+        earlier_turns=turns + ([extra_turn] if extra_turn else []),
+        last=sent + 1 >= max_messages or extra_turn is not None,
         earlier_topics=latest_teach_needs(earlier).get("topics", {}) if sent else None,
         earlier_wrong_ideas=still_believed(attempt.needs for attempt in earlier),
         notes_checked_before=[
@@ -168,6 +179,41 @@ def check_can_teach(teaching_session, concept, name, config):
             "NOT_IN_POOL",
             f"{name} can only learn concepts from Studying Now. Add this module (with the "
             "concept ticked) to Studying Now to teach it.",
+        )
+
+
+def ask_knowledge_check(teaching_session, concept, question, services, config):
+    """The session's Knowledge Check question (DEC-031 item 3): Lino answers from what he was
+    taught. Returns the saved knowledge_check dict. See bybe/lessons/knowledge_check.py."""
+    name = duck_name(teaching_session)
+    check_open(teaching_session, name)
+    return ask_lino(teaching_session, concept, question, services.checker, config, name)
+
+
+def reply_to_knowledge_check(teaching_session, explanation, services, config):
+    """The student's one reply to Lino's Knowledge Check answer: a Teach Lino message about that
+    concept, which counts for seatwork. Returns the saved TeachingAttempt."""
+    name = duck_name(teaching_session)
+    check_open(teaching_session, name)
+    check = check_to_reply_to(teaching_session, name)
+    concept = db.session.get(Concept, check["concept_id"])
+    attempt = teach_lesson(
+        teaching_session,
+        concept,
+        explanation,
+        services,
+        config,
+        extra_turn=(check["question"], check["lino_answer"]),
+    )
+    save_reply(teaching_session, attempt)
+    return attempt
+
+
+def check_open(teaching_session, name):
+    if teaching_session.is_finished:
+        raise SessionFinished(
+            "SESSION_FINISHED",
+            f"This session is already finished. Start a new session to keep teaching {name}.",
         )
 
 

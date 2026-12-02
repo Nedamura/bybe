@@ -7,6 +7,9 @@ GET  /api/sessions/<id>            the session, its lessons, and its results
 POST /api/sessions/<id>/lessons    teach Lino a concept: the first explanation, or a reply in the
                                    same Teach Lino conversation (DEC-033 item 4); with
                                    {"lesson_type": "jargon"}, a Jargon Buster explanation (DEC-042)
+POST /api/sessions/<id>/knowledge-check        the session's one question to Lino before
+                                               seatwork, and his answer (DEC-031 item 3)
+POST /api/sessions/<id>/knowledge-check/reply  the student's one reply to his answer
 POST /api/sessions/<id>/finish     Lino's seatwork and grading
 """
 
@@ -17,6 +20,7 @@ from bybe.ai.exceptions import AIServiceUnavailable
 from bybe.extensions import db
 from bybe.lessons.exceptions import LessonError
 from bybe.lessons.follow_ups import follow_up_for
+from bybe.lessons.knowledge_check import CheckNotAllowed
 from bybe.lessons.opening import add_opening_questions
 from bybe.lessons.teaching import (
     LESSON_TYPES,
@@ -25,9 +29,11 @@ from bybe.lessons.teaching import (
     NotInPool,
     SessionFinished,
     SessionFull,
+    ask_knowledge_check,
     bust_jargon,
     finish_session,
     messages_left,
+    reply_to_knowledge_check,
     teach_lesson,
 )
 from bybe.models import Concept, StudyModule, TeachingSession, utc_now
@@ -208,6 +214,64 @@ def add_lesson(session_id):
     # conversation ends; after a Jargon Buster message, the same word while tries are left
     data["follow_up"] = follow_up_for(teaching_session, concept, config)
     return data, 201
+
+
+@bp.post("/<int:session_id>/knowledge-check")
+@login_required
+def knowledge_check(session_id):
+    """{"concept_id", "question"}: the session's one Knowledge Check question (DEC-031 item 3).
+    Replies with the saved knowledge_check: Lino's answer, built only from what was taught."""
+    teaching_session = own_session(session_id)
+    if teaching_session is None:
+        return session_not_found()
+    data = request.get_json(silent=True) or {}
+    concept_id, question = data.get("concept_id"), data.get("question")
+    if not isinstance(concept_id, int) or isinstance(concept_id, bool):
+        return error("NO_CONCEPT", "Choose a concept from this session.", 400)
+    if not isinstance(question, str) or not question.strip():
+        return error("NO_QUESTION", f"Please write your question for {current_user.lino_name}.", 400)
+    concept = own_concept(concept_id)
+    if concept is None:
+        return error("CONCEPT_NOT_FOUND", "Concept not found.", 404)
+
+    services = current_app.extensions["lesson_services"]
+    try:
+        check = ask_knowledge_check(
+            teaching_session, concept, question, services, current_app.config
+        )
+    except (SessionFinished, CheckNotAllowed) as problem:
+        return error(problem.error_code, problem.message, 409)
+    except LessonError as problem:
+        return error(problem.error_code, problem.message, 400)
+    except AIServiceUnavailable:
+        return lino_unavailable()
+    return check, 201
+
+
+@bp.post("/<int:session_id>/knowledge-check/reply")
+@login_required
+def knowledge_check_reply(session_id):
+    """{"explanation"}: the student's one reply to Lino's Knowledge Check answer, a Teach Lino
+    message about that concept (it counts for seatwork). Replies with the saved lesson."""
+    teaching_session = own_session(session_id)
+    if teaching_session is None:
+        return session_not_found()
+    explanation = (request.get_json(silent=True) or {}).get("explanation")
+    if not isinstance(explanation, str) or not explanation.strip():
+        return error("NO_EXPLANATION", f"Please write your reply to {current_user.lino_name}.", 400)
+
+    services = current_app.extensions["lesson_services"]
+    try:
+        attempt = reply_to_knowledge_check(
+            teaching_session, explanation, services, current_app.config
+        )
+    except (SessionFinished, CheckNotAllowed, NotInPool) as problem:
+        return error(problem.error_code, problem.message, 409)
+    except LessonError as problem:
+        return error(problem.error_code, problem.message, 400)
+    except AIServiceUnavailable:
+        return lino_unavailable()
+    return attempt.to_dict(), 201
 
 
 @bp.post("/<int:session_id>/finish")

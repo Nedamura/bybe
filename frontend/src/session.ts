@@ -12,7 +12,7 @@ import { el, fill, lino, staticUrl } from "./dom.js";
 import { required } from "./forms.js";
 import { showXpMoment } from "./moments.js";
 import { termCard, type TermCard } from "./term_card.js";
-import type { FollowUp, JargonNeeds, LessonMessage, PlannedLesson, TeachingSession, TopicState } from "./types.js";
+import type { FollowUp, JargonNeeds, KnowledgeCheck, LessonMessage, PlannedLesson, TeachingSession, TopicState } from "./types.js";
 
 const root = required<HTMLElement>("[data-session]");
 const sessionId = Number(root.dataset.sessionId);
@@ -57,6 +57,8 @@ const conversations = new Map<number, LessonMessage[]>();
 const drafts = new Map<number, string>(); // concept id -> what the student was typing
 // concept id -> the follow-up Lino offers for it now (DEC-042), as the server chose it
 const followUps = new Map<number, FollowUp | null>();
+// The session's Knowledge Check, once asked (DEC-031 item 3)
+let knowledgeCheck: KnowledgeCheck | null = null;
 let sending = false;
 
 void load();
@@ -77,6 +79,7 @@ async function load(): Promise<void> {
     messages.push(message);
     conversations.set(message.concept_id, messages);
   }
+  knowledgeCheck = result.data.knowledge_check ?? null;
   for (const [concept, followUp] of Object.entries(result.data.follow_ups ?? {})) {
     followUps.set(Number(concept), followUp);
   }
@@ -89,7 +92,7 @@ async function load(): Promise<void> {
   });
 }
 
-function showStage(stage: "plan" | "teach" | "finishing"): void {
+function showStage(stage: "plan" | "teach" | "check" | "finishing"): void {
   for (const section of root.querySelectorAll<HTMLElement>("[data-stage]")) {
     section.hidden = section.dataset.stage !== stage;
   }
@@ -523,16 +526,20 @@ required<HTMLButtonElement>("[data-finish-cancel]", root).addEventListener("clic
   finishAsk.hidden = true;
 });
 
-required<HTMLButtonElement>("[data-finish-confirm]", root).addEventListener("click", () => void finish());
+// Finishing goes through the Knowledge Check first (it is optional), then seatwork
+required<HTMLButtonElement>("[data-finish-confirm]", root).addEventListener("click", () => openCheck());
 
 async function finish(): Promise<void> {
   saveDraft();
   showStage("finishing");
+  const progress = showSeatworkProgress();
   const result = await post<TeachingSession>(`/api/sessions/${sessionId}/finish`);
   if (result.ok) {
+    await progress.done();
     window.location.reload(); // the finished session's page shows the results (step 7.8)
     return;
   }
+  progress.stop();
   // Nothing is lost: the session stays open and can be finished later
   showStage("teach");
   finishAsk.hidden = true;
@@ -729,4 +736,261 @@ function showJargonProblem(error: ApiError): void {
     updateJargonForm(current());
   }
   jargonBox.focus();
+}
+
+// ------------------------------------------------------------------ Knowledge Check (DEC-031 item 3)
+// After "Finish", before seatwork: the student may ask Lino one question about a concept they
+// taught (Figma "Session · Knowledge Check"). He answers only from what they taught him; they can
+// reply once to fix it (a Teach Lino message that counts for seatwork), or go on to seatwork.
+
+const CHECK_MIN_WORDS = Number(root.dataset.checkMinWords);
+const CHECK_MAX_WORDS = Number(root.dataset.checkMaxWords);
+const checkLino = required<HTMLImageElement>("[data-check-lino]", root);
+const checkConceptName = required<HTMLElement>("[data-check-concept]", root);
+const checkAsk = required<HTMLFormElement>("[data-check-ask]", root);
+const checkConcepts = required<HTMLElement>("[data-check-concepts]", root);
+const checkQuestion = required<HTMLTextAreaElement>("[data-check-question]", root);
+const checkProblem = required<HTMLElement>("[data-check-problem]", root);
+const checkSend = required<HTMLButtonElement>("[data-check-send]", root);
+const checkAnswer = required<HTMLElement>("[data-check-answer]", root);
+const checkQuestionCard = required<HTMLElement>("[data-check-question-card]", root);
+const checkAsked = required<HTMLElement>("[data-check-asked]", root);
+const checkLinoAnswer = required<HTMLElement>("[data-check-lino-answer]", root);
+const checkAnswerActions = required<HTMLElement>("[data-check-answer-actions]", root);
+const checkReply = required<HTMLFormElement>("[data-check-reply]", root);
+const checkReplyBox = required<HTMLTextAreaElement>("[data-check-reply-box]", root);
+const checkReplyProblem = required<HTMLElement>("[data-check-reply-problem]", root);
+const checkReplySend = required<HTMLButtonElement>("[data-check-reply-send]", root);
+const checkNap = required<HTMLElement>("[data-check-nap]", root);
+let checkConceptId: number | null = null;
+
+function setCheckLino(mood: "curious" | "happy" | "thinking" | "sleepy" | "confused"): void {
+  checkLino.src = staticUrl(`lino/${mood}.svg`);
+}
+
+function taughtLessons(): PlannedLesson[] {
+  return plan.filter((lesson) => messagesAbout(lesson).length > 0);
+}
+
+/** Show the Knowledge Check: the question form, or Lino's answer if it was already asked. After
+ * a reply, it has been used up, so seatwork starts. */
+function openCheck(): void {
+  saveDraft();
+  finishAsk.hidden = true;
+  const taught = taughtLessons();
+  if (taught.length === 0) return;
+  if (knowledgeCheck?.reply_id) {
+    void finish();
+    return;
+  }
+  showStage("check");
+  checkNap.hidden = true;
+  if (knowledgeCheck) showCheckAnswer(knowledgeCheck);
+  else showAskForm(taught);
+}
+
+function showAskForm(taught: PlannedLesson[]): void {
+  checkAsk.hidden = false;
+  checkAnswer.hidden = true;
+  checkConceptName.hidden = true;
+  checkProblem.hidden = true;
+  setCheckLino("curious");
+  if (!taught.some((lesson) => lesson.concept_id === checkConceptId)) checkConceptId = taught[0]?.concept_id ?? null;
+  // The concepts taught in this session, as a choice of one (Figma: tabs)
+  fill(checkConcepts, ...taught.map((lesson) => {
+    const chip = el("button", {
+      class: "check__chip",
+      text: lesson.concept_title,
+      attrs: { type: "button", role: "radio", "aria-checked": String(lesson.concept_id === checkConceptId) },
+    });
+    chip.addEventListener("click", () => {
+      checkConceptId = lesson.concept_id;
+      for (const other of checkConcepts.children) other.setAttribute("aria-checked", String(other === chip));
+    });
+    return chip;
+  }));
+  updateCheckSend();
+  checkQuestion.focus({ preventScroll: true });
+}
+
+function updateCheckSend(): void {
+  const words = countWords(checkQuestion.value);
+  checkSend.disabled = sending || words < CHECK_MIN_WORDS || words > CHECK_MAX_WORDS;
+  const replyWords = countWords(checkReplyBox.value);
+  checkReplySend.disabled = sending || replyWords < REPLY_MIN_WORDS || replyWords > MAX_WORDS;
+}
+
+checkQuestion.addEventListener("input", () => {
+  checkProblem.hidden = true;
+  updateCheckSend();
+});
+checkReplyBox.addEventListener("input", () => {
+  checkReplyProblem.hidden = true;
+  updateCheckSend();
+});
+
+checkAsk.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!checkSend.disabled) void askLino();
+});
+
+async function askLino(): Promise<void> {
+  if (checkConceptId === null) return;
+  sending = true;
+  checkQuestion.disabled = true;
+  updateCheckSend();
+  checkProblem.hidden = true;
+  checkNap.hidden = true;
+  checkSend.textContent = `${lino()} is thinking…`;
+  setCheckLino("thinking");
+
+  const result = await post<KnowledgeCheck>(`/api/sessions/${sessionId}/knowledge-check`, {
+    concept_id: checkConceptId,
+    question: checkQuestion.value,
+  });
+
+  sending = false;
+  checkQuestion.disabled = false;
+  checkSend.textContent = `Ask ${lino()}`;
+  if (!result.ok) {
+    showCheckProblem(result.error, checkProblem);
+    updateCheckSend();
+    return;
+  }
+  knowledgeCheck = result.data;
+  showCheckAnswer(result.data);
+}
+
+function showCheckAnswer(check: KnowledgeCheck): void {
+  checkAsk.hidden = true;
+  checkAnswer.hidden = false;
+  checkConceptName.textContent = check.concept_title;
+  checkConceptName.hidden = false;
+  checkAsked.textContent = check.question;
+  checkLinoAnswer.textContent = check.lino_answer;
+  checkQuestionCard.hidden = false;
+  checkAnswerActions.hidden = false;
+  checkReply.hidden = true;
+  setCheckLino(check.taught ? "happy" : "confused");
+}
+
+required<HTMLButtonElement>("[data-check-reply-open]", root).addEventListener("click", () => {
+  // Figma "Reply to Lino": his answer stays, the question makes room for the reply
+  checkQuestionCard.hidden = true;
+  checkAnswerActions.hidden = true;
+  checkReply.hidden = false;
+  checkReplyProblem.hidden = true;
+  updateCheckSend();
+  checkReplyBox.focus();
+});
+
+checkReply.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!checkReplySend.disabled) void sendCheckReply();
+});
+
+async function sendCheckReply(): Promise<void> {
+  sending = true;
+  checkReplyBox.disabled = true;
+  updateCheckSend();
+  checkReplyProblem.hidden = true;
+  checkNap.hidden = true;
+  checkReplySend.textContent = `${lino()} is reading…`;
+  setCheckLino("thinking");
+
+  const result = await post<LessonMessage>(`/api/sessions/${sessionId}/knowledge-check/reply`, {
+    explanation: checkReplyBox.value,
+  });
+
+  sending = false;
+  checkReplyBox.disabled = false;
+  checkReplySend.textContent = "Send and continue";
+  if (!result.ok) {
+    showCheckProblem(result.error, checkReplyProblem);
+    updateCheckSend();
+    return;
+  }
+  const message = result.data;
+  conversations.set(message.concept_id, [...(conversations.get(message.concept_id) ?? []), message]);
+  if (knowledgeCheck) knowledgeCheck = { ...knowledgeCheck, reply_id: message.id };
+  void finish();
+}
+
+function showCheckProblem(error: ApiError, where: HTMLElement): void {
+  if (error.code === "LINO_UNAVAILABLE") {
+    checkNap.hidden = false; // what they wrote stays in the box
+    setCheckLino("sleepy");
+    return;
+  }
+  setCheckLino("confused");
+  where.textContent = error.message; // every refusal is a friendly sentence
+  where.hidden = false;
+}
+
+required<HTMLButtonElement>("[data-check-skip]", root).addEventListener("click", () => void finish());
+for (const button of root.querySelectorAll<HTMLButtonElement>("[data-check-continue]")) {
+  button.addEventListener("click", () => void finish());
+}
+
+// ------------------------------------------------------------------ seatwork progress (Figma)
+// Grading is one request for the whole session, so there is no real per-concept progress: the
+// list moves on as time passes, the last concept waits as "Answering" until the results are back,
+// and then all are ticked.
+
+type RowState = "queued" | "answering" | "answered";
+const SEATWORK_STEP_MS = 2600;
+const STATE_WORDS: Record<RowState, string> = { queued: "Queued", answering: "Answering", answered: "Answered" };
+const seatworkCount = required<HTMLElement>("[data-seatwork-count]", root);
+const seatworkBar = required<HTMLElement>("[data-seatwork-bar]", root);
+const seatworkList = required<HTMLOListElement>("[data-seatwork-list]", root);
+const seatworkFoot = required<HTMLElement>("[data-seatwork-foot]", root);
+
+interface SeatworkProgress {
+  /** Tick every concept, show it for a moment, then resolve. */
+  done(): Promise<void>;
+  stop(): void;
+}
+
+function showSeatworkProgress(): SeatworkProgress {
+  const taught = taughtLessons();
+  const states: RowState[] = taught.map((_, place) => (place === 0 ? "answering" : "queued"));
+  let current = 0;
+
+  const render = (finished: boolean) => {
+    const answered = states.filter((state) => state === "answered").length;
+    seatworkCount.textContent = `${answered} of ${states.length} answered`;
+    fill(seatworkBar, ...states.map((state) => el("span", { class: `seatwork__segment seatwork__segment--${state}` })));
+    fill(seatworkList, ...taught.map((lesson, place) => {
+      const state = states[place] ?? "queued";
+      return el("li", { class: `seatwork__row seatwork__row--${state}` },
+        el("span", { class: "seatwork__icon", attrs: { "aria-hidden": "true" } },
+          el("img", { attrs: { src: staticUrl(`knowledge/${state}.svg`), width: "24", height: "24", alt: "" } })),
+        el("span", { class: "seatwork__concept" },
+          el("strong", { text: lesson.concept_title }),
+          el("span", { class: "seatwork__number", text: `Concept ${String(place + 1).padStart(2, "0")}` })),
+        el("span", { class: "seatwork__state", text: STATE_WORDS[state] }));
+    }));
+    seatworkFoot.textContent = finished
+      ? "All answered. Getting your results ready…"
+      : `Updates as ${lino()} works through each concept.`;
+  };
+
+  render(false);
+  const timer = window.setInterval(() => {
+    if (current >= states.length - 1) return; // the last one waits for the results
+    states[current] = "answered";
+    current += 1;
+    states[current] = "answering";
+    render(false);
+  }, SEATWORK_STEP_MS);
+
+  return {
+    stop: () => window.clearInterval(timer),
+    done: async () => {
+      window.clearInterval(timer);
+      states.fill("answered");
+      render(true);
+      await new Promise((resolve) => window.setTimeout(resolve, 900));
+    },
+  };
 }

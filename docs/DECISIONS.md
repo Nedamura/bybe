@@ -2423,6 +2423,15 @@ If Gemini is unavailable, slow, or gives an unusable question (empty, not a ques
 - **Limits:** a Jargon Buster explanation has 3 to 80 words and up to 3 tries (`JARGON_MAX_WORDS`, `JARGON_MAX_MESSAGES`); its messages don't count towards Teach Lino's message limit. Lino understands the word (the card splits) only when Gemini says the explanation says what the word is or does, code finds no verified wrong idea, and "What Lino understood" is one usable sentence. Everything after the latest Teach Lino message (the topic guide, missing points, "Lino gets it") still comes from that message; a busted word is left out of Lino's memory and the Report Card's notes.
 - **The card (Figma "Session · Jargon Buster"):** Figma's two card halves are cut for "foreign | key?", so the card is drawn in code with the same outline, shadow, zig-zag crack, and green busted colours, split between the word's words (or in the middle of a one-word term). The Figma fragment and sparkle assets are used as they are. The term uses the subheading font.
 
+**Implementation notes (step 6.2, 2026-12-02), within the approved scope:**
+
+- **Where it sits:** "Finish session" → the Knowledge Check (optional, "Skip to seatwork") → seatwork. Asked once per session, about one concept taught in it.
+- **Lino's answer (1 request):** Gemini sees only the question and the student's messages from the whole session (DEC-039), never the notes. It quotes the messages its answer is built on; code keeps only quotes found in them, and without one Lino says "Hmm, you didn't teach me about that yet, so I don't know!". He repeats a wrong idea as he learned it, so the student can spot it.
+- **Stored:** the question, Lino's answer, the kept quotes, and the reply's id in a new `teaching_session.knowledge_check` JSON column (migration `c52e8f1a7b34`). The question is never a lesson, so it can't count as teaching.
+- **The reply ("Fix it", 1 request):** one extra Teach Lino message about that concept, allowed beyond the message limit, which Lino hears right after the question and his answer; it counts for seatwork and can correct a believed wrong idea (DEC-037). Then seatwork starts ("Send and continue"). No XP for the check (item 6).
+- **Limits:** a question has 3 to 60 words (`CHECK_MIN_WORDS`, `CHECK_MAX_WORDS`), checked for length and words before any request.
+- **Seatwork screen (Figma "Session · Seatwork"):** the three stages, "Lino is doing his seatwork", and the progress card with one row per concept taught. Grading is one request, so the rows move on as time passes (about 2.6 seconds each), the last waits as "Answering" until the results arrive, and then all are ticked.
+
 **Paper differences:** the paper's learning modes are chosen by the student; here Lino's state chooses a follow-up after the core back-and-forth, and Mind Trace is the challenge after confidence. Updates the "Learning modes" row under "Paper Revisions Needed".
 
 ---

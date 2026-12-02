@@ -250,6 +250,21 @@ export interface TeachingSession {
   /** Open sessions only: {concept id: the follow-up Lino offers, or null} for each concept
    * taught (DEC-042). */
   follow_ups?: Record<string, FollowUp | null>;
+  /** The Knowledge Check before seatwork, once asked (DEC-031 item 3); null until then. */
+  knowledge_check?: KnowledgeCheck | null;
+}
+
+/** The session's one Knowledge Check question and Lino's answer (`bybe/lessons/knowledge_check.py`). */
+export interface KnowledgeCheck {
+  concept_id: number;
+  concept_title: string;
+  question: string;
+  /** Built only from what the student taught, or "you didn't teach me about that yet". */
+  lino_answer: string;
+  quotes: string[];
+  taught: boolean;
+  /** The id of the student's reply (a Teach Lino message), or null. */
+  reply_id: number | null;
 }
 
 /** The session builder's situations (`bybe/progress/planner.py`). */

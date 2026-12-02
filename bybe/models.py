@@ -157,6 +157,9 @@ class TeachingSession(db.Model):
     # The session builder's plan, saved when the session starts so a refresh doesn't change it.
     # None for sessions from before the session builder (step 5.4)
     plan: Mapped[dict | None] = mapped_column(JSON)
+    # The Knowledge Check before seatwork (DEC-031 item 3): the student's one question, Lino's
+    # answer, and the reply, if any. None until asked (and when skipped)
+    knowledge_check: Mapped[dict | None] = mapped_column(JSON)
 
     attempts: Mapped[list["TeachingAttempt"]] = relationship(
         back_populates="teaching_session",
@@ -178,6 +181,7 @@ class TeachingSession(db.Model):
             "lessons": [attempt.to_dict() for attempt in self.attempts],
             "results": self.results,
             "progress": self.xp_award.to_dict() if self.xp_award else None,
+            "knowledge_check": self.knowledge_check,
         }
 
 
