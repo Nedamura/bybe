@@ -15,6 +15,7 @@ from flask_login import current_user, login_required
 from bybe.ai.exceptions import AIServiceUnavailable
 from bybe.extensions import db
 from bybe.lessons.exceptions import LessonError
+from bybe.lessons.opening import add_opening_questions
 from bybe.lessons.teaching import (
     LESSON_TYPES,
     ConversationFull,
@@ -113,7 +114,8 @@ def preview_plan():
 @bp.post("")
 @login_required
 def start_session():
-    """Start a session with a fresh plan, built here (a plan sent by the browser isn't trusted).
+    """Start a session with a fresh plan, built here (a plan sent by the browser isn't trusted),
+    with Lino's opening questions written for it (DEC-040).
 
     No body: Lino plans for the "Next up" module. {"module_id"}: Lino plans within that module.
     {"module_id", "concept_ids"}: Choose what to teach (one pool module).
@@ -121,6 +123,10 @@ def start_session():
     plan = plan_for(request.get_json(silent=True) or {})
     if isinstance(plan, tuple):  # an error reply
         return plan
+
+    # Lino's opening question for each lesson (DEC-040): one Gemini request, or the fixed lines
+    services = current_app.extensions["lesson_services"]
+    add_opening_questions(plan, current_user.id, services.opener)
 
     teaching_session = TeachingSession(user_id=current_user.id, plan=plan)
     db.session.add(teaching_session)

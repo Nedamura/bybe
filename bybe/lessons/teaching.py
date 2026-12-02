@@ -9,6 +9,7 @@ from sqlalchemy import func
 
 from bybe.ai.exceptions import AIServiceUnavailable
 from bybe.ai.gemini_listener import create_lino_listener
+from bybe.ai.gemini_opener import create_opener
 from bybe.ai.gemini_seatwork import create_grader, create_question_writer
 from bybe.extensions import db
 from bybe.lessons.exceptions import LessonError
@@ -46,6 +47,7 @@ class LessonServices:
     listener: object  # GeminiListener
     question_writer: object  # GeminiQuestionWriter
     grader: object  # GeminiGrader
+    opener: object = None  # GeminiOpener (DEC-040); None keeps the fixed opening lines
 
 
 def create_lesson_services(config):
@@ -53,6 +55,7 @@ def create_lesson_services(config):
         listener=create_lino_listener(config),
         question_writer=create_question_writer(config),
         grader=create_grader(config),
+        opener=create_opener(config),
     )
 
 

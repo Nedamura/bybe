@@ -2248,6 +2248,42 @@ Open question 2 (whether the rotation can use Lino's memory dates or needs a new
 
 ---
 
+### DEC-040 — Lino Guides Toward the Topics: Opening Questions and Topic Nudges
+
+**Classification:** Working decision
+
+**Decision status:** Accepted
+
+**Approval source:** Project owner, 2026-12-02: "yes but remember for reviews it should also consider what lino only knows for now", replying to Claude Code's revised proposal ("the opening question should be related to the context of the title not just the title itself as well as the concepts"). Approved scope: items 1 to 3 below, with the owner's condition that a review's question uses only what Lino knows.
+
+**Implementation status:** Not Started
+
+**Proposal source:** The project owner, 2026-12-02: "linos first message is always just what is (title of concept), sometimes the title is lowkey not good for a question ... lino should ask questions that guide toward covering topics that the concepts we have contain". The opening line was a fixed sentence with the title inserted ("I think I remember Introduction to Database Systems... can you remind me?"), and DEC-035's honesty rule kept Lino's later replies from pointing at topics the student had not covered.
+
+**Decision:**
+
+1. **Opening questions written for the session:** when a session is started (not in the free plan previews), one Gemini request (the listening model, a 10-second limit) writes Lino's opening question for each of its lessons. The question fits what the concept is about (the meaning of its title and module, not just the title's words) and points at one of its topics. It is saved in the session's plan in place of the fixed line.
+2. **Only what Lino knows:** Gemini never sees the notes. For a new concept it gets the title, the module's title, and the topics (the names shown in the topic guide), and Lino states no facts, only asks. For a review or practice, it also gets what the student taught Lino the last time the concept was graded (their messages in the latest finished session that taught it, at most 4), and Lino may recall only that. For a "Needs fixing" lesson, it also gets the wrong idea Lino still believes, which he mentions, puzzled, without saying it is wrong or giving the answer (DEC-038).
+3. **Topic nudges in the conversation:** when the student's newest message is clear to Lino and has no wrong idea, and a topic is still "not yet", Lino may ask about one such topic by its name only ("What about independent state? I haven't heard of that yet."), never saying what it means.
+
+If Gemini is unavailable, slow, or gives an unusable question (empty, not a question, over 40 words), that lesson keeps the fixed line; starting a session never fails because of this.
+
+**Rationale:** the first question sets the direction of the conversation; a question that fits the concept and names a topic gives the student a clear place to start, and the topic nudge helps cover the topic guide without Lino teaching. Naming a topic shown in the topic guide reveals nothing new to the student.
+
+**Alternatives considered:** fixed sentences with a topic inserted (free, but cannot fit the meaning of the title); a question written once per concept when the notes are split (more natural, but needs a database column and helps only new imports); sending the notes to Gemini (better questions, but Lino could give away the notes).
+
+**Gemini cost:** one extra listening-model request each time a session is started (none for the plan previews on Home and Teach). Starting a session takes about 1 to 2 seconds longer, at most the 10-second limit before the fixed lines are used.
+
+**Consequences:**
+
+- **Amends DEC-035's honesty rule:** Lino may name a topic from the topic guide when asking about it; he still never states anything from the notes.
+- **Amends DEC-036 item 3 / DEC-037** (Lino's lesson lines): the fixed lines remain the plan previews' lines and the fallback.
+- A new setting, `GEMINI_OPENER_TIMEOUT_SECONDS` (10); the opener uses `GEMINI_LISTEN_MODEL`, so `.env` needs no change.
+
+**Paper differences:** covered by the "Evaluation of explanations" row under "Paper Revisions Needed" (updated below).
+
+---
+
 ## 4. Proposed Architectural Changes
 
 ## 5. Unresolved Decisions
@@ -2269,7 +2305,7 @@ Differences between the built application's design and research paper Draft v0.7
 | Active Pool | Spaced-repetition queue of 5 to 10 modules, adapted Leitner/SM-2; a module enters only after it has been taught once | Up to 3 modules; a session builder introduces new concepts in module order (no first-teach rule); a fixed review ladder of 1, 3, 7, 14, 30 days per concept (half right moves up, a fail steps down, a confirmed wrong idea goes back to 1 day) | DEC-025, DEC-029 (Accepted) |
 | Gemini unavailable during import | Not described for segmentation | Offline draft of about 200-word page or paragraph groups that break and take titles at meaningful bookmarks, otherwise heading-like lines or page numbers; the PDF file name is the module title | DEC-021 (Accepted; amended twice on 2026-11-23) |
 | PDF text extraction details | Not described | Repeated headers/footers stripped; code indentation preserved | DEC-022 (Accepted) |
-| Evaluation of explanations | Per-submission `EvaluationResult` with an `accuracy_score`, feedback, and Lino's dialogue | Lino listens after each lesson (reaction and needs); at the end of a session Lino does seatwork on stored questions, graded with code-checked quotes; Lino's score is counted by code; Lino's needs choose later lessons; correction ladder for wrong ideas; a wrong idea the student corrects later in the conversation is no longer believed; seatwork graded by meaning against the whole notes, with the whole session's teaching as evidence, counting questions about what was taught first and at most one about a part not taught | DEC-026, DEC-028, DEC-037, DEC-039 (Accepted) |
+| Evaluation of explanations | Per-submission `EvaluationResult` with an `accuracy_score`, feedback, and Lino's dialogue | Lino listens after each lesson (reaction and needs); at the end of a session Lino does seatwork on stored questions, graded with code-checked quotes; Lino's score is counted by code; Lino's needs choose later lessons; correction ladder for wrong ideas; a wrong idea the student corrects later in the conversation is no longer believed; seatwork graded by meaning against the whole notes, with the whole session's teaching as evidence, counting questions about what was taught first and at most one about a part not taught; Lino opens each lesson with a question written for the session from the concept's title, module, and topics (and, for a review, only what the student taught him), and may ask about a topic not covered yet by its name | DEC-026, DEC-028, DEC-037, DEC-039, DEC-040 (Accepted) |
 | Copy-paste check | `difflib.SequenceMatcher` above 0.80 against segments of the reference text | Share of the explanation's 3-word phrases found in the concept's text; 0.40 or more is rejected | DEC-028 (Accepted) |
 | Tier 2 for submissions | Relevance check | "On topic" and "in English", judged inside Lino's listening request (no separate request) | DEC-028 (Accepted) |
 | Explanation length | Minimum 25 words (Feynman Essay) | 5–600 words for the first explanation; replies in a Teach Lino conversation need 3 words; up to 4 messages per concept in a session, ending early when Lino gets it (every topic explained and no wrong idea, checked by code) | DEC-028, DEC-033, DEC-035 (Accepted; amended 2026-11-30) |

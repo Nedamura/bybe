@@ -120,6 +120,9 @@ class Config:
     GEMINI_LISTEN_TIMEOUT_SECONDS = 20  # the student is waiting for Lino's reaction
     GEMINI_QUESTION_TIMEOUT_SECONDS = 45
     GEMINI_GRADE_TIMEOUT_SECONDS = 45
+    # Lino's opening questions when a session starts (DEC-040): the listening model, and a short
+    # wait, because the student is waiting; the fixed lines are used if it takes longer
+    GEMINI_OPENER_TIMEOUT_SECONDS = 10
 
 
 class DevelopmentConfig(Config):
