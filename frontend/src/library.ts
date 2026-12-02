@@ -6,7 +6,7 @@ import { startAppFrame } from "./app_frame.js";
 import { el, fill, lino, staticUrl } from "./dom.js";
 import { required } from "./forms.js";
 import { setUpPoolDialog } from "./pool_dialog.js";
-import { subjectAreaSelect } from "./subject_areas.js";
+import { areaSlug, subjectAreaSelect } from "./subject_areas.js";
 import type { ModuleDetails, ModuleList, ModuleSummary, PoolSummary } from "./types.js";
 
 startAppFrame();
@@ -60,9 +60,10 @@ function moduleRow(module: ModuleSummary, poolFull: boolean): HTMLLIElement {
   const area = subjectAreaSelect(module.subject_area, `Subject area of ${module.title}`);
   area.addEventListener("change", () => void changeArea(module, area, areaStatus));
 
+  // The row and its subject chip take the subject area's colour (2026-12-02)
   return el(
     "li",
-    { class: "module-row" },
+    { class: "module-row", attrs: { "data-area": areaSlug(module.subject_area) } },
     el("span", { class: "module-row__icon" },
       el("img", { attrs: { src: staticUrl("icons/folder.svg"), width: "20", height: "20", alt: "" } })),
     el(
@@ -72,7 +73,7 @@ function moduleRow(module: ModuleSummary, poolFull: boolean): HTMLLIElement {
       el(
         "div",
         { class: "module-row__meta" },
-        el("label", { class: "area-select" }, area),
+        el("label", { class: "area-select", attrs: { "data-area": areaSlug(module.subject_area) } }, area),
         areaStatus,
         el("span", {
           class: "module-row__counts",
@@ -145,6 +146,9 @@ async function changeArea(
     return;
   }
   module.subject_area = result.data.subject_area;
+  for (const coloured of [select.closest(".module-row"), select.closest(".area-select")]) {
+    coloured?.setAttribute("data-area", areaSlug(module.subject_area));
+  }
   status.textContent = "Saved";
   window.setTimeout(() => (status.textContent = ""), 2500);
 }

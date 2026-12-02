@@ -168,6 +168,7 @@ def pool_summary(user_id, config, today):
             {
                 "id": entry.study_module_id,
                 "title": entry.study_module.title,
+                "subject_area": entry.study_module.subject_area,
                 "concept_count": len(concepts),
                 "included_count": included,
                 # Ticked concepts Lino has learned at least once (DEC-037's module progress);

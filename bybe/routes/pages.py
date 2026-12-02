@@ -26,7 +26,7 @@ from flask_login import current_user, login_required
 
 from bybe.accounts import LINO_NAME_MAX_LENGTH
 from bybe.extensions import db
-from bybe.importing.subject_areas import SUBJECT_AREAS
+from bybe.importing.subject_areas import SUBJECT_AREAS, area_slug
 from bybe.models import StudyModule, TeachingSession, utc_now
 from bybe.progress.awards import progress_summary
 from bybe.progress.mastery import memory_summary, rank_summary, total_points
@@ -65,6 +65,10 @@ def template_helpers():
 def as_date(value):
     """A date from the API's "2026-12-06" text, so a template can write it for people."""
     return date.fromisoformat(value)
+
+
+# A subject area's style name, for its colour (2026-12-02): {{ module.subject_area | area_slug }}
+bp.add_app_template_filter(area_slug, "area_slug")
 
 
 @bp.app_template_filter("counts_text")

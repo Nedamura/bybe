@@ -8,6 +8,7 @@ import { get, post } from "./api.js";
 import { startAppFrame } from "./app_frame.js";
 import { el, fill, lino, staticUrl } from "./dom.js";
 import { required, whileBusy } from "./forms.js";
+import { areaSlug } from "./subject_areas.js";
 import { goTo } from "./navigation.js";
 import type { Plan, PlanSituation, PoolModule, PoolSummary, TeachingSession } from "./types.js";
 
@@ -73,8 +74,17 @@ function moduleCard(module: PoolModule, nextUp: boolean): HTMLLIElement {
   const headingId = `module-${module.id}-title`;
   return el(
     "li",
-    { class: `module-card${nextUp ? " module-card--next" : ""}`, attrs: { "aria-labelledby": headingId } },
-    nextUp ? el("p", { class: "label module-card__next", text: "Next up" }) : null,
+    {
+      class: `module-card${nextUp ? " module-card--next" : ""}`,
+      attrs: { "aria-labelledby": headingId, "data-area": areaSlug(module.subject_area) },
+    },
+    el(
+      "div",
+      { class: "module-card__tags" },
+      nextUp ? el("p", { class: "label module-card__next", text: "Next up" }) : null,
+      // The subject area, in its colour, so related modules are easy to spot (2026-12-02)
+      el("p", { class: "module-card__area", text: module.subject_area }),
+    ),
     el("h3", { class: "module-card__title", text: module.title, attrs: { id: headingId } }),
     progress(module),
     el("p", { class: "module-card__needs", text: needsLine(module) }),

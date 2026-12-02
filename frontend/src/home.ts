@@ -100,8 +100,8 @@ function showStats(progress: Progress): void {
 
   fill(
     strip,
-    // Each stat in its own colour (the owner, 2026-12-02): the streak red, the rank light blue
-    // (like Mastery everywhere), the level yellow (like XP)
+    // Each stat in its own colour (the owner, 2026-12-02): the streak flame orange, the rank
+    // light blue (like Mastery everywhere), the level yellow (like XP)
     el(
       "span",
       { class: "stat" },

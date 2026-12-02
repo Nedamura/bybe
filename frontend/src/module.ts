@@ -8,6 +8,7 @@ import { setUpDialog, showConcept } from "./dialogs.js";
 import { el, excerpt, fill } from "./dom.js";
 import { required } from "./forms.js";
 import { setUpPoolDialog } from "./pool_dialog.js";
+import { areaSlug } from "./subject_areas.js";
 import type {
   Concept,
   ConceptStatus,
@@ -180,4 +181,6 @@ async function changeArea(module: ModuleDetails): Promise<void> {
     return;
   }
   module.subject_area = result.data.subject_area;
+  // The chip takes the new subject's colour
+  areaSelect.closest<HTMLElement>(".area-select")?.setAttribute("data-area", areaSlug(module.subject_area));
 }

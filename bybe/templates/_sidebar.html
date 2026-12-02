@@ -39,7 +39,7 @@
     <ul class="pool-list" data-pool-list>
       {% for module in pool.modules %}
         <li>
-          <a class="pool-item" href="/library/{{ module.id }}">
+          <a class="pool-item" href="/library/{{ module.id }}" data-area="{{ module.subject_area | area_slug }}">
             <img src="{{ url_for('static', filename='icons/folder.svg') }}" width="16" height="16" alt="">
             <span class="pool-item__text">
               <span class="pool-item__title">{{ module.title }}</span>

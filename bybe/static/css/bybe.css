@@ -5,6 +5,91 @@
  * colour changes in one place.
  */
 
+/* ------------------------------------------------------------------ the owner's fonts */
+/* Chosen by the project owner, 2026-12-02 (bybe/static/fonts/README.md):
+   - Beach Sound (Ikiiko Type): the big headings;
+   - Groovello (Kong Font): the subheadings, such as "Kindergarten" on Home and the Profile;
+   - Hornbill (Eko Bimantara): the normal text.
+   All three are free for personal use only, and their files stay on the developer's computer (not
+   in the repository); without them, the text falls back to DM Sans and DM Serif Display.
+   Groovello and Hornbill are demo versions in which some characters are a "personal use only"
+   badge instead of the character (Groovello: digits . , % &; Hornbill: # % & * + ; < = > @ \ ^),
+   so each font is used only for the characters it really draws (unicode-range); the others come
+   from the fallback font. A weight range on a single-weight font stops the browser from drawing a
+   fake bold of it. */
+@font-face {
+  font-family: "Beach Sound";
+  src: url("../fonts/beach-sound/BeachSound.otf") format("opentype");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A1-00A3, U+00A5-00FF, U+2013-2014, U+2018-201A, U+201C-201E,
+    U+2020-2022, U+2026;
+}
+
+@font-face {
+  font-family: "Groovello";
+  src: url("../fonts/groovello/Groovello%20PERSONAL%20USE%20ONLY%21.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0020-0024, U+0027-002B, U+002D, U+002F, U+003A-003F, U+0041-007E, U+00A0-00A1,
+    U+00A5, U+00A8-00AB, U+00AD-00AE, U+00B0-00B4, U+00B7-00C5, U+00C7-00DE, U+00E0-00E5,
+    U+00E7-00FF, U+2018-201A, U+201C-201E;
+}
+
+@font-face {
+  font-family: "Hornbill";
+  src: url("../fonts/hornbill/HornbillTrial-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0020-0022, U+0024, U+0027-0029, U+002C-003A, U+003F, U+0041-005B, U+005D, U+005F-007E, U+00A1-00AC, U+00AE-00FF, U+2013-2014, U+2018-201A, U+201C-201E, U+2021-2022, U+2026;
+}
+
+@font-face {
+  font-family: "Hornbill";
+  src: url("../fonts/hornbill/HornbillTrial-Italic.ttf") format("truetype");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0020-0022, U+0024, U+0027-0029, U+002C-003A, U+003F, U+0041-005B, U+005D, U+005F-007E, U+00A1-00AC, U+00AE-00FF, U+2013-2014, U+2018-201A, U+201C-201E, U+2021-2022, U+2026;
+}
+
+@font-face {
+  font-family: "Hornbill";
+  src: url("../fonts/hornbill/HornbillTrial-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0020-0022, U+0024, U+0027-0029, U+002C-003A, U+003F, U+0041-005B, U+005D, U+005F-007E, U+00A1-00AC, U+00AE-00FF, U+2013-2014, U+2018-201A, U+201C-201E, U+2021-2022, U+2026;
+}
+
+@font-face {
+  font-family: "Hornbill";
+  src: url("../fonts/hornbill/HornbillTrial-BoldItalic.ttf") format("truetype");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0020-0022, U+0024, U+0027-0029, U+002C-003A, U+003F, U+0041-005B, U+005D, U+005F-007E, U+00A1-00AC, U+00AE-00FF, U+2013-2014, U+2018-201A, U+201C-201E, U+2021-2022, U+2026;
+}
+
+@font-face {
+  font-family: "Hornbill";
+  src: url("../fonts/hornbill/HornbillTrial-Black.ttf") format("truetype");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0020-0022, U+0024, U+0027-0029, U+002C-003A, U+003F, U+0041-005B, U+005D, U+005F-007E, U+00A1-00AC, U+00AE-00FF, U+2013-2014, U+2018-201A, U+201C-201E, U+2021-2022, U+2026;
+}
+
+@font-face {
+  font-family: "Hornbill";
+  src: url("../fonts/hornbill/HornbillTrial-BlackItalic.ttf") format("truetype");
+  font-weight: 900;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0020-0022, U+0024, U+0027-0029, U+002C-003A, U+003F, U+0041-005B, U+005D, U+005F-007E, U+00A1-00AC, U+00AE-00FF, U+2013-2014, U+2018-201A, U+201C-201E, U+2021-2022, U+2026;
+}
+
 /* ------------------------------------------------------------------ design tokens */
 
 :root {
@@ -26,9 +111,11 @@
   --bybe-error: #9b4724;        /* Rust: errors under fields */
 
   /* Fonts */
-  --font-ui: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-ui: "Hornbill", "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "DM Serif Display", Georgia, "Times New Roman", serif;
   --font-label: "Space Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --font-headline: "Beach Sound", "DM Sans", system-ui, sans-serif; /* the big headings */
+  --font-subhead: "Groovello", "DM Serif Display", Georgia, serif; /* subheadings ("Kindergarten") */
 
   /* Lino's feather colours (accounts.LINO_COLORS): a swatch, and a light tint behind him */
   --feather-yellow: #f5c85c;
@@ -196,6 +283,11 @@ h1, h2, h3 {
 
 .button--secondary {
   background: var(--bybe-surface);
+}
+
+/* A lighter yellow than the main action, for a helpful second choice (View answers) */
+.button--light {
+  background: #fbe3a4;
 }
 
 .button--quiet {
@@ -548,11 +640,11 @@ h1, h2, h3 {
   text-transform: uppercase;
 }
 
-/* Home's stat strip: the streak red, the rank light blue, the level yellow */
+/* Home's stat strip: the streak flame orange, the rank light blue, the level yellow */
 .pill--streak {
   border-color: var(--bybe-ink);
-  background: #f59a86;
-  color: #3b1408;
+  background: #f9b36a;
+  color: #3b1d08;
 }
 
 .pill--rank {
@@ -847,13 +939,18 @@ h1, h2, h3 {
   left: 50%;
   bottom: -14px;
   transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   margin: 0;
-  padding: 4px 16px;
+  /* Centred: the letter spacing also adds a gap after the last letter, so the left padding gets
+     the same extra; capitals sit a little low in their line, so the bottom padding is smaller */
+  padding: 5px 16px 4px calc(16px + 0.05em);
   border: 1.8px solid var(--bybe-ink);
   border-radius: var(--radius-round);
   background: var(--bybe-action);
   box-shadow: 2.7px 2.7px 0 var(--bybe-ink);
-  font: 700 0.6875rem/1.3 var(--font-label);
+  font: 700 0.6875rem/1 var(--font-label);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -861,8 +958,8 @@ h1, h2, h3 {
 
 .hero__title {
   margin: 0 0 8px;
-  font: 400 3rem/1.05 var(--font-display);
-  letter-spacing: -0.02em;
+  font: 700 3rem/1.1 var(--font-headline);
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
 
@@ -1013,8 +1110,8 @@ h1, h2, h3 {
 
 .page-title {
   margin: 8px 0 8px;
-  font: 400 3rem/1.05 var(--font-display);
-  letter-spacing: -0.02em;
+  font: 700 3rem/1.1 var(--font-headline);
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
 
@@ -1074,7 +1171,7 @@ h1, h2, h3 {
 
 .section-title {
   margin: 0;
-  font: 400 1.5rem/1.2 var(--font-display);
+  font: 400 1.5rem/1.2 var(--font-subhead);
 }
 
 .button--small {
@@ -1906,7 +2003,7 @@ h1, h2, h3 {
 }
 
 .study-now__label {
-  margin: 0 0 12px;
+  margin: 0 0 28px; /* room between the heading and the module cards (the owner, 2026-12-02) */
   color: rgba(37, 37, 37, 0.6);
 }
 
@@ -2293,8 +2390,8 @@ a.choice:hover {
 
 .lesson__title {
   margin: 6px 0 12px;
-  font: 400 3rem/1.1 var(--font-display);
-  letter-spacing: -0.02em;
+  font: 700 3rem/1.1 var(--font-headline);
+  letter-spacing: -0.01em;
   outline: none;
   overflow-wrap: anywhere;
 }
@@ -2482,8 +2579,10 @@ a.choice:hover {
   overflow-wrap: anywhere;
 }
 
+/* Lino's lines use the normal text font, like the student's (the owner, 2026-12-02), a little
+   larger so his voice stands out */
 .chat__entry--lino .chat__text {
-  font: 400 1.1875rem/1.45 var(--font-display);
+  font: 400 1.0625rem/1.5 var(--font-ui);
 }
 
 /* Lino's reply in two parts: what he repeats back in his own words (softer), then his new
@@ -3991,7 +4090,7 @@ a.choice:hover {
 
 .pupil__name {
   margin: 14px 0 0;
-  font: 400 2.5rem/1.1 var(--font-display);
+  font: 400 2.5rem/1.1 var(--font-subhead);
   overflow-wrap: anywhere;
 }
 
@@ -4063,7 +4162,7 @@ a.choice:hover {
 
 .stat-card__value {
   margin: 4px 0 10px;
-  font: 400 2.25rem/1.1 var(--font-display);
+  font: 400 2.25rem/1.1 var(--font-subhead);
 }
 
 .stat-card__side {
@@ -4115,7 +4214,7 @@ a.choice:hover {
 .next-card__title,
 .memory-card__title {
   margin: 0;
-  font: 400 1.75rem/1.1 var(--font-display);
+  font: 400 1.75rem/1.1 var(--font-subhead);
 }
 
 .next-card__progress {
@@ -4351,7 +4450,7 @@ a.choice:hover {
 .streak-card__days {
   margin: 4px 0 8px;
   color: #773a20;
-  font: 400 2.5rem/1 var(--font-display);
+  font: 400 2.5rem/1 var(--font-subhead);
 }
 
 .week {
@@ -4793,4 +4892,67 @@ a.choice:hover {
   .xp-moment__spark {
     animation: none;
   }
+}
+
+/* ---------------------------------------------------------------- subject area colours (2026-12-02) */
+/* Each subject area has its own colour, so modules of the same subject are easy to spot: a soft
+   tint (--area-tint) and a stronger accent (--area-edge). Set by data-area (area_slug). */
+[data-area] { --area-tint: #f3eedc; --area-edge: #a39d82; } /* General Computing, and any other */
+[data-area="programming"] { --area-tint: #fdf1cc; --area-edge: #d9a52a; }
+[data-area="data-structures-algorithms"] { --area-tint: #fde2cf; --area-edge: #e0813f; }
+[data-area="databases"] { --area-tint: #e1f1fb; --area-edge: #3f93c7; }
+[data-area="networking"] { --area-tint: #dcf0e2; --area-edge: #3f9461; }
+[data-area="operating-systems"] { --area-tint: #ece4f7; --area-edge: #8462c0; }
+[data-area="web-development"] { --area-tint: #fbe5ec; --area-edge: #cf5f86; }
+[data-area="software-engineering"] { --area-tint: #e9eed9; --area-edge: #7a9236; }
+[data-area="cybersecurity"] { --area-tint: #f9dcd8; --area-edge: #c4493a; }
+[data-area="artificial-intelligence"] { --area-tint: #dbf2ef; --area-edge: #2f968d; }
+[data-area="computer-hardware"] { --area-tint: #ebebeb; --area-edge: #737373; }
+[data-area="it-society"] { --area-tint: #f3e4d2; --area-edge: #a36f40; }
+
+/* Library: a coloured edge on the row, the folder on the subject's tint */
+.module-row[data-area] {
+  border-left: 7px solid var(--area-edge);
+}
+
+.module-row[data-area] .module-row__icon {
+  border-color: var(--area-edge);
+  background: var(--area-tint);
+}
+
+/* The subject chip (Library and the module page) in its tint */
+.area-select[data-area] select {
+  border-color: var(--area-edge);
+  background-color: var(--area-tint);
+}
+
+/* Studying Now in the sidebar: a short coloured bar before each module */
+.pool-item[data-area]::before {
+  content: "";
+  flex: none;
+  align-self: stretch;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--area-edge);
+}
+
+/* Teach: the card's subject area as a small chip, beside "Next up" */
+.module-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.module-card__area {
+  align-self: flex-start;
+  margin: 0;
+  padding: 2px 8px;
+  border: 1px solid var(--area-edge);
+  border-radius: var(--radius-round);
+  background: var(--area-tint);
+  font: 700 0.625rem/1.45 var(--font-ui);
+}
+
+.module-card[data-area] {
+  border-top: 6px solid var(--area-edge);
 }

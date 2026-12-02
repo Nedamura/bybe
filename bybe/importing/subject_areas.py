@@ -24,6 +24,11 @@ SUBJECT_AREAS = (
 )
 
 # A few telling words for each area, for the offline guess (General Computing has none)
+def area_slug(area):
+    """The subject area as a style name, for its colour: "IT & Society" -> "it-society"."""
+    return re.sub(r"[^a-z]+", "-", (area or GENERAL_COMPUTING).lower()).strip("-")
+
+
 AREA_KEYWORDS = {
     "Programming": (
         "variable",

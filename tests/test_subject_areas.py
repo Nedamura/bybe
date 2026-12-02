@@ -138,3 +138,23 @@ def test_another_students_module_area_cannot_be_changed(client):
     response = client.patch(f"/api/modules/{module.id}", json={"subject_area": "Networking"})
 
     assert response.status_code == 404
+
+
+def test_each_subject_area_has_a_style_name_for_its_colour():
+    from bybe.importing.subject_areas import SUBJECT_AREAS, area_slug
+
+    assert area_slug("IT & Society") == "it-society"
+    assert area_slug("Data Structures & Algorithms") == "data-structures-algorithms"
+    assert area_slug(None) == "general-computing"
+    assert len({area_slug(area) for area in SUBJECT_AREAS}) == len(SUBJECT_AREAS)  # all different
+
+
+def test_every_subject_area_has_a_colour_in_the_stylesheet():
+    from pathlib import Path
+
+    from bybe.importing.subject_areas import GENERAL_COMPUTING, SUBJECT_AREAS, area_slug
+
+    css = (Path(__file__).parent.parent / "bybe" / "static" / "css" / "bybe.css").read_text("utf-8")
+    for area in SUBJECT_AREAS:
+        if area != GENERAL_COMPUTING:  # General Computing uses the default colour
+            assert f'[data-area="{area_slug(area)}"]' in css, area

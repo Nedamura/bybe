@@ -163,7 +163,8 @@ def test_sidebar_arrives_with_the_active_pool_filled_in(client):
 
     sidebar = page.split('<aside class="sidebar">')[1].split("</aside>")[0]
     assert "Loading" not in sidebar
-    assert f'<a class="pool-item" href="/library/{module.id}">' in page
+    # Coloured by its subject area (2026-12-02); this module has the default, General Computing
+    assert f'<a class="pool-item" href="/library/{module.id}" data-area="general-computing">' in page
     assert '<span class="pool-item__title">Databases 101</span>' in page
     assert '<span class="pool-item__counts">2 new</span>' in page
     assert 'data-pool-count' in page and ">1 / 3<" in page
@@ -739,6 +740,10 @@ def test_without_milestones_the_report_card_offers_home_and_another_session(clie
     assert 'data-stage="moments"' not in page
     assert "data-to-moments" not in page
     assert "Back to Home" in page and "Start another session" in page
+    # View answers (lighter yellow) on the left, the main action in the middle, Home on the right
+    actions = page[page.index('<div class="report__actions">'):]
+    assert actions.index("View answers") < actions.index("Start another session") < actions.index("Back to Home")
+    assert 'class="button button--light" type="button" data-replay' in actions
 
 
 def test_the_level_up_screen_shows_the_new_level_and_the_way_to_the_next(client, fake_lino):

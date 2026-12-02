@@ -15,6 +15,12 @@ export function subjectAreas(): string[] {
   return areas;
 }
 
+/** The subject area as a style name, for its colour: "IT & Society" -> "it-society" (the same
+ * as area_slug in bybe/importing/subject_areas.py). */
+export function areaSlug(area: string): string {
+  return (area || "General Computing").toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-|-$/g, "");
+}
+
 /** A <select> of the subject areas with `current` chosen. */
 export function subjectAreaSelect(current: string, label: string): HTMLSelectElement {
   return el(

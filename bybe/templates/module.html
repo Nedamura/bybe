@@ -24,7 +24,7 @@
     <h1 class="page-title">{% if words | length == 2 %}{{ words[0] }} <em>{{ words[1] }}</em>{% else %}{{ module.title }}{% endif %}</h1>
 
     <div class="module-meta">
-      <label class="area-select">
+      <label class="area-select" data-area="{{ module.subject_area | area_slug }}">
         <span class="visually-hidden">Subject area</span>
         <select data-subject-area>
           {% for area in subject_areas %}

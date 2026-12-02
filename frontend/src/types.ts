@@ -159,6 +159,8 @@ export interface StatusCounts {
 export interface PoolModule {
   id: number;
   title: string;
+  /** Its subject area (DEC-029), which colours its card (2026-12-02). */
+  subject_area: string;
   concept_count: number;
   included_count: number;
   /** Ticked concepts Lino has learned at least once (DEC-037's module progress). */

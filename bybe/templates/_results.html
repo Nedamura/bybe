@@ -238,14 +238,16 @@
     </div>
     </div>
 
+    {# View answers on the left in a lighter yellow, the main action in the middle, Back to Home on
+       the right (the owner, 2026-12-02) #}
     <div class="report__actions">
       {% if has_moments %}
-        <button class="button button--secondary" type="button" data-replay>View answers</button>
+        <button class="button button--light" type="button" data-replay>View answers</button>
         <button class="button" type="button" data-to-moments>Continue</button>
       {% else %}
-        <a class="button button--secondary" href="{{ url_for('pages.home') }}">Back to Home</a>
-        <button class="button button--secondary" type="button" data-replay>View answers</button>
+        <button class="button button--light" type="button" data-replay>View answers</button>
         <a class="button" href="{{ url_for('pages.teach') }}">Start another session</a>
+        <a class="button button--secondary" href="{{ url_for('pages.home') }}">Back to Home</a>
       {% endif %}
     </div>
     <p class="report__skip-hint" data-skip-hint hidden>Click or press any key to skip</p>

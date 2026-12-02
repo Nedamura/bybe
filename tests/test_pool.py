@@ -96,6 +96,7 @@ def test_the_pool_shows_what_each_module_needs(client, clock, concept_ids):
         {
             "id": module_id,
             "title": "Data structures",
+            "subject_area": "General Computing",
             "concept_count": 4,
             "included_count": 4,
             "introduced_count": 0,

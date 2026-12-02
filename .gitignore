@@ -59,3 +59,7 @@ CLAUDE.local.md
 # Frontend (DEC-033): npm packages and the compiled TypeScript (built with npm run build)
 node_modules/
 bybe/static/js/
+
+# Personal-use fonts (their licences allow no hosting or redistribution): kept on the developer's
+# computer only. See bybe/static/fonts/README.md
+bybe/static/fonts/*/
