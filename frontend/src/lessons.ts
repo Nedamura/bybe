@@ -11,18 +11,3 @@ export function lessonTag(lesson: PlannedLesson): HTMLSpanElement {
   if (lesson.reason === "practice") return el("span", { class: "tag tag--practice", text: "Practice" });
   return el("span", { class: "tag tag--new", text: "New" });
 }
-
-/** A planned lesson as a list row: the concept, its module, and its tag. */
-export function planRow(lesson: PlannedLesson): HTMLLIElement {
-  return el(
-    "li",
-    { class: "plan-list__item" },
-    el(
-      "span",
-      { class: "plan-list__text" },
-      el("strong", { text: lesson.concept_title }),
-      el("span", { class: "plan-list__module", text: lesson.module_title }),
-    ),
-    lessonTag(lesson),
-  );
-}

@@ -2,8 +2,9 @@
 
 {# Home (Figma "HOME page", screen brief 2), with the changes in DEC-033 item 6: Lino's line for
    today instead of the filler greeting, "Next up" from the session builder instead of the
-   retention card, and Mastery Points instead of the weekly ledger. frontend/src/home.ts fills it
-   in from GET /api/me and POST /api/sessions/plan (a preview that saves nothing). #}
+   retention card, and Lino's memory (the rank, Mastery Points, and what he remembers) instead of
+   the weekly ledger. Flask renders Lino's memory; frontend/src/home.ts fills in the rest from
+   GET /api/me, GET /api/pool, and POST /api/sessions/plan (a preview that saves nothing). #}
 
 {% block title %}Home · Bybe{% endblock %}
 
@@ -29,13 +30,67 @@
   <div class="hero__actions" data-actions></div>
 
   <div class="cards">
-    <article class="card" data-next-up aria-labelledby="next-up-heading">
+    {# Next up (home.ts): the module Lino would plan from, its progress, the lessons, and Start or
+       Continue. The two cards are the same height. #}
+    <article class="card next-card" data-next-up aria-labelledby="next-up-heading"
+             data-open-session-id="{{ open_session.id if open_session else '' }}"
+             data-open-module-id="{{ open_module_id or '' }}">
       <p class="label card__label">Next up</p>
       <h2 class="card__title" id="next-up-heading">Loading…</h2>
     </article>
-    <article class="card" data-mastery aria-labelledby="mastery-heading">
-      <p class="label card__label">Mastery</p>
-      <h2 class="card__title" id="mastery-heading">Loading…</h2>
+
+    {# Lino's memory (2026-12-02): the rank and its Mastery Points, then what Lino remembers: four
+       counts, and the review ladder with how many concepts sit on each step (a longer gap
+       between reviews means he remembers it better) #}
+    <article class="card memory-card" aria-labelledby="mastery-heading">
+      <p class="label card__label">{{ lino_name }}'s memory</p>
+      <div class="memory-card__rank">
+        <h2 class="memory-card__title" id="mastery-heading">{{ mastery.rank.name }}</h2>
+        <p class="memory-card__points">{{ mastery.mastery_points }} MP</p>
+      </div>
+      {% if mastery.next_rank %}
+        {% set span = mastery.next_rank.points_needed - mastery.rank.points_needed %}
+        {% set gained = [mastery.mastery_points - mastery.rank.points_needed, 0] | max %}
+        <div class="stat-card__bar stat-card__bar--blue" aria-hidden="true">
+          <span style="width: {{ [(100 * gained / span) | round | int, 100] | min if span else 100 }}%"></span>
+        </div>
+        <p class="memory-card__note">{{ mastery.next_rank.points_needed - mastery.mastery_points }} more Mastery Points to {{ mastery.next_rank.name }}</p>
+      {% else %}
+        <p class="memory-card__note">You've reached the top rank.</p>
+      {% endif %}
+      {% if mastery.rank_warning %}
+        {% set drops = mastery.rank_warning.drops_on | as_date %}
+        {# A gentle note, never a block (screen brief 2) #}
+        <p class="card__note">
+          Earn {{ [mastery.rank_warning.points_needed - mastery.mastery_points, 1] | max }} more Mastery Points by
+          {{ drops.strftime("%a") }}, {{ drops.strftime("%b") }} {{ drops.day }} to keep your rank.
+        </p>
+      {% endif %}
+
+      <dl class="memory-counts">
+        <div class="memory-count"><dt>Learned</dt><dd>{{ memory.learned }}</dd></div>
+        <div class="memory-count memory-count--gold"><dt>Mastered</dt><dd>{{ memory.mastered }}</dd></div>
+        <div class="memory-count memory-count--orange"><dt>Due</dt><dd>{{ memory.due }}</dd></div>
+        <div class="memory-count memory-count--pink"><dt>Mixed up</dt><dd>{{ memory.mixed_up }}</dd></div>
+      </dl>
+
+      {% set tallest = [memory.ladder | map(attribute="count") | max, 1] | max %}
+      <figure class="ladder">
+        <figcaption class="label ladder__caption">Memory ladder</figcaption>
+        <ol class="ladder__steps">
+          {% for step in memory.ladder %}
+            <li class="ladder__step{% if loop.last %} ladder__step--top{% endif %}"
+                aria-label="{{ step.count }} {{ 'concept' if step.count == 1 else 'concepts' }} reviewed every {{ step.days }} {{ 'day' if step.days == 1 else 'days' }}">
+              <span class="ladder__count" aria-hidden="true">{{ step.count }}</span>
+              <span class="ladder__track" aria-hidden="true">
+                <span class="ladder__fill" style="height: {{ (100 * step.count / tallest) | round | int }}%"></span>
+              </span>
+              <span class="ladder__days" aria-hidden="true">{{ step.days }}d</span>
+            </li>
+          {% endfor %}
+        </ol>
+        <p class="ladder__note">Days between reviews. Each review {{ lino_name }} passes moves a concept up a step.</p>
+      </figure>
     </article>
   </div>
 

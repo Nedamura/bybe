@@ -967,61 +967,6 @@ h1, h2, h3 {
   font-size: 0.8125rem;
 }
 
-.plan-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 4px 0 10px;
-  padding: 0;
-  list-style: none;
-}
-
-.plan-list__item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 12px;
-  border: 1px solid rgba(37, 37, 37, 0.2);
-  border-radius: 8px;
-  background: var(--bybe-paper);
-}
-
-.plan-list__text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  font-size: 0.875rem;
-  overflow-wrap: anywhere;
-}
-
-.plan-list__module {
-  color: rgba(37, 37, 37, 0.7);
-  font: 400 0.6875rem/1.5 var(--font-label);
-}
-
-/* Home's Next up card: short rows, like the Figma HOME page's compact card. The module is in
-   the card's heading, so each row leaves it out */
-.plan-list--compact {
-  gap: 0;
-}
-
-.plan-list--compact .plan-list__item {
-  padding: 7px 0;
-  border: 0;
-  border-bottom: 1px dotted rgba(37, 37, 37, 0.3);
-  border-radius: 0;
-  background: none;
-}
-
-.plan-list--compact .plan-list__item:last-child {
-  border-bottom: 0;
-}
-
-.plan-list--compact .plan-list__module {
-  display: none;
-}
-
 .tip {
   margin: 32px auto 0;
   text-align: center;
@@ -3757,7 +3702,6 @@ a.choice:hover {
 .pupil__ring {
   width: 180px;
   height: 180px;
-  margin-top: auto; /* with the button's margin-bottom, centres Lino and his details in the card */
 }
 
 .pupil__name {
@@ -3787,7 +3731,6 @@ a.choice:hover {
   justify-content: center;
   width: 100%;
   margin-top: 16px;
-  margin-bottom: auto;
 }
 
 .profile__stats {
@@ -3875,28 +3818,115 @@ a.choice:hover {
   font-size: 0.8125rem;
 }
 
-/* Lino's memory: the rank on top, then four counts beside the review ladder */
-.memory-card__body {
+/* Home's two cards: Next up and Lino's memory, side by side and the same height (the grid
+   stretches both to the taller one) */
+.next-card,
+.memory-card {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Next up: the module, its progress, numbered lessons, and Start or Continue at the bottom */
+.next-card__title,
+.memory-card__title {
+  margin: 0;
+  font: 400 1.75rem/1.1 var(--font-display);
+}
+
+.next-card__progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 4px;
+}
+
+.next-card__progress .progress-bar {
+  flex: 1;
+}
+
+.next-card__count {
+  color: var(--bybe-text-secondary);
+  font: 700 0.6875rem/1 var(--font-label);
+  white-space: nowrap;
+}
+
+.next-lessons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 14px 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.next-lessons__item {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  gap: 16px;
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px dashed rgba(37, 37, 37, 0.2);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(37, 37, 37, 0.15);
+  border-radius: 8px;
+  background: var(--bybe-paper);
+}
+
+.next-lessons__number {
+  color: var(--bybe-highlight);
+  font: 400 1.25rem/1 var(--font-display);
+}
+
+.next-lessons__title {
+  font-weight: 700;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.next-card__foot {
+  display: flex;
+  margin-top: auto; /* the button sits at the bottom, level with the memory card's end */
+  padding-top: 12px;
+}
+
+.next-card__foot .button {
+  justify-content: center;
+  width: 100%;
+}
+
+/* Lino's memory: the rank and Mastery Points, four counts, then the review ladder */
+.memory-card__rank {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.memory-card__points {
+  margin: 0;
+  font: 700 0.75rem/1 var(--font-label);
+  white-space: nowrap;
+}
+
+.memory-card__note {
+  margin: 6px 0 0;
+  color: var(--bybe-text-secondary);
+  font-size: 0.8125rem;
 }
 
 .memory-counts {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 14px 0 0;
+  padding-top: 14px;
+  border-top: 1px dashed rgba(37, 37, 37, 0.2);
 }
 
 .memory-count {
   display: flex;
   flex-direction: column-reverse; /* the number above its name, read name first */
   justify-content: center;
-  padding: 8px 10px;
+  padding: 8px;
   border: 1px solid rgba(37, 37, 37, 0.15);
   border-radius: 8px;
   background: var(--bybe-paper);
@@ -3914,29 +3944,33 @@ a.choice:hover {
   font: 400 1.75rem/1.1 var(--font-display);
 }
 
+/* Colours match only where the meaning matches: Learned is neutral like the ladder's bars (they
+   add up to it), Mastered is gold like the ladder's top step (the same concepts). Due and Mixed up
+   have colours used nowhere else in the card; the rank's blue bar is its own. */
 .memory-count--gold {
   border-color: #e6c46e;
   background: var(--tint-yellow);
 }
 
-.memory-count--blue {
-  border-color: #a9cfe6;
-  background: var(--tint-blue);
+.memory-count--orange {
+  border-color: #e8b98c;
+  background: #fdebd9;
 }
 
-.memory-count--rust {
-  border-color: #e3b9a5;
-  background: #fbebe3;
+.memory-count--pink {
+  border-color: #e9b4c5;
+  background: var(--tint-pink);
 }
 
-.memory-count--rust dd {
+.memory-count--pink dd {
   color: var(--bybe-error);
 }
 
 .ladder {
   display: flex;
+  flex: 1; /* fills the rest of the card: the ladder's columns grow when Next up is taller */
   flex-direction: column;
-  margin: 0;
+  margin: 14px 0 0;
 }
 
 .ladder__caption {
@@ -3981,7 +4015,7 @@ a.choice:hover {
   width: 100%;
   min-height: 3px; /* an empty step still shows a thin line */
   border-radius: 6px 6px 0 0;
-  background: #6fb3dc;
+  background: #b8b2a5; /* neutral, like the Learned count */
 }
 
 .ladder__step--top .ladder__fill {

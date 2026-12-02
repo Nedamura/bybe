@@ -99,7 +99,22 @@ def safe_next(value):
 @bp.get("/")
 @login_required
 def home():
-    return render_template("home.html", active_page="home")
+    """Home. Flask renders Lino's memory (the rank and what he remembers, 2026-12-02); home.ts
+    fills in the rest. The unfinished session lets Next up say Continue for its module."""
+    config = current_app.config
+    today = manila_day(utc_now())
+    # The same rank check as GET /api/me (it may start a warning), so it is saved
+    progress = progress_summary(current_user, config, today)
+    db.session.commit()
+    open_session = session_to_continue()
+    return render_template(
+        "home.html",
+        active_page="home",
+        mastery=progress["mastery"],
+        memory=memory_summary(current_user.id, today, config),
+        open_session=open_session,
+        open_module_id=session_module_id(open_session),
+    )
 
 
 @bp.get("/library")
@@ -308,7 +323,6 @@ def profile():
         active_page="profile",
         progress=progress,
         week=study_week(current_user, progress["streak"]["days"], today),
-        memory=memory_summary(current_user.id, today, config),
         growth=next_growth(progress, config),
         birthday=manila_day(current_user.created_at),
         lino_colors=LINO_COLORS,

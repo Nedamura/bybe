@@ -86,7 +86,7 @@ def test_home_has_the_pieces_its_script_fills_in(client):
     page = client.get("/").get_data(as_text=True)
 
     for hook in ("data-lino-image", "data-lino-line", "data-stats", "data-actions",
-                 "data-next-up", "data-mastery", "data-page-problem"):
+                 "data-next-up", "data-page-problem"):
         assert hook in page
     assert "Hi, tester!" in page
 
@@ -775,7 +775,7 @@ def test_profile_shows_lino_and_the_progress(client):
     assert '<script type="module" src="/static/js/profile.js">' in page
 
 
-def test_profile_shows_linos_memory(client):
+def test_home_shows_linos_memory_beside_next_up(client):
     client.user.lino_name = "Quackers"
     db.session.commit()
     module = pool_module(client.user, "Databases 101", ["Keys", "Joins", "Views", "Indexes"])
@@ -797,12 +797,14 @@ def test_profile_shows_linos_memory(client):
     remember(indexes, step=0, due_in=-5, wrong=True, set_aside=True)  # set aside: not reviewed
     db.session.commit()
 
-    page = client.get("/profile").get_data(as_text=True)
+    page = client.get("/").get_data(as_text=True)
 
-    assert "Quackers's memory" in page
+    assert "data-next-up" in page  # Next up beside it (filled in by home.ts)
+    assert "Quackers&#39;s memory" in page or "Quackers's memory" in page
+    assert '<h2 class="memory-card__title" id="mastery-heading">Elementary I</h2>' in page  # 13 MP: 10 + 1 + 1 + 1
     assert "<dt>Learned</dt><dd>4</dd>" in page
     assert "<dt>Mastered</dt><dd>1</dd>" in page
-    assert "<dt>Reviews due</dt><dd>2</dd>" in page  # joins and views, not the set-aside one
+    assert "<dt>Due</dt><dd>2</dd>" in page  # joins and views, not the set-aside one
     assert "<dt>Mixed up</dt><dd>1</dd>" in page  # joins only
     counts = [int(n) for n in re.findall(r'<span class="ladder__count" aria-hidden="true">(\d+)', page)]
     assert counts == [2, 1, 0, 0, 1]  # steps 1, 3, 7, 14, and 30 days
