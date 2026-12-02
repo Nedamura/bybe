@@ -4368,3 +4368,33 @@ a.choice:hover {
   font-weight: 700;
   font-size: 0.875rem;
 }
+
+/* ---------------------------------------------------------------- Home fading in */
+/* home.ts adds .home-loading while it fetches the page's data, then .home-ready: each part
+   (data-fade) rises in, one after another in --fade order. Without the script nothing is hidden. */
+
+.home-loading [data-fade] {
+  opacity: 0;
+}
+
+.home-ready [data-fade] {
+  animation: home-fade-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--fade, 0) * 90ms);
+}
+
+@keyframes home-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-ready [data-fade] {
+    animation: none;
+  }
+}

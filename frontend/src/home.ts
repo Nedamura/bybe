@@ -17,7 +17,67 @@ startAppFrame();
 const nextCard = required<HTMLElement>("[data-next-up]");
 const openSessionId = Number(nextCard.dataset.openSessionId) || null;
 const openModuleId = Number(nextCard.dataset.openModuleId) || null;
-void showHome();
+showGreeting();
+void fadeInWhenReady();
+
+/** Home fades in part by part once its data has arrived, so no card appears half filled. If the
+ * data is slow, it shows anyway after a moment. (The CSS: .home-loading and .home-ready.) */
+async function fadeInWhenReady(): Promise<void> {
+  const body = document.body;
+  body.classList.add("home-loading");
+  const ready = () => {
+    body.classList.remove("home-loading");
+    body.classList.add("home-ready");
+  };
+  const slow = window.setTimeout(ready, 2000);
+  try {
+    await showHome();
+  } finally {
+    window.clearTimeout(slow);
+    ready();
+  }
+}
+
+// ------------------------------------------------------------------ the greeting
+
+const LAST_GREETING_KEY = "bybe.last-greeting";
+
+/** A random greeting each visit, never the same one twice in a row. Some use the student's
+ * name, some the duck's, and one the time of day. */
+function showGreeting(): void {
+  const heading = required<HTMLElement>("[data-greeting]");
+  const name = heading.dataset.username ?? "";
+  const hour = new Date().getHours();
+  const timeOfDay = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const greetings = [
+    `Hi, ${name}!`,
+    `Welcome back, ${name}!`,
+    `Hey there, ${name}!`,
+    `${timeOfDay}, ${name}!`,
+    "Good to see you!",
+    "Ready to teach?",
+    "Quack! You're back!",
+    `${lino()} missed you!`,
+    "Let's learn something!",
+    "Hello again!",
+  ];
+  let last = -1;
+  try {
+    last = Number(sessionStorage.getItem(LAST_GREETING_KEY) ?? -1);
+  } catch {
+    // Storage can be blocked; a repeat now and then is fine
+  }
+  let pick = Math.floor(Math.random() * greetings.length);
+  if (pick === last) pick = (pick + 1) % greetings.length;
+  heading.textContent = greetings[pick];
+  try {
+    sessionStorage.setItem(LAST_GREETING_KEY, String(pick));
+  } catch {
+    // As above
+  }
+}
+
+// ------------------------------------------------------------------ the page's data
 
 async function showHome(): Promise<void> {
   const [account, plan, pool] = await Promise.all([

@@ -9,30 +9,32 @@
 {% block title %}Home · Bybe{% endblock %}
 
 {% block main %}
+  {# Home fades in, part by part (data-fade, in --fade order), once home.ts has its data #}
   <header class="stage-header"><p class="label">Home</p></header>
 
   <p class="page-problem" data-page-problem role="alert" hidden></p>
 
   <section class="hero" aria-labelledby="greeting">
-    <div class="iris">
+    <div class="iris" data-fade style="--fade: 0">
       <div class="iris__ring" style="--lino-tint: var(--tint-{{ current_user.lino_color }})">
         <img class="iris__lino" data-lino-image src="{{ url_for('static', filename='lino/happy.svg') }}"
              width="119" height="161" alt="">
       </div>
       <p class="iris__name" data-lino-name>{{ lino_name }}</p>
     </div>
-    <h1 class="hero__title" id="greeting">Hi, {{ current_user.username }}!</h1>
-    <p class="hero__line" data-lino-line>&nbsp;</p>
+    {# A random greeting each visit (home.ts); this one shows if the script can't run #}
+    <h1 class="hero__title" id="greeting" data-greeting data-username="{{ current_user.username }}" data-fade style="--fade: 1">Hi, {{ current_user.username }}!</h1>
+    <p class="hero__line" data-lino-line data-fade style="--fade: 2">&nbsp;</p>
   </section>
 
-  <div class="stat-strip" data-stats aria-label="Your progress" hidden></div>
+  <div class="stat-strip" data-stats aria-label="Your progress" data-fade style="--fade: 3" hidden></div>
 
-  <div class="hero__actions" data-actions></div>
+  <div class="hero__actions" data-actions data-fade style="--fade: 4"></div>
 
   <div class="cards">
     {# Next up (home.ts): the module Lino would plan from, its progress, the lessons, and Start or
        Continue. The two cards are the same height. #}
-    <article class="card next-card" data-next-up aria-labelledby="next-up-heading"
+    <article class="card next-card" data-next-up aria-labelledby="next-up-heading" data-fade style="--fade: 5"
              data-open-session-id="{{ open_session.id if open_session else '' }}"
              data-open-module-id="{{ open_module_id or '' }}">
       <p class="label card__label">Next up</p>
@@ -42,7 +44,7 @@
     {# Lino's memory (2026-12-02): the rank and its Mastery Points, then what Lino remembers: four
        counts, and the review ladder with how many concepts sit on each step (a longer gap
        between reviews means he remembers it better) #}
-    <article class="card memory-card" aria-labelledby="mastery-heading">
+    <article class="card memory-card" aria-labelledby="mastery-heading" data-fade style="--fade: 6">
       <p class="label card__label">{{ lino_name }}'s memory</p>
       <div class="memory-card__rank">
         <h2 class="memory-card__title" id="mastery-heading">{{ mastery.rank.name }}</h2>
@@ -94,7 +96,7 @@
     </article>
   </div>
 
-  <p class="tip"><span aria-hidden="true">✦</span> {{ lino_name }} learns best when you explain concepts using simple, everyday analogies.</p>
+  <p class="tip" data-fade style="--fade: 7"><span aria-hidden="true">✦</span> {{ lino_name }} learns best when you explain concepts using simple, everyday analogies.</p>
 {% endblock %}
 
 {% block scripts %}
