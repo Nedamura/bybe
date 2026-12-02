@@ -285,7 +285,7 @@ def test_finishing_grades_lino_and_saves_the_results(client, services, concept_i
     data = response.get_json()
     assert data["finished_at"] is not None
     results = data["results"]
-    assert results["score"] == {"correct": 0, "out_of": 3}
+    assert results["score"] == {"correct": 0, "out_of": 1}  # nothing answered: one stretch question
     assert results["lino_summary"] == "I learned about plates!"
     concept_results = results["concepts"][0]
     assert concept_results["lino_believes"] == [WRONG_POP.model_dump(exclude={"kind"})]
@@ -345,8 +345,9 @@ def test_questions_rotate_from_one_session_to_the_next(client, services, concept
         finish(client, session_id)
 
     first, second = services.grader.requests
-    assert [q for _, q, _ in first[0].questions] == ["Question 1?", "Question 2?", "Question 3?"]
-    assert [q for _, q, _ in second[0].questions] == ["Question 4?", "Question 5?", "Question 1?"]
+    # Every stored question is graded (DEC-039), starting further along each time
+    assert [q for _, q, _ in first[0].questions] == [f"Question {n}?" for n in (1, 2, 3, 4, 5)]
+    assert [q for _, q, _ in second[0].questions] == [f"Question {n}?" for n in (4, 5, 1, 2, 3)]
 
 
 # ---------------------------------------------------------------- MySQL
@@ -368,7 +369,7 @@ def test_a_whole_session_works_in_mysql(mysql_app):
     response = finish(client, session_id)
 
     assert response.status_code == 200
-    assert response.get_json()["results"]["score"] == {"correct": 0, "out_of": 3}
+    assert response.get_json()["results"]["score"] == {"correct": 0, "out_of": 1}  # one stretch
 
 
 # ---------------------------------------------------------------- Teach Lino replies (step 7.6)

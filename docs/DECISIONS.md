@@ -2214,6 +2214,40 @@ Open question 2 (whether the rotation can use Lino's memory dates or needs a new
 
 ---
 
+### DEC-039 — Fair Seatwork: Grade by Meaning, Count the Whole Session, Ask About What Was Taught
+
+**Classification:** Working decision
+
+**Decision status:** Accepted
+
+**Approval source:** Project owner, 2026-12-02: "approve then implement", replying to Claude Code's suggested `APPROVE: fair seatwork 1–4`. Approved scope: items 1 to 4 below.
+
+**Implementation status:** Not Started
+
+**Proposal source:** The project owner, 2026-12-02: "you could basically be knee deep and correct about deep dives into a specific topic you know, but if you didnt hit the guide keywords at the top there is a big chance you will fail the seatwork ... it feels unfair". Claude Code read session 23 in the development database (read only): six seatwork answers, all "not taught", for good teaching about classes and objects. Three causes: a correct answer given while teaching another concept did not count (grading looked only at the concept's own conversation); a correct answer in different words ("a blueprint" and "an instance", both in the notes) was compared only with the one passage the question was written from ("type" and "value"); and the questions were picked from the notes regardless of what was taught, so detailed teaching of other parts earned nothing.
+
+**Decision:**
+
+1. **Grade by meaning against the whole notes:** an answer is "correct" when the student's teaching answers the question correctly and the notes support it anywhere in the concept's notes, even in other words or a different correct framing. The code's evidence check (the student's quote must be found) and the two-check rule for "wrong" (DEC-028) stay.
+2. **Count everything taught in the session:** Lino learned all of it, so a quote from any concept's conversation in the session counts as evidence for any question.
+3. **Ask about what was taught:** all of a concept's stored seatwork questions are graded in the one grading request; code then chooses the ones that count (still at most 3 per concept and 6 per session, DEC-029): questions Lino could answer from what he was taught (correct, wrong, or unsure) first, in the usual order (a question about a wrong idea first), and only if there are too few, one "stretch" question about a part not taught. A concept with nothing answered counts one stretch question.
+4. **Topic guide in any words:** a topic counts as explained when the student gets the idea across in any words, without needing the topic's own term; new imports ask for topics phrased as short phrases that name ideas ("independent state") rather than single general words ("type", "value").
+
+**Rationale:** Lino's seatwork should show what the student taught him, not whether the student happened to use the notes' wording or reach the parts the question bank was written from. Gaps still show: through at most one stretch question per concept, Lino's notes on the Report Card, and the review schedule.
+
+**Alternatives considered:** not counting "not taught" answers in the score at all (simplest, but a student who taught little could score full marks); a keyword match between the teaching and each question's passage to pick questions (no request change, but brittle with different wording); a separate Gemini request to choose questions (more accurate, but one more request per session).
+
+**Gemini cost:** none extra; the grading request carries more questions (up to 5 per concept instead of up to 3), so it is a little longer.
+
+**Consequences:**
+
+- **Amends DEC-026 and DEC-028** (which seatwork questions count, and what counts as evidence and as "correct") and **DEC-035** (the topic guide's "explained", and the import's key terms).
+- Lino's score and the review ladder (DEC-029) use the chosen questions; a session that taught little of a concept still counts one "not taught" question for it.
+
+**Paper differences:** covered by the "Evaluation of explanations" row under "Paper Revisions Needed" (updated below).
+
+---
+
 ## 4. Proposed Architectural Changes
 
 ## 5. Unresolved Decisions
@@ -2235,7 +2269,7 @@ Differences between the built application's design and research paper Draft v0.7
 | Active Pool | Spaced-repetition queue of 5 to 10 modules, adapted Leitner/SM-2; a module enters only after it has been taught once | Up to 3 modules; a session builder introduces new concepts in module order (no first-teach rule); a fixed review ladder of 1, 3, 7, 14, 30 days per concept (half right moves up, a fail steps down, a confirmed wrong idea goes back to 1 day) | DEC-025, DEC-029 (Accepted) |
 | Gemini unavailable during import | Not described for segmentation | Offline draft of about 200-word page or paragraph groups that break and take titles at meaningful bookmarks, otherwise heading-like lines or page numbers; the PDF file name is the module title | DEC-021 (Accepted; amended twice on 2026-11-23) |
 | PDF text extraction details | Not described | Repeated headers/footers stripped; code indentation preserved | DEC-022 (Accepted) |
-| Evaluation of explanations | Per-submission `EvaluationResult` with an `accuracy_score`, feedback, and Lino's dialogue | Lino listens after each lesson (reaction and needs); at the end of a session Lino does seatwork on stored questions, graded with code-checked quotes; Lino's score is counted by code; Lino's needs choose later lessons; correction ladder for wrong ideas; a wrong idea the student corrects later in the conversation is no longer believed | DEC-026, DEC-028, DEC-037 (Accepted) |
+| Evaluation of explanations | Per-submission `EvaluationResult` with an `accuracy_score`, feedback, and Lino's dialogue | Lino listens after each lesson (reaction and needs); at the end of a session Lino does seatwork on stored questions, graded with code-checked quotes; Lino's score is counted by code; Lino's needs choose later lessons; correction ladder for wrong ideas; a wrong idea the student corrects later in the conversation is no longer believed; seatwork graded by meaning against the whole notes, with the whole session's teaching as evidence, counting questions about what was taught first and at most one about a part not taught | DEC-026, DEC-028, DEC-037, DEC-039 (Accepted) |
 | Copy-paste check | `difflib.SequenceMatcher` above 0.80 against segments of the reference text | Share of the explanation's 3-word phrases found in the concept's text; 0.40 or more is rejected | DEC-028 (Accepted) |
 | Tier 2 for submissions | Relevance check | "On topic" and "in English", judged inside Lino's listening request (no separate request) | DEC-028 (Accepted) |
 | Explanation length | Minimum 25 words (Feynman Essay) | 5–600 words for the first explanation; replies in a Teach Lino conversation need 3 words; up to 4 messages per concept in a session, ending early when Lino gets it (every topic explained and no wrong idea, checked by code) | DEC-028, DEC-033, DEC-035 (Accepted; amended 2026-11-30) |

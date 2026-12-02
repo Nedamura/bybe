@@ -91,15 +91,16 @@ def memory_of(client, concept_id):
 def test_finishing_a_session_remembers_each_concept(client, grader, clock, concept_ids):
     session(client, concept_ids, lessons=2)
 
-    # The grader marks the session's first 2 questions correct: both on the first concept
-    for concept_id, correct in zip(concept_ids[:2], [2, 0], strict=True):
+    # The grader marks the session's first 2 questions correct: both on the first concept. The
+    # second concept answered nothing, so only one stretch question counts for it (DEC-039)
+    for concept_id, correct, out_of in zip(concept_ids[:2], [2, 0], [3, 1], strict=True):
         assert memory_of(client, concept_id).to_dict() == {
             "concept_id": concept_id,
             "step": 0,
             "next_review_on": "2026-11-29",
             "last_graded_on": "2026-11-28",
             "times_graded": 1,
-            "last_score": {"correct": correct, "out_of": 3},
+            "last_score": {"correct": correct, "out_of": out_of},
             "open_needs": {
                 "wrong_ideas": [],
                 "unsure_ideas": [],

@@ -1,8 +1,11 @@
 """Grading Lino's seatwork at the end of a session (DEC-026, DEC-028).
 
-One Gemini request grades every concept taught in the session. Code then checks each verdict:
-- "correct" needs the student's quote to be found in that concept's explanations; otherwise the
-  question counts as "not_taught"
+One Gemini request grades every concept taught in the session. All of each concept's stored
+questions are graded; code then chooses the ones that count, about what the student taught first,
+with at most one "stretch" question per concept about a part not taught (DEC-039). Code checks
+each verdict:
+- "correct" needs the student's quote to be found in what the student taught in the session (any
+  concept: Lino learned all of it, DEC-039); otherwise the question counts as "not_taught"
 - "wrong" needs the student's quote to be found AND listening to have found the same mistake (a
   verified wrong idea about the same part of the notes): two checks must agree before Lino is
   marked wrong. Otherwise it becomes "unsure" (DEC-028, added after the step 4.6 live run)
@@ -31,9 +34,10 @@ def grade_session(attempts, question_writer, grader, times_graded_before):
     """
     taught = concepts_in_order(attempts)
 
-    # 1. Questions: stored ones, or written now (one request per new concept). Questions about a
-    #    wrong idea Lino picked up while listening come first, so the mistake shows in his seatwork
-    #    At most 6 questions in a session, shared out by concept size (share_questions)
+    # 1. Questions: stored ones, or written now (one request per new concept). All are graded, in
+    #    order: questions about a wrong idea Lino picked up while listening first, so the mistake
+    #    shows in his seatwork. At most 6 count in a session, shared out by concept size
+    #    (share_questions), chosen after grading (choose_seatwork, DEC-039)
     stored, mistakes = {}, {}
     for concept in taught:
         stored[concept.id] = ensure_seatwork_questions(concept, question_writer)
@@ -47,7 +51,7 @@ def grade_session(attempts, question_writer, grader, times_graded_before):
             stored[concept.id],
             times_graded_before(concept),
             mistakes[concept.id],
-            counts[concept.id],
+            len(stored[concept.id]),  # every stored question, in order
         )
         for concept in taught
     }
@@ -70,16 +74,18 @@ def grade_session(attempts, question_writer, grader, times_graded_before):
         )
     answer = grader.grade(to_grade)
 
-    # 3. Check every verdict and build the results
+    # 3. Check every verdict against everything taught in the session, then choose the questions
+    #    that count: about what the student taught, plus at most one stretch question (DEC-039)
     verdicts = first_verdict_per_question(answer.verdicts, question_ids)
+    explained = "\n".join(attempt.explanation for attempt in attempts)
     concept_results = []
     for concept in taught:
-        explained = "\n".join(explanations_of(concept, attempts))
-        seatwork = [
+        checked = [
             checked_answer(question, verdicts[question_id], explained, mistakes[concept.id])
             for question_id, (owner, question) in question_ids.items()
             if owner is concept
         ]
+        seatwork = choose_seatwork(checked, counts[concept.id])
         unsure = sum(1 for item in seatwork if item["verdict"] == "unsure")
         concept_results.append(
             {
@@ -104,6 +110,19 @@ def grade_session(attempts, question_writer, grader, times_graded_before):
         },
         "lino_summary": answer.lino_summary.strip() or DEFAULT_SUMMARY,
     }
+
+
+def choose_seatwork(checked, count):
+    """The seatwork that counts for a concept (DEC-039): up to `count` questions Lino could answer
+    from what he was taught (correct, wrong, or unsure), in order; and only if there are too few,
+    one "stretch" question about a part the student didn't teach. Good teaching of some parts is
+    never failed by questions about parts not reached; a gap still shows, at most once."""
+    answered = [item for item in checked if item["verdict"] != "not_taught"]
+    not_taught = [item for item in checked if item["verdict"] == "not_taught"]
+    chosen = answered[:count]
+    if len(chosen) < count and not_taught:
+        chosen.append(not_taught[0])
+    return chosen
 
 
 def concepts_in_order(attempts):

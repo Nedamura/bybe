@@ -93,16 +93,29 @@ def verdict(question_id, result, quote="", answer="An answer."):
 class FakeGrader:
     """Stands in for GeminiGrader: gives a fixed answer or raises an error; records requests."""
 
-    def __init__(self, verdicts=(), summary="I learned about plates!", error=None):
+    def __init__(self, verdicts=(), summary="I learned about plates!", error=None, fill=True):
         self.answer = GradeAnswer(verdicts=list(verdicts), lino_summary=summary)
         self.error = error
+        self.fill = fill
         self.requests = []
 
     def grade(self, concepts):
         self.requests.append(concepts)
         if self.error:
             raise self.error
-        return self.answer
+        if not self.fill:
+            return self.answer
+        # Every stored question is graded (DEC-039): ones a test doesn't mention are not taught
+        given = {item.question_id.strip() for item in self.answer.verdicts}
+        extra = [
+            verdict(question_id, "not_taught")
+            for concept in concepts
+            for question_id, _question, _answer in concept.questions
+            if question_id not in given
+        ]
+        return GradeAnswer(
+            verdicts=self.answer.verdicts + extra, lino_summary=self.answer.lino_summary
+        )
 
 
 class FakeQuestionWriter:
@@ -134,10 +147,8 @@ def stacks():
 # ---------------------------------------------------------------- what the grader is sent
 
 
-def test_sends_one_request_with_the_concept_its_explanations_and_three_questions(stacks):
-    grader = FakeGrader(
-        [verdict("q1", "not_taught"), verdict("q2", "not_taught"), verdict("q3", "not_taught")]
-    )
+def test_sends_one_request_with_the_concept_its_explanations_and_every_stored_question(stacks):
+    grader = FakeGrader()
 
     grade([lesson(stacks, PLATES)], grader)
 
@@ -146,20 +157,29 @@ def test_sends_one_request_with_the_concept_its_explanations_and_three_questions
     assert sent.title == "Stacks"
     assert sent.text == STACK_NOTES
     assert sent.explanations == [PLATES]
+    # All are graded; the ones that count are chosen afterwards (DEC-039)
     assert sent.questions == [
         ("q1", "What is a stack?", "the last item added is the first one removed"),
         ("q2", "What does push do?", "Push adds an item to the top of the stack."),
         ("q3", "What does pop do?", "Pop removes the item at the top of the stack."),
+        ("q4", "What does peek do?", "Peek looks at the top item without removing it."),
+        ("q5", "What are stacks used for?", "Stacks are used for undo features."),
     ]
 
 
-def test_asks_different_questions_when_the_concept_was_graded_before(stacks):
-    grader = FakeGrader([verdict(f"q{n}", "not_taught") for n in (1, 2, 3)])
+def test_starts_further_along_when_the_concept_was_graded_before(stacks):
+    grader = FakeGrader()
 
     grade([lesson(stacks, PLATES)], grader, times_graded_before=lambda concept: 1)
 
     asked = [question for _, question, _ in grader.requests[0][0].questions]
-    assert asked == ["What does peek do?", "What are stacks used for?", "What is a stack?"]
+    assert asked == [
+        "What does peek do?",
+        "What are stacks used for?",
+        "What is a stack?",
+        "What does push do?",
+        "What does pop do?",
+    ]
 
 
 def test_two_lessons_on_one_concept_are_graded_together(stacks):
@@ -184,28 +204,28 @@ def test_every_concept_in_the_session_shares_one_request(stacks):
         "A queue is like a line at the canteen. The person who came first leaves first."
     )
     grader = FakeGrader(
-        [verdict(f"q{n}", "not_taught") for n in (1, 2, 3)]
-        + [
-            verdict("q4", "correct", "The person who came first leaves first"),
-            verdict("q5", "not_taught"),
-            verdict("q6", "correct", "A queue is like a line at the canteen"),
+        [
+            verdict("q6", "correct", "The person who came first leaves first"),
+            verdict("q7", "not_taught"),
+            verdict("q8", "correct", "A queue is like a line at the canteen"),
         ]
-    )
+    )  # Stacks (q1 to q5) taught nothing the questions ask about
 
     results = grade([lesson(stacks, PLATES), lesson(queues, queue_explanation)], grader)
 
     assert len(grader.requests) == 1
     assert [sent.title for sent in grader.requests[0]] == ["Stacks", "Queues"]
     assert [question_id for question_id, _, _ in grader.requests[0][1].questions] == [
-        "q4",
-        "q5",
         "q6",
+        "q7",
+        "q8",
     ]
+    # Stacks: only one stretch question counts; Queues: its 2 answers, plus 1 stretch question
     assert [(c["title"], c["correct"], c["asked"]) for c in results["concepts"]] == [
-        ("Stacks", 0, 3),
+        ("Stacks", 0, 1),
         ("Queues", 2, 3),
     ]
-    assert results["score"] == {"correct": 2, "out_of": 6}
+    assert results["score"] == {"correct": 2, "out_of": 4}
 
 
 # ---------------------------------------------------------------- checking verdicts
@@ -326,7 +346,8 @@ def test_a_wrong_answer_that_listening_did_not_find_is_only_unsure(stacks):
         ]
     )
 
-    item = grade([lesson(stacks, explanation)], grader)["concepts"][0]["seatwork"][2]
+    seatwork = grade([lesson(stacks, explanation)], grader)["concepts"][0]["seatwork"]
+    item = next(item for item in seatwork if item["question"] == "What does pop do?")
 
     assert item == {
         "question": "What does pop do?",
@@ -355,12 +376,9 @@ def test_a_wrong_idea_about_a_different_passage_does_not_confirm_a_wrong_answer(
         "seatwork"
     ]
 
-    assert [item["question"] for item in seatwork] == [
-        "What does push do?",
-        "What is a stack?",
-        "What does pop do?",
-    ]
-    assert seatwork[2]["verdict"] == "unsure"  # listening found a mistake about push, not pop
+    # The answered question counts first, then one stretch question (push, first in order)
+    assert [item["question"] for item in seatwork] == ["What does pop do?", "What does push do?"]
+    assert seatwork[0]["verdict"] == "unsure"  # listening found a mistake about push, not pop
 
 
 def test_a_wrong_answer_without_the_students_words_is_only_unsure(stacks):
@@ -372,7 +390,8 @@ def test_a_wrong_answer_without_the_students_words_is_only_unsure(stacks):
         ]
     )
 
-    item = grade([lesson(stacks, PLATES)], grader)["concepts"][0]["seatwork"][2]
+    seatwork = grade([lesson(stacks, PLATES)], grader)["concepts"][0]["seatwork"]
+    item = next(item for item in seatwork if item["question"] == "What does pop do?")
 
     assert item["verdict"] == "unsure"  # never called wrong without proof
     assert item["lino_answer"] == UNSURE_ANSWER
@@ -392,13 +411,14 @@ def test_lino_gets_a_default_answer_when_gemini_gives_none(stacks):
     results = grade([lesson(stacks, PLATES)], grader)
     seatwork = results["concepts"][0]["seatwork"]
 
-    assert seatwork[0]["lino_answer"] == NOT_TAUGHT_ANSWER
-    assert seatwork[1]["lino_answer"] == "Push puts a plate on top"  # the student's own words
+    # The answered question first, then the stretch question
+    assert seatwork[0]["lino_answer"] == "Push puts a plate on top"  # the student's own words
+    assert seatwork[1]["lino_answer"] == NOT_TAUGHT_ANSWER
     assert results["lino_summary"] == "Thank you for teaching me today!"
 
 
 def test_a_skipped_question_makes_the_answer_unusable(stacks):
-    grader = FakeGrader([verdict("q1", "not_taught"), verdict("q3", "not_taught")])
+    grader = FakeGrader([verdict("q1", "not_taught"), verdict("q3", "not_taught")], fill=False)
 
     with pytest.raises(AIServiceUnavailable):
         grade([lesson(stacks, PLATES)], grader)
@@ -417,7 +437,11 @@ def test_unknown_and_repeated_question_ids_are_ignored(stacks):
 
     results = grade([lesson(stacks, PLATES)], grader)
 
-    assert [item["verdict"] for item in results["concepts"][0]["seatwork"]] == ["not_taught"] * 3
+    # q1's first verdict (not taught) is kept and q9 is ignored: nothing answered, one stretch
+    seatwork = results["concepts"][0]["seatwork"]
+    assert [(item["question"], item["verdict"]) for item in seatwork] == [
+        ("What is a stack?", "not_taught")
+    ]
 
 
 # ---------------------------------------------------------------- Lino's beliefs and notes
@@ -498,7 +522,13 @@ def test_a_question_about_a_wrong_idea_lino_picked_up_is_asked(stacks):
     )
 
     asked = [question for _, question, _ in grader.requests[0][0].questions]
-    assert asked == ["What does pop do?", "What does peek do?", "What are stacks used for?"]
+    assert asked == [
+        "What does pop do?",  # first, then the rest in the rotated order
+        "What does peek do?",
+        "What are stacks used for?",
+        "What is a stack?",
+        "What does push do?",
+    ]
     first = results["concepts"][0]["seatwork"][0]
     assert first["verdict"] == "wrong"
     assert first["notes_quote"] == "Pop removes the item at the top of the stack."
@@ -525,9 +555,58 @@ def test_unsure_answers_are_not_counted_in_linos_score(stacks):
     assert results["score"] == {"correct": 2, "out_of": 2}
 
 
-def test_not_taught_answers_still_count_in_linos_score(stacks):
+def test_with_nothing_taught_one_stretch_question_still_counts(stacks):
+    grader = FakeGrader()  # every question: not taught
+
+    assert grade([lesson(stacks, PLATES)], grader)["score"] == {"correct": 0, "out_of": 1}
+
+
+# ---------------------------------------------------------------- fair seatwork (DEC-039)
+
+
+def test_questions_about_what_was_taught_count_before_untaught_ones(stacks):
     grader = FakeGrader(
-        [verdict("q1", "not_taught"), verdict("q2", "not_taught"), verdict("q3", "not_taught")]
+        [
+            verdict("q4", "correct", "Push puts a plate on top"),  # peek, say (any answered one)
+            verdict("q5", "correct", "the last plate you put on is the first one you take off"),
+        ]
+    )  # q1 to q3 (asked first in the old order) were not taught
+
+    seatwork = grade([lesson(stacks, PLATES)], grader)["concepts"][0]["seatwork"]
+
+    # Both answered questions count, and one stretch question (the first not taught) fills the 3rd
+    assert [(item["question"], item["verdict"]) for item in seatwork] == [
+        ("What does peek do?", "correct"),
+        ("What are stacks used for?", "correct"),
+        ("What is a stack?", "not_taught"),
+    ]
+
+
+def test_no_stretch_question_when_enough_were_answered(stacks):
+    grader = FakeGrader(
+        [
+            verdict("q2", "correct", "Push puts a plate on top"),
+            verdict("q4", "correct", "Push puts a plate on top"),
+            verdict("q5", "correct", "Push puts a plate on top"),
+        ]
     )
 
-    assert grade([lesson(stacks, PLATES)], grader)["score"] == {"correct": 0, "out_of": 3}
+    seatwork = grade([lesson(stacks, PLATES)], grader)["concepts"][0]["seatwork"]
+
+    assert [item["verdict"] for item in seatwork] == ["correct", "correct", "correct"]
+
+
+def test_teaching_from_another_concept_counts_as_evidence(stacks):
+    queues = concept(2, "Queues", QUEUE_NOTES, QUEUE_QUESTIONS)
+    said_under_queues = "Unlike a stack, a queue serves the oldest item first."
+    grader = FakeGrader(
+        [verdict("q1", "correct", "Unlike a stack, a queue serves the oldest item first")]
+    )  # a stack question answered from words said while teaching queues
+
+    results = grade([lesson(stacks, PLATES), lesson(queues, said_under_queues)], grader)
+
+    stack_answers = results["concepts"][0]["seatwork"]
+    assert stack_answers[0]["verdict"] == "correct"
+    assert stack_answers[0]["student_quote"] == (
+        "Unlike a stack, a queue serves the oldest item first"
+    )

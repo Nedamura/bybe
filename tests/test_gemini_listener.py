@@ -198,3 +198,8 @@ def test_prompt_keeps_notes_facts_out_of_linos_replies():
     assert "Lino only knows what the student told him" in INSTRUCTIONS
     assert "never from the notes, even when it is true" in INSTRUCTIONS
     assert "no detail or word taken from the notes" in INSTRUCTIONS
+
+
+def test_a_topic_counts_as_explained_in_any_words():
+    # DEC-039: the student doesn't need the topic's own term
+    assert "in any words: the student does not need to use the topic's own term" in INSTRUCTIONS

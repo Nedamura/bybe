@@ -232,3 +232,10 @@ def test_the_prompt_says_what_a_concept_is_and_what_to_skip():
     assert "A heading belongs to the section it introduces" in instructions
     assert "3 to 6 key terms that name the core ideas it teaches" in instructions
 
+
+
+def test_topics_are_asked_for_as_short_phrases_that_name_ideas():
+    from bybe.ai.gemini_segmenter import INSTRUCTIONS
+
+    # DEC-039: "independent state" rather than a single general word such as "type"
+    assert "prefer a short phrase that names the idea" in INSTRUCTIONS

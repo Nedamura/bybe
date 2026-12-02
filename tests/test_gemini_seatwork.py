@@ -139,3 +139,11 @@ def test_grading_never_calls_an_incomplete_answer_wrong():
     assert "names only some of the items the notes list" in GRADE_INSTRUCTIONS
     assert "is NEVER \"wrong\"" in GRADE_INSTRUCTIONS
 
+
+
+def test_grading_accepts_a_correct_answer_in_other_words_and_from_any_concept():
+    # DEC-039: grade by meaning against the whole notes; Lino learned all of the session
+    assert "a different but correct answer that the notes support anywhere" in GRADE_INSTRUCTIONS
+    assert "the notes of another concept in this session" in GRADE_INSTRUCTIONS
+    assert "never a reason for \"not_taught\"" in GRADE_INSTRUCTIONS
+    assert "explanations under ANY concept in this session count" in GRADE_INSTRUCTIONS

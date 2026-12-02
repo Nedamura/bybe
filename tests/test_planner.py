@@ -382,6 +382,8 @@ def test_planning_needs_sign_in(anonymous_client):
 
 
 def test_four_concepts_share_six_seatwork_questions(client, grader, clock, concept_ids):
+    grader.correct = 99  # every answer correct, so each concept's full share counts (DEC-039)
+
     results = session(client, concept_ids, lessons=4)["results"]
 
     assert sorted(concept["asked"] for concept in results["concepts"]) == [1, 1, 2, 2]
