@@ -45,6 +45,31 @@ def total_points(user_id, today, config):
     return sum(concept_points(memory, today, config) for memory in memories)
 
 
+def memory_summary(user_id, today, config):
+    """What Lino remembers, for the Profile's "Lino's memory" box (2026-12-02):
+    - learned: every concept he has learned (studied now or set aside);
+    - mastered: those on the top step of the review ladder;
+    - due: concepts still being studied whose review is due today or earlier;
+    - mixed_up: concepts still being studied where he still believes a wrong idea;
+    - ladder: how many learned concepts sit on each step, with the step's days between reviews.
+    Set-aside concepts aren't reviewed, so they never count as due or mixed up."""
+    memories = list(db.session.scalars(
+        db.select(ConceptProgress).where(ConceptProgress.user_id == user_id)
+    ))
+    ladder = config["REVIEW_LADDER_DAYS"]
+    studying = [memory for memory in memories if memory.set_aside_on is None]
+    return {
+        "learned": len(memories),
+        "mastered": sum(1 for memory in memories if memory.step == len(ladder) - 1),
+        "due": sum(1 for memory in studying if memory.next_review_on <= today),
+        "mixed_up": sum(1 for memory in studying if memory.has_wrong_idea),
+        "ladder": [
+            {"days": days, "count": sum(1 for memory in memories if memory.step == step)}
+            for step, days in enumerate(ladder)
+        ],
+    }
+
+
 def earned_rank(points, config):
     """The index (0 to 19) of the highest rank these points reach."""
     earned = 0

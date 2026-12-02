@@ -27,7 +27,7 @@ from bybe.extensions import db
 from bybe.importing.subject_areas import SUBJECT_AREAS
 from bybe.models import StudyModule, TeachingSession, utc_now
 from bybe.progress.awards import progress_summary
-from bybe.progress.mastery import rank_summary, total_points
+from bybe.progress.mastery import memory_summary, rank_summary, total_points
 from bybe.progress.pool import pool_summary
 from bybe.progress.rules import level_progress, manila_day
 
@@ -308,6 +308,7 @@ def profile():
         active_page="profile",
         progress=progress,
         week=study_week(current_user, progress["streak"]["days"], today),
+        memory=memory_summary(current_user.id, today, config),
         growth=next_growth(progress, config),
         birthday=manila_day(current_user.created_at),
         lino_colors=LINO_COLORS,

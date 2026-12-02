@@ -56,7 +56,7 @@ def test_the_password_is_stored_only_as_a_hash_and_never_returned(anonymous_clie
         ({"password": "short"}, "password"),
         ({"password": "p" * 129}, "password"),
         ({"lino_name": "   "}, "lino_name"),
-        ({"lino_name": "n" * 21}, "lino_name"),
+        ({"lino_name": "n" * 11}, "lino_name"),
         ({"lino_color": "purple"}, "lino_color"),
     ],
     ids=[

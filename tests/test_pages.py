@@ -3,6 +3,7 @@ signed-in students past the account pages), the API keeps answering with JSON, a
 TypeScript build is pointed out."""
 
 import json
+import re
 from datetime import timedelta
 
 import pytest
@@ -774,10 +775,44 @@ def test_profile_shows_lino_and_the_progress(client):
     assert '<script type="module" src="/static/js/profile.js">' in page
 
 
+def test_profile_shows_linos_memory(client):
+    client.user.lino_name = "Quackers"
+    db.session.commit()
+    module = pool_module(client.user, "Databases 101", ["Keys", "Joins", "Views", "Indexes"])
+    keys, joins, views, indexes = module.concepts
+    today = manila_day(utc_now())
+
+    def remember(concept, step, due_in, wrong=False, set_aside=False):
+        db.session.add(ConceptProgress(
+            user_id=client.user.id, concept_id=concept.id, step=step,
+            next_review_on=today + timedelta(days=due_in), last_graded_on=today,
+            times_graded=1, last_correct=1, last_out_of=2,
+            open_needs={"wrong_ideas": [{"student_quote": "a", "notes_quote": "b"}] if wrong else []},
+            set_aside_on=today if set_aside else None,
+        ))
+
+    remember(keys, step=4, due_in=30)  # mastered
+    remember(joins, step=0, due_in=0, wrong=True)  # due, and mixed up
+    remember(views, step=1, due_in=-2)  # overdue
+    remember(indexes, step=0, due_in=-5, wrong=True, set_aside=True)  # set aside: not reviewed
+    db.session.commit()
+
+    page = client.get("/profile").get_data(as_text=True)
+
+    assert "Quackers's memory" in page
+    assert "<dt>Learned</dt><dd>4</dd>" in page
+    assert "<dt>Mastered</dt><dd>1</dd>" in page
+    assert "<dt>Reviews due</dt><dd>2</dd>" in page  # joins and views, not the set-aside one
+    assert "<dt>Mixed up</dt><dd>1</dd>" in page  # joins only
+    counts = [int(n) for n in re.findall(r'<span class="ladder__count" aria-hidden="true">(\d+)', page)]
+    assert counts == [2, 1, 0, 0, 1]  # steps 1, 3, 7, 14, and 30 days
+    assert "2 concepts reviewed every 1 day" in page
+
+
 def test_profile_edit_dialog_has_the_name_and_six_colours(client):
     page = client.get("/profile").get_data(as_text=True)
 
-    assert 'name="lino_name"' in page and 'maxlength="20"' in page
+    assert 'name="lino_name"' in page and 'maxlength="10"' in page
     assert page.count('type="radio" name="lino_color"') == 6
     assert 'value="yellow" checked' in page  # the new account's colour
     assert "Selected: Yellow" in page

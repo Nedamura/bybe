@@ -42,7 +42,8 @@
         <img class="iris__lino" src="{{ url_for('static', filename='lino/' ~ ('egg' if progress.lino_stage == 'egg' else 'happy') ~ '.svg') }}"
              width="119" height="161" alt="">
       </div>
-      <h2 class="pupil__name" id="lino-name">{{ current_user.lino_name }}</h2>
+      {# A long name (a name saved before the 10-character limit, or wide letters) gets a smaller size #}
+      <h2 class="pupil__name{% if current_user.lino_name | length > 8 %} pupil__name--long{% endif %}" id="lino-name">{{ current_user.lino_name }}</h2>
       <p class="pupil__stage">{{ STAGES.get(progress.lino_stage, progress.lino_stage) }} · {{ COLOR_NAMES.get(current_user.lino_color, current_user.lino_color) }}</p>
       <p class="pupil__birthday">Birthday · {{ birthday.strftime("%b") }} {{ birthday.day }}, {{ birthday.year }}</p>
       <p class="pupil__growth">
@@ -70,9 +71,11 @@
         <p class="stat-card__note">{{ level.xp_into_level }} / {{ level.xp_for_next_level }} XP toward Level {{ level.level + 1 }}</p>
       </section>
 
-      {# ---------------------------------------------------------------- rank #}
-      <section class="stat-card" aria-labelledby="rank-heading">
-        <p class="label stat-card__label stat-card__label--blue">Mastery rank</p>
+      {# ---------------------------------------------------------------- Lino's memory #}
+      {# The rank and its Mastery Points, then what Lino remembers: four counts, and the review
+         ladder with how many concepts sit on each step (a longer gap means he remembers better) #}
+      <section class="stat-card memory-card" aria-labelledby="rank-heading">
+        <p class="label stat-card__label stat-card__label--blue">{{ lino_name }}'s memory</p>
         <div class="stat-card__row">
           <h2 class="stat-card__value" id="rank-heading">{{ mastery.rank.name }}</h2>
           <p class="stat-card__side">{{ mastery.mastery_points }} MP</p>
@@ -94,6 +97,33 @@
             {{ drops.strftime("%A") }}, {{ drops.day }} {{ drops.strftime("%B") }} to keep your rank.
           </p>
         {% endif %}
+
+        <div class="memory-card__body">
+          <dl class="memory-counts">
+            <div class="memory-count"><dt>Learned</dt><dd>{{ memory.learned }}</dd></div>
+            <div class="memory-count memory-count--gold"><dt>Mastered</dt><dd>{{ memory.mastered }}</dd></div>
+            <div class="memory-count memory-count--blue"><dt>Reviews due</dt><dd>{{ memory.due }}</dd></div>
+            <div class="memory-count memory-count--rust"><dt>Mixed up</dt><dd>{{ memory.mixed_up }}</dd></div>
+          </dl>
+
+          {% set tallest = [memory.ladder | map(attribute="count") | max, 1] | max %}
+          <figure class="ladder">
+            <figcaption class="label ladder__caption">Memory ladder</figcaption>
+            <ol class="ladder__steps">
+              {% for step in memory.ladder %}
+                <li class="ladder__step{% if loop.last %} ladder__step--top{% endif %}"
+                    aria-label="{{ step.count }} {{ 'concept' if step.count == 1 else 'concepts' }} reviewed every {{ step.days }} {{ 'day' if step.days == 1 else 'days' }}">
+                  <span class="ladder__count" aria-hidden="true">{{ step.count }}</span>
+                  <span class="ladder__track" aria-hidden="true">
+                    <span class="ladder__fill" style="height: {{ (100 * step.count / tallest) | round | int }}%"></span>
+                  </span>
+                  <span class="ladder__days" aria-hidden="true">{{ step.days }}d</span>
+                </li>
+              {% endfor %}
+            </ol>
+            <p class="ladder__note">Days between reviews. Each review {{ lino_name }} passes moves a concept up a step.</p>
+          </figure>
+        </div>
       </section>
 
       {# ---------------------------------------------------------------- streak #}

@@ -14,7 +14,7 @@ from bybe.models import User
 USERNAME_PATTERN = re.compile(r"^[A-Za-z0-9_]{3,30}$")
 PASSWORD_MIN_LENGTH = 8
 PASSWORD_MAX_LENGTH = 128  # long enough for passphrases; stops huge inputs from slowing hashing
-LINO_NAME_MAX_LENGTH = 20
+LINO_NAME_MAX_LENGTH = 10  # short enough to fit on one line on the Profile (owner, 2026-12-02)
 LINO_COLORS = ("yellow", "white", "brown", "grey", "blue", "pink")
 
 # Write requests may only carry JSON (plain HTML forms from other sites can't send it), except the
