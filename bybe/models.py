@@ -167,6 +167,12 @@ class TeachingSession(db.Model):
         cascade="all, delete-orphan",
     )
     xp_award: Mapped["XPAward | None"] = relationship(back_populates="teaching_session")
+    # Lino Tries It (DEC-042, DEC-043): his attempts and the student's picks, oldest first
+    tries: Mapped[list["LinoTry"]] = relationship(
+        back_populates="teaching_session",
+        order_by="LinoTry.id",
+        cascade="all, delete-orphan",
+    )
 
     @property
     def is_finished(self):
@@ -218,6 +224,32 @@ class TeachingAttempt(db.Model):
             "simplicity": self.simplicity,
             "created_at": iso_utc(self.created_at),
         }
+
+
+class LinoTry(db.Model):
+    """Lino Tries It (DEC-042 item 4, a detour inside the chat by DEC-043): Lino's attempt at a
+    concept the student taught him (a table, code, or a flowchart) with one mistake, and the
+    student's picks while spotting it. Picking is not teaching (DEC-042 item 5), so it is kept
+    here rather than as a lesson."""
+
+    __tablename__ = "lino_try"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    teaching_session_id: Mapped[int] = mapped_column(
+        ForeignKey("teaching_session.id", ondelete="CASCADE")
+    )
+    concept_id: Mapped[int] = mapped_column(ForeignKey("concept.id", ondelete="CASCADE"))
+    # False when no table, code, or flowchart suits the concept: nothing is shown
+    fits: Mapped[bool] = mapped_column(default=True)
+    # Lino's first attempt, the mistake, the hint, and the fixed version (bybe/lessons/tries.py)
+    content: Mapped[dict] = mapped_column(JSON, default=dict)
+    picks: Mapped[list] = mapped_column(JSON, default=list)  # the student's picks, in order
+    solved: Mapped[bool] = mapped_column(default=False)  # the mistake was spotted (or shown)
+    skipped: Mapped[bool] = mapped_column(default=False)  # "Skip this"
+    created_at: Mapped[datetime] = mapped_column(default=utc_now)
+
+    teaching_session: Mapped[TeachingSession] = relationship(back_populates="tries")
+    concept: Mapped[Concept] = relationship()
 
 
 class ConceptProgress(db.Model):

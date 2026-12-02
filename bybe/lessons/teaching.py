@@ -13,17 +13,19 @@ from bybe.ai.gemini_check import create_checker
 from bybe.ai.gemini_jargon import create_jargon_buster
 from bybe.ai.gemini_listener import create_lino_listener
 from bybe.ai.gemini_opener import create_opener
+from bybe.ai.gemini_tries import create_trier
 from bybe.ai.gemini_seatwork import create_grader, create_question_writer
 from bybe.extensions import db
 from bybe.lessons.exceptions import LessonError
 from bybe.lessons.analogy import check_analogy_name, read_analogy
-from bybe.lessons.detours import detour_for, detours_in
+from bybe.lessons.detours import BUILT_DETOURS, concept_history, detour_for, detours_in
 from bybe.lessons.free_checks import check_explanation
 from bybe.lessons.grading import grade_session
 from bybe.lessons.jargon import listen_to_jargon
 from bybe.lessons.knowledge_check import ask_lino, check_to_reply_to, save_reply
 from bybe.lessons.lesson_kinds import TEACH_LINO, latest_teach_needs, teach_lino_messages
 from bybe.lessons.listening import listen_to_explanation, still_believed
+from bybe.lessons.tries import choices_of, pick, start_try
 from bybe.models import Concept, TeachingAttempt, TeachingSession, User, utc_now
 from bybe.progress.awards import award_session, mastery_at_finish
 from bybe.progress.mastery import points_by_concept
@@ -66,6 +68,7 @@ class LessonServices:
     jargon_buster: object = None  # GeminiJargonBuster (DEC-042)
     checker: object = None  # GeminiChecker, for the Knowledge Check (DEC-031 item 3)
     analogy_reader: object = None  # GeminiAnalogyReader, for Analogy Craft (DEC-042)
+    trier: object = None  # GeminiTrier, for Lino Tries It (DEC-042)
 
 
 def create_lesson_services(config):
@@ -77,6 +80,7 @@ def create_lesson_services(config):
         jargon_buster=create_jargon_buster(config),
         checker=create_checker(config),
         analogy_reader=create_analogy_reader(config),
+        trier=create_trier(config),
     )
 
 
@@ -324,15 +328,91 @@ def skip_detour(teaching_session, concept, config):
     detour = detour_for(teaching_session, concept, config)
     if detour is None:
         raise NoFollowUp("NO_FOLLOW_UP", f"{name} isn't waiting for anything here.")
+    if detour["started"] and detour["kind"] == "tries_it":  # the try itself is skipped
+        concept_history(teaching_session, concept)[-1].lino_try.skipped = True
+        db.session.commit()
+        return
     last = earlier_messages(teaching_session, concept)[-1]
     line = detour["line"]
     if detour["started"]:  # the detour's own lead line, from its first message
         line = detours_in(earlier_messages(teaching_session, concept))[-1][2][0].needs.get("lead", "")
+    needs = {key: value for key, value in last.needs.items() if key != "dev_detour"}
     last.needs = {
-        **last.needs,
+        **needs,
         "skipped": {"kind": detour["kind"], "term": detour["term"], "line": line},
     }
     db.session.commit()
+
+
+DEV_FORMATS = ("table", "code", "flowchart")
+
+
+def force_detour(teaching_session, concept, kind, term, format_, config):
+    """Dev options (/devoptions, only in debug mode; the route checks): start a detour on this
+    concept now, whatever Lino's state and the limits. It is marked on the latest message and
+    chosen by detours.forced_detour until something new happens. Returns the detour.
+
+    Raises SessionFinished, or LessonError (NO_MESSAGES before any message about the concept,
+    BAD_DETOUR for an unknown kind, a Jargon Buster without a word, or an unknown format).
+    """
+    name = duck_name(teaching_session)
+    check_open(teaching_session, name)
+    messages = earlier_messages(teaching_session, concept)
+    if not messages:
+        raise LessonError("NO_MESSAGES", f"Send {name} one message about this concept first.")
+    term = term.strip() if isinstance(term, str) else ""
+    if kind not in BUILT_DETOURS or (kind == "jargon" and not 0 < len(term) <= 40):
+        raise LessonError("BAD_DETOUR", "Choose a detour (and a word for Jargon Buster).")
+    if format_ not in (None, "", *DEV_FORMATS):
+        raise LessonError("BAD_DETOUR", "Choose table, code, or flowchart.")
+    last = messages[-1]
+    needs = {key: value for key, value in last.needs.items() if key != "skipped"}
+    last.needs = {
+        **needs,
+        "dev_detour": {
+            "kind": kind,
+            "term": term if kind == "jargon" else None,
+            "format": format_ or None,
+            "steps": len(concept_history(teaching_session, concept)),
+        },
+    }
+    db.session.commit()
+    return detour_for(teaching_session, concept, config)
+
+
+def start_lino_try(teaching_session, concept, services, config):
+    """Lino Tries It (DEC-042 item 4, DEC-043): Lino writes his attempt at the concept, from what
+    the student taught him about it in this session. Returns the saved LinoTry (fits False when
+    no table, code, or flowchart suits the concept: the detour then ends).
+
+    Raises NoFollowUp when Lino isn't leading the student into Lino Tries It now (or it already
+    started), and AIServiceUnavailable (nothing saved).
+    """
+    name = duck_name(teaching_session)
+    check_can_teach(teaching_session, concept, name, config)
+    detour = detour_for(teaching_session, concept, config)
+    if detour is None or detour["kind"] != "tries_it" or detour["started"]:
+        raise NoFollowUp("NO_FOLLOW_UP", f"{name} isn't trying {concept.title} himself right now.")
+    taught = [attempt.explanation for attempt in earlier_messages(teaching_session, concept)]
+    return start_try(
+        teaching_session, concept, services.trier, taught, detour["line"], detour.get("format")
+    )
+
+
+def pick_mistake(teaching_session, lino_try, choice):
+    """The student picks the part they think is Lino's mistake. Returns True if right.
+
+    Raises SessionFinished, or NoFollowUp when the try is already solved, skipped, or doesn't fit,
+    and LessonError (BAD_PICK) for a pick that isn't one of the parts.
+    """
+    name = duck_name(teaching_session)
+    check_open(teaching_session, name)
+    if not lino_try.fits or lino_try.solved or lino_try.skipped:
+        raise NoFollowUp("NO_FOLLOW_UP", f"{name} isn't waiting for you to spot a mistake here.")
+    parts = len(choices_of(lino_try.content))
+    if not isinstance(choice, int) or isinstance(choice, bool) or not 0 <= choice < parts:
+        raise LessonError("BAD_PICK", "Pick one of the parts of Lino's attempt.")
+    return pick(lino_try, choice)
 
 
 def finish_session(teaching_session, services, config):

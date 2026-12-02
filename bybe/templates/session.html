@@ -34,6 +34,7 @@
        data-jargon-max-words="{{ config.JARGON_MAX_WORDS }}"
        data-check-min-words="{{ config.CHECK_MIN_WORDS }}"
        data-analogy-max-words="{{ config.ANALOGY_MAX_WORDS }}"
+       data-dev-tools="{{ 'on' if config.DEBUG else 'off' }}"
        data-check-max-words="{{ config.CHECK_MAX_WORDS }}"
        data-xp-per-lesson="{{ config.XP_PER_LESSON }}"
        data-xp-lessons-counted="{{ config.XP_LESSONS_COUNTED }}">
@@ -144,6 +145,39 @@
         <p class="notice" data-conversation-done hidden>
           That's all the messages for this concept in this session. Move on to the next one, or finish the session.
         </p>
+
+        {# Dev options: typing /devoptions in the message box opens this panel, only while the server
+           runs in debug mode (a local `flask run`); the server refuses its requests otherwise #}
+        {% if config.DEBUG %}
+        <section class="dev-panel" data-dev-panel hidden aria-label="Dev options">
+          <div class="dev-panel__head">
+            <p class="dev-panel__title">Dev options <span>debug mode only</span></p>
+            <button class="dev-panel__close" type="button" data-dev-close>Hide</button>
+          </div>
+          <p class="dev-panel__text" data-dev-text>Start a detour now on this concept, whatever {{ lino_name }}'s state.</p>
+          <div class="dev-panel__row">
+            <button class="button button--small" type="button" data-dev-start="jargon">Jargon Buster</button>
+            <label class="dev-panel__field">word <input class="field__input" data-dev-term maxlength="40" autocomplete="off"></label>
+          </div>
+          <div class="dev-panel__row">
+            <button class="button button--small" type="button" data-dev-start="analogy">Analogy Craft</button>
+          </div>
+          <div class="dev-panel__row">
+            <button class="button button--small" type="button" data-dev-start="tries_it">{{ lino_name }} Tries It</button>
+            <span class="dev-panel__formats" role="radiogroup" aria-label="Format">
+              <label><input type="radio" name="dev-format" value="" checked> Auto</label>
+              <label><input type="radio" name="dev-format" value="code"> Code</label>
+              <label><input type="radio" name="dev-format" value="table"> Table</label>
+              <label><input type="radio" name="dev-format" value="flowchart"> Flowchart</label>
+            </span>
+          </div>
+          <div class="dev-panel__row">
+            <button class="button button--small button--secondary" type="button" data-dev-check>Knowledge Check</button>
+            <span class="dev-panel__hint">jumps straight to it (needs a taught concept)</span>
+          </div>
+          <p class="composer__problem" data-dev-problem role="alert" hidden></p>
+        </section>
+        {% endif %}
       </div>
 
       <div class="lesson__actions">

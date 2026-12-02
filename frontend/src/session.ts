@@ -7,7 +7,8 @@
 // GET /api/sessions/<id>, so an unfinished session continues where the student left off.
 //
 // The chat is the home of every lesson type (DEC-043): after each message the server says whether
-// Lino leads the student into a detour (Jargon Buster on a word, or Analogy Craft). The detour
+// Lino leads the student into a detour (Jargon Buster on a word, Analogy Craft, or Lino Tries It,
+// where the student picks the mistake in Lino's own attempt). The detour
 // happens inside the same chat, between "↳ Detour" and "↩ Back to teaching" markers, and the one
 // message box switches to it; "Skip this" goes back to the chat.
 
@@ -17,8 +18,9 @@ import { backMarker, detourMarker, drawTicket, inSentence, jargonStage, skippedN
 import { el, fill, lino, staticUrl } from "./dom.js";
 import { required } from "./forms.js";
 import { showXpMoment } from "./moments.js";
+import { tryEntries } from "./tries_view.js";
 import type { CardState, TermCard } from "./term_card.js";
-import type { AnalogyNeeds, Detour, JargonNeeds, KnowledgeCheck, LessonMessage, PlannedLesson, TeachingSession, TopicState } from "./types.js";
+import type { AnalogyNeeds, Detour, JargonNeeds, KnowledgeCheck, LessonMessage, LinoTry, PlannedLesson, TeachingSession, TopicState } from "./types.js";
 
 const root = required<HTMLElement>("[data-session]");
 const sessionId = Number(root.dataset.sessionId);
@@ -64,6 +66,8 @@ const conversations = new Map<number, LessonMessage[]>();
 const drafts = new Map<number, string>(); // concept id -> what the student was typing
 // concept id -> the detour Lino is leading the student into now (DEC-043), as the server chose it
 const detours = new Map<number, Detour | null>();
+// concept id -> Lino Tries It's attempts, oldest first (DEC-042)
+const tries = new Map<number, LinoTry[]>();
 // "concept:word" -> how its term card was last shown, so a change (cracking, splitting) animates
 const cardStates = new Map<string, CardState>();
 // The session's Knowledge Check, once asked (DEC-031 item 3)
@@ -91,6 +95,9 @@ async function load(): Promise<void> {
   knowledgeCheck = result.data.knowledge_check ?? null;
   for (const [concept, detour] of Object.entries(result.data.detours ?? {})) {
     detours.set(Number(concept), detour);
+  }
+  for (const attempt of result.data.tries ?? []) {
+    tries.set(attempt.concept_id, [...(tries.get(attempt.concept_id) ?? []), attempt]);
   }
   begin.disabled = false;
   begin.addEventListener("click", () => {
@@ -126,8 +133,11 @@ function current(): PlannedLesson {
 
 /** The detour Lino is leading the student into now for this concept, or null (the chat). */
 function detourNow(lesson: PlannedLesson): Detour | null {
-  const detour = detours.get(lesson.concept_id) ?? null;
-  return detour && (detour.kind === "jargon" || detour.kind === "analogy") ? detour : null;
+  return detours.get(lesson.concept_id) ?? null;
+}
+
+function triesAbout(lesson: PlannedLesson): LinoTry[] {
+  return tries.get(lesson.concept_id) ?? [];
 }
 
 // ------------------------------------------------------------------ the frame
@@ -195,21 +205,34 @@ interface ChatBlock {
 
 interface DetourBlock {
   kind: "detour";
-  type: "jargon" | "analogy";
+  type: "jargon" | "analogy" | "tries_it";
   term: string | null;
   messages: LessonMessage[];
+  attempt?: LinoTry; // Lino Tries It's attempt, once written
   lead: string; // what Lino said to start it
   skipped: boolean;
   open: boolean; // Lino is waiting for the student's answer in it
 }
 
-type Skip = { kind: "jargon" | "analogy"; term: string | null; line: string };
+type Skip = { kind: "jargon" | "analogy" | "tries_it"; term: string | null; line: string };
 
 /** The conversation as blocks: Teach Lino messages, and detours (runs of one detour's messages,
  * skipped detours, and the one Lino is leading into now). */
 function blocksFor(lesson: PlannedLesson): (ChatBlock | DetourBlock)[] {
   const blocks: (ChatBlock | DetourBlock)[] = [];
-  for (const message of messagesAbout(lesson)) {
+  // Messages and Lino's tries, in the order they happened
+  const steps: (LessonMessage | LinoTry)[] = [...messagesAbout(lesson), ...triesAbout(lesson)]
+    .sort((a, b) => a.created_at.localeCompare(b.created_at));
+  for (const step of steps) {
+    if (!("lesson_type" in step)) {
+      // A try with no fitting format left nothing to show: the chat simply went on
+      if (step.fits) {
+        blocks.push({ kind: "detour", type: "tries_it", term: null, messages: [], attempt: step, lead: step.lead,
+          skipped: step.skipped, open: false });
+      }
+      continue;
+    }
+    const message = step;
     const last = blocks.at(-1);
     if (message.lesson_type === "jargon" || message.lesson_type === "analogy") {
       const term = message.lesson_type === "jargon" ? (message.needs as unknown as JargonNeeds).term : null;
@@ -238,7 +261,7 @@ function blocksFor(lesson: PlannedLesson): (ChatBlock | DetourBlock)[] {
     const latest = blocks.at(-1);
     if (latest?.kind === "detour") latest.open = true;
   } else if (detour) {
-    blocks.push({ kind: "detour", type: detour.kind as "jargon" | "analogy", term: detour.term, messages: [],
+    blocks.push({ kind: "detour", type: detour.kind, term: detour.term, messages: [],
       lead: detour.line, skipped: false, open: true });
   }
   return blocks;
@@ -271,6 +294,13 @@ function showChat(lesson: PlannedLesson): void {
       else if (recap) entries.push(linoBubble(recap));
       return;
     }
+    if (block.type === "tries_it" && !block.attempt) {
+      // Lino is writing his attempt: only "…" until it is there, so he never announces a try he
+      // then can't make (no marker or lead line yet)
+      entries.push(thinkingBubble());
+      void startTry(lesson);
+      return;
+    }
     entries.push(...detourEntries(lesson, block, animations));
     if (!block.open && next?.kind !== "detour") {
       entries.push(backMarker());
@@ -295,8 +325,22 @@ function showChat(lesson: PlannedLesson): void {
  * splits) once it is on the page. */
 function detourEntries(lesson: PlannedLesson, block: DetourBlock, animations: (() => void)[]): HTMLLIElement[] {
   const entries: HTMLLIElement[] = [];
-  entries.push(detourMarker(block.type === "jargon" ? `Jargon Buster · ${block.term ?? ""}` : "Analogy Craft"));
+  const labels = { jargon: `Jargon Buster · ${block.term ?? ""}`, analogy: "Analogy Craft", tries_it: `${lino()} Tries It` };
+  entries.push(detourMarker(labels[block.type]));
   if (block.lead) entries.push(linoBubble(block.lead));
+  if (block.type === "tries_it") {
+    if (block.attempt) {
+      const attempt = block.attempt;
+      entries.push(...tryEntries(attempt, {
+        bubble: linoBubble,
+        open: block.open,
+        onPick: picking ? null : (choice) => void pickMistake(lesson, attempt, choice),
+        onSkip: () => void skipDetour(),
+      }));
+    }
+    if (block.skipped) entries.push(skippedNote());
+    return entries;
+  }
   if (block.type === "jargon") {
     const term = block.term ?? "";
     const busted = block.messages.find((message) => (message.needs as unknown as JargonNeeds).understood);
@@ -326,6 +370,59 @@ function detourEntries(lesson: PlannedLesson, block: DetourBlock, animations: ((
 
 // The term cards on the page, by "concept:word", so sending can crack the open one at once
 const activeCards = new Map<string, TermCard>();
+
+// ------------------------------------------------------------------ Lino Tries It (DEC-042)
+
+const startingTries = new Set<number>(); // concept ids whose attempt is being written
+let picking = false;
+
+/** Ask the server for Lino's attempt (one Gemini request), once, when the detour starts. */
+async function startTry(lesson: PlannedLesson): Promise<void> {
+  if (startingTries.has(lesson.concept_id)) return;
+  startingTries.add(lesson.concept_id);
+  setLino("thinking");
+  const result = await post<{ try: LinoTry; detour: Detour | null }>(`/api/sessions/${sessionId}/tries`, {
+    concept_id: lesson.concept_id,
+  });
+  startingTries.delete(lesson.concept_id);
+  if (!result.ok) {
+    if (result.error.code === "LINO_UNAVAILABLE") {
+      nap.hidden = false;
+      setLino("sleepy");
+      // He can try again on the next visit; for now, back to the chat
+      return;
+    }
+    detours.set(lesson.concept_id, null);
+  } else {
+    tries.set(lesson.concept_id, [...triesAbout(lesson), result.data.try]);
+    detours.set(lesson.concept_id, result.data.detour);
+  }
+  if (current().concept_id === lesson.concept_id) {
+    showChat(lesson);
+    updateComposer();
+    chat.lastElementChild?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+}
+
+/** The student picks the part they think is Lino's mistake; the server checks it. */
+async function pickMistake(lesson: PlannedLesson, attempt: LinoTry, choice: number): Promise<void> {
+  if (picking) return;
+  picking = true;
+  const result = await post<{ right: boolean; try: LinoTry; detour: Detour | null }>(
+    `/api/sessions/${sessionId}/tries/${attempt.id}/pick`, { choice });
+  picking = false;
+  if (!result.ok) {
+    messageProblem.textContent = result.error.message;
+    messageProblem.hidden = false;
+    return;
+  }
+  tries.set(lesson.concept_id, triesAbout(lesson).map((item) => (item.id === attempt.id ? result.data.try : item)));
+  detours.set(lesson.concept_id, result.data.detour);
+  showChat(lesson);
+  setLino(result.data.right ? "happy" : "confused");
+  updateComposer();
+  chat.lastElementChild?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
 
 // ------------------------------------------------------------------ the topic guide (DEC-035)
 
@@ -384,7 +481,8 @@ function updateComposer(): void {
   const left = MAX_MESSAGES - sent;
   const getsIt = linoGetsIt(lesson) && !detour;
   const lastConcept = index >= plan.length - 1;
-  composer.hidden = left <= 0 && !detour;
+  const trying = detour?.kind === "tries_it";
+  composer.hidden = (left <= 0 && !detour) || trying;
   conversationDone.hidden = left > 0 || getsIt || detour !== null;
   // When Lino gets it, the conversation can end: point to the next step, but let the student
   // add more if they want (nothing is locked)
@@ -395,7 +493,7 @@ function updateComposer(): void {
   nextButton.classList.toggle("button--ready", getsIt && !lastConcept);
   finishButton.classList.toggle("button--ready", getsIt && lastConcept);
   composer.classList.toggle("composer--detour", detour !== null);
-  skipButton.hidden = detour === null;
+  skipButton.hidden = detour === null || trying;
   if (detour?.kind === "jargon") {
     composerLabel.textContent = `Explain "${detour.term ?? ""}" to ${lino()} in a sentence or two`;
     messageBox.placeholder = "Explain the term in plain language…";
@@ -411,6 +509,7 @@ function updateComposer(): void {
     sendButton.textContent = sent === 0 ? `Send to ${lino()}` : "Send reply";
   }
   updateWordCount();
+  updateDevPanel();
 }
 
 function analogyNameField(): HTMLInputElement | null {
@@ -437,6 +536,10 @@ function updateWordCount(): void {
   const nameField = analogyNameField();
   const unnamed = nameField !== null && nameField.value.trim() === "";
   sendButton.disabled = sending || words < minimum || words > maximum || unnamed;
+  if (isDevCommand(messageBox.value)) {
+    wordCount.textContent = "";
+    sendButton.disabled = sending; // /devoptions is a command, not a message
+  }
 }
 
 function saveDraft(): void {
@@ -463,6 +566,10 @@ composer.addEventListener("submit", (event) => {
 });
 
 async function send(): Promise<void> {
+  if (isDevCommand(messageBox.value)) {
+    handleDevCommand(messageBox.value); // never sent to Lino
+    return;
+  }
   const lesson = current();
   const detour = detourNow(lesson);
   const text = messageBox.value;
@@ -559,10 +666,13 @@ async function skipDetour(): Promise<void> {
     messageProblem.hidden = false;
     return;
   }
-  // Mark the skip on the latest message, as the server did, so the chat shows it
+  // Mark the skip as the server did (on the try, or on the latest message), so the chat shows it
+  const openTry = triesAbout(lesson).at(-1);
   const messages = messagesAbout(lesson);
   const latest = messages.at(-1);
-  if (latest) {
+  if (detour.kind === "tries_it" && detour.started && openTry) {
+    openTry.skipped = true;
+  } else if (latest) {
     const block = blocksFor(lesson).at(-1);
     const line = block?.kind === "detour" ? block.lead : detour.line;
     latest.needs = { ...latest.needs, skipped: { kind: detour.kind, term: detour.term, line } };
@@ -932,4 +1042,106 @@ function showSeatworkProgress(): SeatworkProgress {
       await new Promise((resolve) => window.setTimeout(resolve, 900));
     },
   };
+}
+
+// ------------------------------------------------------------------ dev options (/devoptions)
+// Typing /devoptions in the message box opens a panel that starts any detour on the current
+// concept at once (real Gemini requests; Lino's rules and limits skipped), to test lesson types
+// without teaching until one comes. Only while the server runs in debug mode (data-dev-tools); the
+// server refuses the panel's requests otherwise. "/devoptions off" or "Hide" closes it.
+
+const DEV_TOOLS = root.dataset.devTools === "on";
+const DEV_KEY = "bybe.devoptions";
+const devPanel = root.querySelector<HTMLElement>("[data-dev-panel]");
+let devTermConcept: number | null = null; // the concept whose topic fills the word field
+
+function isDevCommand(text: string): boolean {
+  const command = text.trim().toLowerCase();
+  return command === "/devoptions" || command === "/devoptions off";
+}
+
+function devUnlocked(): boolean {
+  try {
+    return sessionStorage.getItem(DEV_KEY) === "on";
+  } catch {
+    return false;
+  }
+}
+
+function setDevUnlocked(on: boolean): void {
+  try {
+    if (on) sessionStorage.setItem(DEV_KEY, "on");
+    else sessionStorage.removeItem(DEV_KEY);
+  } catch {
+    // Storage can be blocked; the panel then stays open only until the page is left
+  }
+}
+
+function handleDevCommand(text: string): void {
+  const off = text.trim().toLowerCase() === "/devoptions off";
+  messageBox.value = "";
+  if (!DEV_TOOLS || !devPanel) {
+    messageProblem.textContent = "Dev options aren't available here.";
+    messageProblem.hidden = false;
+    updateWordCount();
+    return;
+  }
+  setDevUnlocked(!off);
+  updateDevPanel();
+  updateWordCount();
+  if (!off) devPanel.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+function updateDevPanel(): void {
+  if (!devPanel) return;
+  devPanel.hidden = !(DEV_TOOLS && devUnlocked());
+  if (devPanel.hidden || plan.length === 0) return;
+  const lesson = current();
+  const hasMessage = messagesAbout(lesson).length > 0;
+  for (const button of devPanel.querySelectorAll<HTMLButtonElement>("[data-dev-start]")) {
+    button.disabled = !hasMessage || sending;
+  }
+  required<HTMLElement>("[data-dev-text]", devPanel).textContent = hasMessage
+    ? `Start a detour now on this concept, whatever ${lino()}'s state.`
+    : "Send one message about this concept first, then start any detour.";
+  const term = required<HTMLInputElement>("[data-dev-term]", devPanel);
+  if (devTermConcept !== lesson.concept_id) {
+    devTermConcept = lesson.concept_id;
+    term.value = lesson.key_terms?.[0] ?? "";
+  }
+  required<HTMLButtonElement>("[data-dev-check]", devPanel).disabled = !plan.some((item) => messagesAbout(item).length > 0);
+}
+
+if (devPanel) {
+  const devProblem = required<HTMLElement>("[data-dev-problem]", devPanel);
+  required<HTMLButtonElement>("[data-dev-close]", devPanel).addEventListener("click", () => {
+    setDevUnlocked(false);
+    updateDevPanel();
+  });
+  required<HTMLButtonElement>("[data-dev-check]", devPanel).addEventListener("click", () => openCheck());
+  for (const button of devPanel.querySelectorAll<HTMLButtonElement>("[data-dev-start]")) {
+    button.addEventListener("click", () => void startDevDetour(button.dataset.devStart ?? "", devProblem));
+  }
+}
+
+async function startDevDetour(kind: string, problem: HTMLElement): Promise<void> {
+  if (!devPanel) return;
+  const lesson = current();
+  problem.hidden = true;
+  const format = devPanel.querySelector<HTMLInputElement>("input[name=dev-format]:checked")?.value ?? "";
+  const result = await post<{ detour: Detour | null }>(`/api/sessions/${sessionId}/dev/detour`, {
+    concept_id: lesson.concept_id,
+    kind,
+    term: required<HTMLInputElement>("[data-dev-term]", devPanel).value,
+    format,
+  });
+  if (!result.ok) {
+    problem.textContent = result.error.message;
+    problem.hidden = false;
+    return;
+  }
+  detours.set(lesson.concept_id, result.data.detour);
+  showChat(lesson);
+  updateComposer();
+  chat.lastElementChild?.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }

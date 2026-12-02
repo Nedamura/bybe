@@ -20,17 +20,25 @@ detour, the first rule that applies wins:
 Limits are a ceiling, never a target (DEC-043 item 5): at most DETOUR_MAX_PER_CONCEPT detours per
 concept in a session, one Analogy Craft, and never the same word twice. Skipped detours count.
 
+Dev options (/devoptions, only while the server runs in debug mode): a detour forced from the dev
+panel is a mark on the latest message (needs["dev_detour"], with the number of steps the concept
+had then); it is chosen first, whatever the rules and limits, until something new happens.
+
 A detour is a run of messages of one detour lesson type (and, for Jargon Buster, one word). Lino
 leads the student into it without asking (item 3); "Skip this" marks the message after which it
-was chosen (needs["skipped"]), so the chat goes on and the choice isn't made again.
+was chosen (needs["skipped"]), so the chat goes on and the choice isn't made again. Lino Tries It
+has no messages (picking isn't teaching): its LinoTry rows join the history as steps of their own.
 """
+
+from types import SimpleNamespace
 
 from bybe.lessons.lesson_kinds import FOLLOW_UP_TYPES as DETOUR_TYPES
 from bybe.lessons.lesson_kinds import teach_lino_messages
 from bybe.lessons.listening import still_believed
 from bybe.lessons.quotes import quote_found
 
-BUILT_DETOURS = ("jargon", "analogy")  # step 6.4 adds "tries_it"
+BUILT_DETOURS = ("jargon", "analogy", "tries_it")  # steps 6.1, 6.3, and 6.4
+ONCE_PER_CONCEPT = ("analogy", "tries_it")  # at most one of each per concept in a session
 DETOUR_MAX_PER_CONCEPT = 3
 UNCLEAR_SIMPLICITY = 0.4  # below this, Lino would like the idea explained another way
 ANALOGY_AFTER_MESSAGES = 2  # Teach Lino messages heard before a "mentioned" topic asks for one
@@ -42,6 +50,11 @@ JARGON_LINES = (
     'Before we go on: what does "{term}" mean? Can you explain it in a sentence or two?',
     'Quack... "{term}" still sounds like a big word to me. Can you bust it for me?',
 )
+TRIES_LINES = (
+    "Ooh, I think I've got it! Can I try it myself? Tell me if I get something wrong.",
+    "Wait, let me try this on my own... Can you check my work?",
+    "I want to try it myself! Watch me, and tell me if I mess up.",
+)
 ANALOGY_LINES = (
     "I think I'm almost there... but I can't quite picture {title} yet. "
     "Could you compare it to something I already know?",
@@ -51,7 +64,10 @@ ANALOGY_LINES = (
 
 
 def detour_key(attempt):
-    """What makes a run of detour messages one detour: its type, and Jargon Buster's word."""
+    """What makes a run of detour messages one detour: its type, and Jargon Buster's word. Each
+    Lino Tries It is a detour of its own, even right after another one."""
+    if attempt.lesson_type == "tries_it":
+        return "tries_it", str(attempt.lino_try.id)
     needs = attempt.needs or {}
     term = needs.get("term", "") if attempt.lesson_type == "jargon" else ""
     return attempt.lesson_type, term.casefold()
@@ -88,8 +104,29 @@ def finished(attempt):
 
 
 def max_tries(kind, config):
-    """How many messages one detour of this kind may have."""
+    """How many messages one detour of this kind may have (Lino Tries It: one try, which stays
+    open until it is solved)."""
+    if kind == "tries_it":
+        return 2
     return config["JARGON_MAX_MESSAGES" if kind == "jargon" else "ANALOGY_MAX_MESSAGES"]
+
+
+def try_step(lino_try):
+    """A LinoTry as a step of the concept's history, like a detour message."""
+    needs = {"done": lino_try.solved or not lino_try.fits}
+    if lino_try.skipped:
+        needs["skipped"] = {"kind": "tries_it", "term": None, "line": ""}
+    return SimpleNamespace(
+        lesson_type="tries_it", needs=needs, explanation="", simplicity=None,
+        created_at=lino_try.created_at, lino_try=lino_try,
+    )
+
+
+def concept_history(teaching_session, concept):
+    """The session's messages about a concept and its Lino Tries It steps, oldest first."""
+    steps = [a for a in teaching_session.attempts if a.concept_id == concept.id]
+    steps += [try_step(t) for t in teaching_session.tries if t.concept_id == concept.id]
+    return sorted(steps, key=lambda step: step.created_at)
 
 
 def next_detour(attempts, concept, config, built=BUILT_DETOURS):
@@ -98,6 +135,9 @@ def next_detour(attempts, concept, config, built=BUILT_DETOURS):
     """
     if not attempts:
         return None
+    forced = forced_detour(attempts, config)
+    if forced:
+        return forced
     last = attempts[-1]
     if (last.needs or {}).get("skipped"):
         return None
@@ -119,9 +159,9 @@ def next_detour(attempts, concept, config, built=BUILT_DETOURS):
     def can_start(kind):
         if kind not in built or started >= DETOUR_MAX_PER_CONCEPT:
             return False
-        if kind == "analogy":
-            analogies = [d for d in detours if d[0] == "analogy"]
-            return not analogies and not any(s.get("kind") == "analogy" for s in skipped)
+        if kind in ONCE_PER_CONCEPT:
+            used = [d for d in detours if d[0] == kind]
+            return not used and not any(s.get("kind") == kind for s in skipped)
         return True
 
     # 2. A word from the latest message that he didn't understand, and that matters
@@ -142,6 +182,21 @@ def next_detour(attempts, concept, config, built=BUILT_DETOURS):
         return {"kind": "analogy", "term": None, "started": False}
     if needs.get("lino_gets_it") and can_start("tries_it"):
         return {"kind": "tries_it", "term": None, "started": False}
+    return None
+
+
+def forced_detour(attempts, config):
+    """A detour forced from the dev options, while the server runs in debug mode and nothing new
+    has happened since: {"kind", "term", "format", "started": False}, or None."""
+    if not config.get("DEBUG"):
+        return None
+    for step in reversed(attempts):
+        mark = (step.needs or {}).get("dev_detour") if step.lesson_type != "tries_it" else None
+        if mark:
+            if mark.get("steps") != len(attempts):
+                return None
+            return {"kind": mark["kind"], "term": mark.get("term"), "format": mark.get("format"),
+                    "started": False}
     return None
 
 
@@ -179,7 +234,7 @@ def detour_for(teaching_session, concept, config):
     """The detour Lino leads the student into now for a concept in an open session, or None:
     {"kind", "term", "line", "tries_left", "started"}. "line" is what Lino says to start it
     ("" when it goes on: his last reply already asks)."""
-    attempts = [a for a in teaching_session.attempts if a.concept_id == concept.id]
+    attempts = concept_history(teaching_session, concept)
     choice = next_detour(attempts, concept, config)
     if choice is None:
         return None
@@ -197,5 +252,7 @@ def lead_line(kind, concept, term=None):
         return JARGON_LINES[concept.id % len(JARGON_LINES)].format(term=term)
     if kind == "analogy":
         return ANALOGY_LINES[concept.id % len(ANALOGY_LINES)].format(title=concept.title)
+    if kind == "tries_it":
+        return TRIES_LINES[concept.id % len(TRIES_LINES)]
     return ""
 

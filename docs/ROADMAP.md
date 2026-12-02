@@ -3,7 +3,7 @@
 **Project:** Bybe  
 **Reference material:** Bybe Research Paper, Draft v0.7 (not binding; see DEC-019)  
 **Development approach:** Incremental, test-driven where practical  
-**Current phase:** Phase 6 — Remaining Learning Modes (step 6.5 done; 6.1–6.4 next), with Phase 7's step 7.11 still open. See "Current priority" below.
+**Current phase:** Phase 6 — Remaining Learning Modes completed 2026-12-02; Phase 7's step 7.11 remains before the demo (2026-12-05). See "Current priority" below.
 
 ## 1. Purpose
 
@@ -458,22 +458,23 @@ Progression follows DEC-029 and the non-punitive principles: studying is never b
 ### Tasks
 
 - [x] Teach Lino's back-and-forth (DEC-031): built in Phase 7 (steps 7.6, 7.8c, 7.9f; DEC-033, DEC-035, DEC-038, DEC-040).
-- [ ] 6.1 Choosing the follow-up from Lino's state (DEC-042 item 2: a wrong idea stays in Teach Lino; an unexplained word gives Jargon Buster; a topic only mentioned or a hard-to-follow explanation gives Analogy Craft; "Lino gets it" gives Lino Tries It), offered in the chat and never forced; and Jargon Buster (one term, the Figma card and "What Lino understood").
-- [ ] 6.2 Knowledge Check (DEC-031 item 3): one optional question before seatwork about a chosen concept, Lino answering only from what was taught, a reply to fix it; and the seatwork progress screen.
-- [ ] 6.3 Analogy Craft: the Figma ticket, the matching parts, a clarification only when needed.
-- [ ] 6.6 Detours inside the Teach Lino chat (DEC-043, Accepted 2026-12-02), built before 6.4: after every message Lino's state chooses the next step (a wrong idea stays in the chat; an unexplained term of the concept gives Jargon Buster; wanting clarification gives Analogy Craft; confident gives Lino Tries It); Lino leads into the detour without asking, with "Skip this"; one chat with detour markers and "Back to teaching"; at most 3 detours per concept per session, one Analogy Craft, never the same word twice, and never a detour just to fill a limit; no offer on "Next concept" or "Finish session"; Lino's wording of topic nudges (DEC-040 item 3 amendment). Completes 6.1 and 6.3.
-- [ ] 6.4 Lino Tries It (as a detour, DEC-043): Lino's first attempt as a table, code, or a Mermaid.js flowchart, selecting the mistake, a hint, "Lino tries again", and "Replay example".
+- [x] 6.1 Choosing the follow-up from Lino's state (DEC-042 item 2: a wrong idea stays in Teach Lino; an unexplained word gives Jargon Buster; a topic only mentioned or a hard-to-follow explanation gives Analogy Craft; "Lino gets it" gives Lino Tries It), offered in the chat and never forced; and Jargon Buster (one term, the Figma card and "What Lino understood").
+- [x] 6.2 Knowledge Check (DEC-031 item 3): one optional question before seatwork about a chosen concept, Lino answering only from what was taught, a reply to fix it; and the seatwork progress screen.
+- [x] 6.3 Analogy Craft: the Figma ticket, the matching parts, a clarification only when needed.
+- [x] 6.6 Detours inside the Teach Lino chat (DEC-043, Accepted 2026-12-02), built before 6.4: after every message Lino's state chooses the next step (a wrong idea stays in the chat; an unexplained term of the concept gives Jargon Buster; wanting clarification gives Analogy Craft; confident gives Lino Tries It); Lino leads into the detour without asking, with "Skip this"; one chat with detour markers and "Back to teaching"; at most 3 detours per concept per session, one Analogy Craft, never the same word twice, and never a detour just to fill a limit; no offer on "Next concept" or "Finish session"; Lino's wording of topic nudges (DEC-040 item 3 amendment). Completes 6.1 and 6.3.
+- [x] 6.4 Lino Tries It (as a detour, DEC-043): Lino's first attempt as a table, code, or a Mermaid.js flowchart, selecting the mistake, a hint, "Lino tries again", and "Replay example".
 - [x] 6.5 The "+10 XP" moment when a concept's lesson ends, and "+MP" per concept on the Report Card (DEC-042 item 6).
-- [ ] Type-specific validation and tests for each step, and the migration for follow-up activity and the Knowledge Check.
+- [x] Type-specific validation and tests for each step, and the migrations for the Knowledge Check (`c52e8f1a7b34`) and Lino Tries It (`580c198fb3ee`).
 
 ### Completion Criteria
 
 All five lesson types are reachable as Lino's state calls for them, follow their Figma designs, and use the shared evaluation and progression systems while keeping their distinct teaching interactions.
 
-**Status:** In Progress — step 6.5 complete (verified 2026-12-02); 6.1–6.4 remain.
+**Status:** Completed — verified 2026-12-02.
 
 ### Progress Notes
 
+- **2026-12-02 — `UPDATE`: Phase 6 complete.** Committed: 6.1 Jargon Buster (`3401512`), 6.2 Knowledge Check and the seatwork progress screen (`76fe509`), 6.3 Analogy Craft (`dfb853d`), 6.6 detours inside the Teach Lino chat (`72dd889`, DEC-043, which reworked 6.1 and 6.3 into detours), and 6.4 Lino Tries It with the owner's follow-up fixes and the dev options (this commit). Verified 2026-12-02 (`pytest` 956 passed, 9 deselected; `tsc --noEmit` with no errors; `flask db current` at `580c198fb3ee (head)`, `flask db check` with no new operations; browser checks with headless Edge against throwaway servers with fake Gemini answers for each step, and live Gemini checks on Flash-Lite). All five lesson types are reachable as Lino's state calls for them, inside one chat: Teach Lino; Jargon Buster, Analogy Craft, and Lino Tries It as detours (after any message, at most 3 per concept per session); Knowledge Check before seatwork. Live findings recorded in DEC-042 and DEC-043: Flash-Lite's Lino Tries It attempts needed a self-check instruction and a code check (a fix must change the mistaken part), tables are the weakest format, and the format rules were broadened after the owner's IT & Society module never got a try (0 of 6, then 6 of 6). Dev options (`/devoptions`, debug mode only) start any detour on demand for testing. Not done in Phase 6: `PROJECT_CONTEXT.md` §4 (lesson types) still describes the older design and needs updating with the owner's approval.
 - **2026-12-02 — `UPDATE`.** Step 6.5 committed in `500e2aa`: the "+10 XP" moment when a concept's lesson ends (once per concept per session, only for the lessons that earn teaching XP) and "+MP" per concept on the Report Card (`mastery_points` saved in the results when a session is finished). Also in `500e2aa` and `406bfe4`, the project owner's polish requests: the Report Card's notes as cards with dots, the Figma level-up, rank-up, and streak milestones, Home's stat pills, the Profile's streak week, subject colours, and the owner's fonts (kept out of the repository; see `bybe/static/fonts/README.md`). Verified 2026-12-02 (`pytest` 830 passed, 9 deselected; `tsc --noEmit` with no errors; `flask db current` at `b41c7e2d9a10 (head)`, `flask db check` with no new operations; browser checks with headless Edge against throwaway servers when the step was built).
 
 ---
@@ -633,7 +634,7 @@ Coding agents must not mark tasks completed based solely on intended behavior.
 
 ## 4. Immediate Next Milestone
 
-**Current priority:** Phase 6 — Remaining Learning Modes. Phases 1–5 are complete, and Phase 7 is complete except step 7.11 (the browser checklist, accessibility, a sample module, and a backup demo recording). Steps 7.9g–7.9i and Phase 6 step 6.5 were verified on 2026-12-02. Phase 6 follows DEC-042 (Accepted 2026-12-02): Teach Lino's back-and-forth stays the core, and Lino offers one follow-up chosen by code from his state. Next: 6.1 (choosing the follow-up, and Jargon Buster), then 6.2 (Knowledge Check), 6.3 (Analogy Craft), and 6.4 (Lino Tries It). The demo is on 2026-12-05 and runs on the project owner's laptop (DEC-037).
+**Current priority:** Phase 7 step 7.11 (the browser checklist, accessibility checks, a tested sample module, and a backup demo recording) before the demo on 2026-12-05, which runs on the project owner's laptop (DEC-037). Phases 1–6 are complete: Phase 6 (all five lesson types, DEC-042 and DEC-043) was verified on 2026-12-02. With Lino choosing detours from his state, the sample module should reliably show each one (a term worth a Jargon Buster, a topic easy to half-explain, and a code or process concept for Lino Tries It); the dev options (`/devoptions`) can start any of them on cue.
 
 Phases 0, 1, 2, 3, and 4 are complete. Phase 4 delivered the first learning-by-teaching session: free checks, Lino listening, seatwork questions, grading, and the session endpoints (DEC-026, DEC-028). Phase 3 delivered the CS/IT domain check, grounded concept segmentation with its fallbacks, the `Concept` table, the analyse endpoint, and saving with concepts (DEC-021 to DEC-024). Phase 2 delivered local PDF and pasted-text extraction with validation and a preview endpoint (DEC-018, DEC-020). Phase 1 delivered the application structure (DEC-012), environment-based configuration (DEC-013), MySQL connection (DEC-014), migrations (DEC-015), test-database strategy (DEC-016), and the `StudyModule` model with its create/retrieve/list API (DEC-017).
 

@@ -4,10 +4,13 @@
   "type": "module",
   "description": "Bybe's browser code: TypeScript compiled to JavaScript with tsc, no framework (DEC-032, DEC-033).",
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node frontend/copy-vendor.mjs",
     "watch": "tsc --watch"
   },
   "devDependencies": {
     "typescript": "7.0.2"
+  },
+  "dependencies": {
+    "mermaid": "12.3.0"
   }
 }

@@ -241,6 +241,60 @@ export interface AnalogyNeeds {
   done: boolean;
 }
 
+/** One table in Lino's attempt; highlight_row is the row showing his decision (-1 for none). */
+export interface TryTable {
+  title: string;
+  columns: string[];
+  rows: string[][];
+  highlight_row: number;
+}
+
+/** A flowchart box in Lino's attempt. */
+export interface FlowNode {
+  id: string;
+  label: string;
+  kind: "input" | "process" | "decision" | "outcome";
+}
+
+/** One version of Lino's attempt (`bybe/lessons/tries.py`): only its format's fields are there. */
+export interface TryVersion {
+  tables?: TryTable[];
+  caption?: string;
+  code_lines?: string[];
+  outputs?: { label: string; value: string }[];
+  nodes?: FlowNode[];
+  edges?: { source: string; target: string; label: string }[];
+  /** The flowchart as Mermaid.js text, built by the server from the checked boxes. */
+  mermaid?: string;
+}
+
+/** Lino Tries It (`try_to_dict` in `bybe/lessons/tries.py`, DEC-042): his attempt with one
+ * mistake; the answer comes only once it is spotted (or shown after three wrong picks). */
+export interface LinoTry {
+  id: number;
+  concept_id: number;
+  created_at: string;
+  fits: boolean;
+  skipped: boolean;
+  solved: boolean;
+  picks: number[];
+  /** What Lino said to start the detour. */
+  lead: string;
+  format?: "table" | "code" | "flowchart";
+  opening?: string;
+  first_attempt?: TryVersion;
+  statements?: string[];
+  /** The parts the student can pick: statements, code lines, or flowchart boxes. */
+  choices?: string[];
+  hint?: string;
+  mistake?: number;
+  spotted?: boolean;
+  fixed_attempt?: TryVersion;
+  fixed_line?: string;
+  explanation?: string;
+  student_quote?: string;
+}
+
 /** The detour Lino leads the student into, inside the Teach Lino chat (`detour_for` in
  * `bybe/lessons/detours.py`, DEC-043): chosen by code from his state after every message. */
 export interface Detour {
@@ -267,6 +321,8 @@ export interface TeachingSession {
   /** Open sessions only: {concept id: the detour Lino is leading into, or null} for each concept
    * taught (DEC-043). */
   detours?: Record<string, Detour | null>;
+  /** Open sessions only: Lino Tries It's attempts, oldest first (DEC-042). */
+  tries?: LinoTry[];
   /** The Knowledge Check before seatwork, once asked (DEC-031 item 3); null until then. */
   knowledge_check?: KnowledgeCheck | null;
 }

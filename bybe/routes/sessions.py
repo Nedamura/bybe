@@ -10,6 +10,10 @@ POST /api/sessions/<id>/lessons    teach Lino a concept: the first explanation, 
                                    {"lesson_type": "analogy", "analogy"}, Analogy Craft: detours
                                    Lino leads the student into (DEC-042, DEC-043)
 POST /api/sessions/<id>/detours/skip  {"concept_id"}: "Skip this", back to the chat (DEC-043)
+POST /api/sessions/<id>/tries      {"concept_id"}: Lino Tries It, his attempt (DEC-042)
+POST /api/sessions/<id>/tries/<try_id>/pick  {"choice"}: the part the student thinks is wrong
+POST /api/sessions/<id>/dev/detour  {"concept_id", "kind", "term", "format"}: dev options only
+                                   (debug mode): start a detour now, whatever Lino's state
 POST /api/sessions/<id>/knowledge-check        the session's one question to Lino before
                                                seatwork, and his answer (DEC-031 item 3)
 POST /api/sessions/<id>/knowledge-check/reply  the student's one reply to his answer
@@ -24,6 +28,7 @@ from bybe.extensions import db
 from bybe.lessons.exceptions import LessonError
 from bybe.lessons.detours import detour_for
 from bybe.lessons.knowledge_check import CheckNotAllowed
+from bybe.lessons.tries import try_to_dict
 from bybe.lessons.opening import add_opening_questions
 from bybe.lessons.teaching import (
     LESSON_TYPES,
@@ -36,12 +41,15 @@ from bybe.lessons.teaching import (
     bust_jargon,
     craft_analogy,
     finish_session,
+    force_detour,
+    pick_mistake,
     messages_left,
     reply_to_knowledge_check,
     skip_detour,
+    start_lino_try,
     teach_lesson,
 )
-from bybe.models import Concept, StudyModule, TeachingSession, utc_now
+from bybe.models import Concept, LinoTry, StudyModule, TeachingSession, utc_now
 from bybe.progress.planner import plan_chosen, plan_session
 from bybe.progress.pool import PoolError
 from bybe.progress.rules import manila_day
@@ -163,6 +171,7 @@ def session_data(teaching_session):
     data = teaching_session.to_dict()
     if not teaching_session.is_finished:
         data["detours"] = detours(teaching_session)
+        data["tries"] = [try_to_dict(lino_try) for lino_try in teaching_session.tries]
     return data
 
 
@@ -241,6 +250,81 @@ def skip(session_id):
     except (SessionFinished, NoFollowUp) as problem:
         return error(problem.error_code, problem.message, 409)
     return {"detour": detour_for(teaching_session, concept, current_app.config)}
+
+
+@bp.post("/<int:session_id>/tries")
+@login_required
+def start_try_route(session_id):
+    """{"concept_id"}: Lino Tries It (DEC-042, DEC-043). Replies with his attempt (without the
+    answer) and his next step."""
+    teaching_session = own_session(session_id)
+    if teaching_session is None:
+        return session_not_found()
+    concept_id = (request.get_json(silent=True) or {}).get("concept_id")
+    concept = own_concept(concept_id) if isinstance(concept_id, int) else None
+    if concept is None:
+        return error("CONCEPT_NOT_FOUND", "Concept not found.", 404)
+    services = current_app.extensions["lesson_services"]
+    try:
+        lino_try = start_lino_try(teaching_session, concept, services, current_app.config)
+    except (SessionFinished, SessionFull, NotInPool, NoFollowUp) as problem:
+        return error(problem.error_code, problem.message, 409)
+    except AIServiceUnavailable:
+        return lino_unavailable()
+    detour = detour_for(teaching_session, concept, current_app.config)
+    return {"try": try_to_dict(lino_try), "detour": detour}, 201
+
+
+@bp.post("/<int:session_id>/tries/<int:try_id>/pick")
+@login_required
+def pick_route(session_id, try_id):
+    """{"choice"}: the part the student thinks is Lino's mistake. Replies with whether it was
+    right, the try (the hint after a wrong pick; the answer once solved), and his next step."""
+    teaching_session = own_session(session_id)
+    lino_try = db.session.get(LinoTry, try_id)
+    if teaching_session is None or lino_try is None or lino_try.teaching_session_id != session_id:
+        return session_not_found()
+    choice = (request.get_json(silent=True) or {}).get("choice")
+    try:
+        right = pick_mistake(teaching_session, lino_try, choice)
+    except (SessionFinished, NoFollowUp) as problem:
+        return error(problem.error_code, problem.message, 409)
+    except LessonError as problem:
+        return error(problem.error_code, problem.message, 400)
+    detour = detour_for(teaching_session, lino_try.concept, current_app.config)
+    return {"right": right, "try": try_to_dict(lino_try), "detour": detour}
+
+
+@bp.post("/<int:session_id>/dev/detour")
+@login_required
+def dev_detour(session_id):
+    """Dev options (/devoptions): start a detour now on a concept, whatever Lino's state and the
+    limits. Only while the server runs in debug mode (a local `flask run`); otherwise it doesn't
+    exist (404), so a deployed Bybe never offers it."""
+    if not current_app.debug:
+        return error("NOT_FOUND", "Not found.", 404)
+    teaching_session = own_session(session_id)
+    if teaching_session is None:
+        return session_not_found()
+    data = request.get_json(silent=True) or {}
+    concept_id = data.get("concept_id")
+    concept = own_concept(concept_id) if isinstance(concept_id, int) else None
+    if concept is None:
+        return error("CONCEPT_NOT_FOUND", "Concept not found.", 404)
+    try:
+        detour = force_detour(
+            teaching_session,
+            concept,
+            data.get("kind"),
+            data.get("term"),
+            data.get("format"),
+            current_app.config,
+        )
+    except SessionFinished as problem:
+        return error(problem.error_code, problem.message, 409)
+    except LessonError as problem:
+        return error(problem.error_code, problem.message, 400)
+    return {"detour": detour}
 
 
 @bp.post("/<int:session_id>/knowledge-check")
