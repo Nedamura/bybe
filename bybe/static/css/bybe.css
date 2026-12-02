@@ -5623,3 +5623,248 @@ a.choice:hover {
     transition: none;
   }
 }
+
+/* ---- Analogy Craft (Figma "Session · Analogy Craft") */
+
+.analogy {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.analogy__intro {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  margin-bottom: 18px;
+}
+
+.analogy__lino {
+  width: 96px;
+  height: auto;
+  flex: none;
+}
+
+/* Lino's question in a speech bubble (Figma: white, ink edge, hard shadow) */
+.analogy__bubble {
+  max-width: 470px;
+  margin: 0;
+  padding: 12px 20px;
+  border: 1.5px solid var(--bybe-ink);
+  border-radius: 12px;
+  background: var(--bybe-surface);
+  box-shadow: 1px 4px 0 var(--bybe-ink);
+  font-size: 1.25rem;
+  line-height: 1.45;
+}
+
+/* The ticket: its stock is drawn by session.ts drawTicket() to the ticket's size */
+.ticket {
+  position: relative;
+  margin: 0 -20px 16px;
+  padding: 32px 34px 30px;
+}
+
+.ticket__stock {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.ticket__shadow {
+  fill: var(--bybe-ink);
+}
+
+.ticket__face {
+  fill: var(--bybe-cream);
+  stroke: var(--bybe-ink);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.ticket__outline {
+  fill: none;
+  stroke: #a6534a;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  opacity: 0.81;
+}
+
+.ticket__clippings {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+}
+
+/* A clipping: the concept or the analogy on white cut-edge stock (Figma asset) */
+.ticket__clipping {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 20px;
+  min-height: 149px;
+  padding: 18px 22px;
+  background: url("../analogy/mini-ticket.svg") center / 100% 100% no-repeat;
+}
+
+.ticket__label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  color: var(--bybe-text-secondary);
+  font: 700 0.75rem/1.2 var(--font-label);
+  text-transform: uppercase;
+}
+
+.ticket__icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-round);
+  background: var(--bybe-action);
+}
+
+/* The names on the ticket: cream type on an ink band (Figma "Ticket text band") */
+.ticket__band {
+  max-width: 100%;
+  margin: 0;
+  padding: 4px 8px;
+  background: var(--bybe-ink);
+  color: var(--bybe-cream);
+  font: 400 1.75rem/1.2 var(--font-subhead);
+  overflow-wrap: anywhere;
+}
+
+/* The analogy's name is typed on the ticket: italic and plain until something is written */
+.ticket__name {
+  width: 100%;
+  border: 0;
+  border-bottom: 1.5px dashed #ccb997;
+  background: transparent;
+  color: var(--bybe-text-secondary);
+  font-style: italic;
+}
+
+.ticket__name::placeholder {
+  color: var(--bybe-text-secondary);
+}
+
+.ticket__name--set {
+  width: auto;
+  field-sizing: content;
+  min-width: 4ch;
+  border-bottom: 0;
+  background: var(--bybe-ink);
+  color: var(--bybe-cream);
+  font-style: normal;
+}
+
+.ticket__name:focus-visible {
+  outline: 3px solid var(--bybe-action);
+  outline-offset: 2px;
+}
+
+/* The "works like" stamp (Figma assets: the double ink ring and the arrows) */
+.ticket__stamp {
+  position: relative;
+  justify-self: center;
+  width: 98px;
+  height: 98px;
+  transform: rotate(-6deg);
+}
+
+.ticket__ring {
+  position: absolute;
+  inset: 0;
+}
+
+.ticket__arrows {
+  position: absolute;
+  top: 23px;
+  left: 37px;
+}
+
+.ticket__works {
+  position: absolute;
+  top: 53px;
+  left: 14px;
+  width: 70px;
+  color: #88520c;
+  font: 700 0.6875rem/1.1 var(--font-label);
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+/* The matched parts under a vintage double rule */
+.ticket__pairs {
+  position: relative;
+  margin-top: 20px;
+}
+
+.ticket__rule {
+  height: 7px;
+  margin: 0 8px 14px;
+  border-top: 1.5px solid rgba(37, 37, 37, 0.82);
+  border-bottom: 1px solid rgba(37, 37, 37, 0.48);
+}
+
+.ticket__pair-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0 0 0 22px;
+  list-style: none;
+}
+
+.ticket__pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 68px minmax(0, 1fr);
+  align-items: center;
+  min-height: 32px;
+  font-weight: 700;
+}
+
+.ticket__pair-arrows {
+  justify-self: center;
+}
+
+.analogy__exchange {
+  margin: 0;
+}
+
+.analogy__exchange:empty {
+  display: none;
+}
+
+/* Lined paper for "How do they work the same way?" (Figma) */
+.analogy__box {
+  min-height: 116px;
+  padding: 12px 20px;
+  border-radius: 8px;
+  background:
+    repeating-linear-gradient(transparent 0 27px, #ece6d6 27px 28px) 0 12px / 100% 100% no-repeat local,
+    var(--bybe-surface);
+  line-height: 28px;
+  resize: vertical;
+}
+
+/* In the chat history: the matched parts of a finished analogy */
+.chat__pairs {
+  padding: 12px 18px;
+  border: 1px dashed #ccb997;
+  border-radius: var(--radius-m);
+  background: var(--bybe-surface);
+}
+
+.chat__pairs .ticket__pair-list {
+  padding: 0;
+}

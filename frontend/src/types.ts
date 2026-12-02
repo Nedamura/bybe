@@ -226,6 +226,21 @@ export interface JargonNeeds {
   what_lino_understood: string;
 }
 
+/** A part of the concept and the matching part of the student's analogy. */
+export interface AnalogyPair {
+  concept_part: string;
+  analogy_part: string;
+}
+
+/** An Analogy Craft message's needs (`bybe/lessons/analogy.py`). */
+export interface AnalogyNeeds {
+  /** What the concept is compared with, as the student named it ("Student ID"). */
+  analogy: string;
+  pairs: AnalogyPair[];
+  needs_clarification: boolean;
+  done: boolean;
+}
+
 /** The follow-up Lino offers for a concept (`follow_up_for` in `bybe/lessons/follow_ups.py`,
  * DEC-042): chosen by code from his state, never forced. */
 export interface FollowUp {

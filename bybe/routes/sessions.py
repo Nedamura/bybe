@@ -6,7 +6,8 @@ POST /api/sessions                 start a session, saving its plan with it (Lin
 GET  /api/sessions/<id>            the session, its lessons, and its results
 POST /api/sessions/<id>/lessons    teach Lino a concept: the first explanation, or a reply in the
                                    same Teach Lino conversation (DEC-033 item 4); with
-                                   {"lesson_type": "jargon"}, a Jargon Buster explanation (DEC-042)
+                                   {"lesson_type": "jargon"}, a Jargon Buster explanation, or
+                                   {"lesson_type": "analogy", "analogy"}, Analogy Craft (DEC-042)
 POST /api/sessions/<id>/knowledge-check        the session's one question to Lino before
                                                seatwork, and his answer (DEC-031 item 3)
 POST /api/sessions/<id>/knowledge-check/reply  the student's one reply to his answer
@@ -31,6 +32,7 @@ from bybe.lessons.teaching import (
     SessionFull,
     ask_knowledge_check,
     bust_jargon,
+    craft_analogy,
     finish_session,
     messages_left,
     reply_to_knowledge_check,
@@ -197,9 +199,14 @@ def add_lesson(session_id):
 
     services = current_app.extensions["lesson_services"]
     config = current_app.config
-    teach = bust_jargon if lesson_type == "jargon" else teach_lesson
     try:
-        attempt = teach(teaching_session, concept, explanation, services, config)
+        if lesson_type == "analogy":
+            attempt = craft_analogy(
+                teaching_session, concept, data.get("analogy"), explanation, services, config
+            )
+        else:
+            teach = bust_jargon if lesson_type == "jargon" else teach_lesson
+            attempt = teach(teaching_session, concept, explanation, services, config)
     except (SessionFinished, SessionFull, ConversationFull, NotInPool, NoFollowUp) as problem:
         return error(problem.error_code, problem.message, 409)
     except LessonError as problem:

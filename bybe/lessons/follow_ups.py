@@ -19,7 +19,7 @@ from bybe.lessons.listening import still_believed
 from bybe.lessons.quotes import quote_found
 from bybe.progress.memory import concept_memories
 
-BUILT_FOLLOW_UPS = ("jargon",)  # step 6.1; 6.3 adds "analogy" and 6.4 "tries_it"
+BUILT_FOLLOW_UPS = ("jargon", "analogy")  # steps 6.1 and 6.3; 6.4 adds "tries_it"
 UNCLEAR_SIMPLICITY = 0.4  # below this, Lino would like the idea explained another way
 
 # What Lino says when he offers Jargon Buster, in his own words (no Gemini request). The line is
@@ -28,6 +28,14 @@ JARGON_LINES = (
     'I keep tripping over "{term}"... can you bust that jargon for me?',
     'Before we go on: what does "{term}" mean? Can you explain it in a sentence or two?',
     'Quack... "{term}" still sounds like a big word to me. Can you bust it for me?',
+)
+
+# What Lino says when he offers Analogy Craft (he wants more clarification)
+ANALOGY_LINES = (
+    "I think I'm almost there... but I can't quite picture {title} yet. "
+    "Could you compare it to something I already know?",
+    "Hmm, {title} still feels a bit fuzzy to me. Is it like something from everyday life?",
+    "Can you help me picture {title}? What's something familiar that works the same way?",
 )
 
 
@@ -95,30 +103,51 @@ def remembered_terms(user_id, concept_id):
     return list((memory.open_needs or {}).get("unexplained_terms", [])) if memory else []
 
 
+def max_tries(kind, config):
+    """How many messages a follow-up of this kind may have."""
+    return config["JARGON_MAX_MESSAGES" if kind == "jargon" else "ANALOGY_MAX_MESSAGES"]
+
+
+def finished_follow_up(attempt):
+    """True when this follow-up message ended it: the word busted (Jargon Buster), or Lino made
+    the connection without needing a clarification (Analogy Craft)."""
+    needs = attempt.needs or {}
+    return bool(needs.get("understood") or needs.get("done"))
+
+
 def follow_up_for(teaching_session, concept, config):
     """The follow-up to show for a concept in an open session, or None:
     {"kind", "term", "line", "tries_left"}.
 
-    A Jargon Buster that was started and not yet busted stays on offer (with the same word)
-    until the student runs out of tries.
+    A follow-up that was started and not yet finished stays on offer (Jargon Buster with the
+    same word) until the student runs out of tries.
     """
     attempts = [a for a in teaching_session.attempts if a.concept_id == concept.id]
-    busters = [attempt for attempt in attempts if attempt.lesson_type == "jargon"]
-    max_tries = config["JARGON_MAX_MESSAGES"]
-    if busters:
-        if any(attempt.needs.get("understood") for attempt in busters):
+    started = [attempt for attempt in attempts if attempt.lesson_type in FOLLOW_UP_TYPES]
+    if started:
+        kind = started[0].lesson_type
+        if any(finished_follow_up(attempt) for attempt in started):
             return None
-        if len(busters) >= max_tries:
+        tries_left = max_tries(kind, config) - len(started)
+        if tries_left <= 0:
             return None
-        term = busters[0].needs["term"]
-        return jargon_offer(concept, term, max_tries - len(busters))
+        if kind == "jargon":
+            return jargon_offer(concept, started[0].needs["term"], tries_left)
+        return offer(kind, concept, tries_left)
 
     choice = choose_follow_up(attempts, remembered_terms(teaching_session.user_id, concept.id))
     if choice is None:
         return None
     if choice["kind"] == "jargon":
-        return jargon_offer(concept, choice["term"], max_tries)
-    return {"kind": choice["kind"], "term": None, "line": "", "tries_left": None}
+        return jargon_offer(concept, choice["term"], max_tries("jargon", config))
+    return offer(choice["kind"], concept, max_tries(choice["kind"], config))
+
+
+def offer(kind, concept, tries_left):
+    """Lino's offer of a follow-up that isn't about one word (Analogy Craft)."""
+    lines = ANALOGY_LINES if kind == "analogy" else ("",)
+    line = lines[concept.id % len(lines)].format(title=concept.title)
+    return {"kind": kind, "term": None, "line": line, "tries_left": tries_left}
 
 
 def jargon_offer(concept, term, tries_left):

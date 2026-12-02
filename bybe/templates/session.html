@@ -32,6 +32,7 @@
        data-max-messages="{{ config.LESSON_MAX_MESSAGES }}"
        data-jargon-max-words="{{ config.JARGON_MAX_WORDS }}"
        data-check-min-words="{{ config.CHECK_MIN_WORDS }}"
+       data-analogy-max-words="{{ config.ANALOGY_MAX_WORDS }}"
        data-check-max-words="{{ config.CHECK_MAX_WORDS }}"
        data-xp-per-lesson="{{ config.XP_PER_LESSON }}"
        data-xp-lessons-counted="{{ config.XP_LESSONS_COUNTED }}">
@@ -174,6 +175,62 @@
           <p class="notice" data-jargon-done hidden></p>
 
           <button class="jargon__back" type="button" data-jargon-back>← Back to the conversation</button>
+        </section>
+
+        {# Analogy Craft (DEC-042, Figma "Session · Analogy Craft"): the student compares the
+           concept with something familiar, on a ticket; Lino lines up the matching parts #}
+        <section class="analogy" data-analogy hidden aria-labelledby="analogy-ask">
+          <div class="analogy__intro">
+            <img class="analogy__lino" data-analogy-lino src="{{ url_for('static', filename='lino/curious.svg') }}"
+                 width="119" height="161" alt="">
+            <p class="analogy__bubble" data-analogy-bubble></p>
+          </div>
+
+          <div class="ticket" data-analogy-ticket>
+            <svg class="ticket__stock" data-ticket-stock aria-hidden="true"></svg>
+            <div class="ticket__clippings">
+              <div class="ticket__clipping">
+                <p class="ticket__label">
+                  <span class="ticket__icon" aria-hidden="true"><img src="{{ url_for('static', filename='analogy/icon-concept.svg') }}" width="18" height="18" alt=""></span>
+                  The concept
+                </p>
+                <p class="ticket__band" data-analogy-concept></p>
+              </div>
+              <div class="ticket__stamp" aria-hidden="true">
+                <img class="ticket__ring" src="{{ url_for('static', filename='analogy/stamp-ring.svg') }}" width="98" height="98" alt="">
+                <img class="ticket__arrows" src="{{ url_for('static', filename='analogy/stamp-arrows.svg') }}" width="24" height="24" alt="">
+                <span class="ticket__works">Works like</span>
+              </div>
+              <div class="ticket__clipping">
+                <label class="ticket__label" for="analogy-name">
+                  <span class="ticket__icon" aria-hidden="true"><img src="{{ url_for('static', filename='analogy/icon-analogy.svg') }}" width="18" height="18" alt=""></span>
+                  Your analogy
+                </label>
+                <input class="ticket__band ticket__name" id="analogy-name" data-analogy-name maxlength="40"
+                       autocomplete="off" placeholder="Something familiar…">
+              </div>
+            </div>
+            <div class="ticket__pairs" data-analogy-pairs hidden>
+              <div class="ticket__rule" aria-hidden="true"></div>
+              <ul class="ticket__pair-list" data-analogy-pair-list aria-label="What {{ lino_name }} matched up"></ul>
+            </div>
+          </div>
+
+          <ol class="chat analogy__exchange" data-analogy-exchange aria-live="polite"
+              aria-label="Your analogy, and {{ lino_name }}'s reply"></ol>
+
+          <form class="jargon__form" data-analogy-form novalidate>
+            <label class="jargon__ask" id="analogy-ask" for="analogy-message" data-analogy-ask>How do they work the same way?</label>
+            <textarea class="field__input analogy__box" id="analogy-message" rows="3" data-analogy-message
+                      placeholder="Describe what the two have in common…"></textarea>
+            <p class="composer__problem" data-analogy-problem role="alert" hidden></p>
+            <div class="composer__foot">
+              <span class="composer__count" data-analogy-count aria-live="polite"></span>
+              <button class="button" type="submit" data-analogy-send>Send to {{ lino_name }} →</button>
+            </div>
+          </form>
+
+          <button class="jargon__back" type="button" data-analogy-back>← Back to the conversation</button>
         </section>
       </div>
 

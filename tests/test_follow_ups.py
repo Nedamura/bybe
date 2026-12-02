@@ -72,12 +72,9 @@ def test_types_not_built_yet_are_never_offered():
     unclear = [message(simplicity=0.2, topics={"push": "mentioned"})]
     confident = [message(lino_gets_it=True, topics={"push": "explained"})]
 
-    assert choose_follow_up(unclear) is None  # Analogy Craft comes in step 6.3
+    assert choose_follow_up(unclear) == {"kind": "analogy", "term": None}  # built in step 6.3
     assert choose_follow_up(confident) is None  # Lino Tries It comes in step 6.4
-    assert choose_follow_up(unclear, built=("jargon", "analogy")) == {
-        "kind": "analogy",
-        "term": None,
-    }
+    assert choose_follow_up(unclear, built=("jargon",)) is None
     assert choose_follow_up(confident, built=("jargon", "tries_it")) == {
         "kind": "tries_it",
         "term": None,

@@ -49,6 +49,10 @@ class Config:
     # Jargon Buster (DEC-042 item 4): one word explained "in a sentence or two"
     JARGON_MAX_WORDS = 80
     JARGON_MAX_MESSAGES = 3  # tries at explaining the word, then Lino lets it go
+    # Analogy Craft (DEC-042 item 4): the student's comparison, and at most one clarification
+    ANALOGY_MAX_MESSAGES = 2
+    ANALOGY_MAX_WORDS = 150
+    ANALOGY_NAME_MAX_WORDS = 6  # what the analogy is, written on the ticket ("Student ID")
     # Knowledge Check (DEC-031 item 3): the student's one question to Lino before seatwork
     CHECK_MIN_WORDS = 3
     CHECK_MAX_WORDS = 60

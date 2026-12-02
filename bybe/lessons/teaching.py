@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from sqlalchemy import func
 
 from bybe.ai.exceptions import AIServiceUnavailable
+from bybe.ai.gemini_analogy import create_analogy_reader
 from bybe.ai.gemini_check import create_checker
 from bybe.ai.gemini_jargon import create_jargon_buster
 from bybe.ai.gemini_listener import create_lino_listener
@@ -15,6 +16,7 @@ from bybe.ai.gemini_opener import create_opener
 from bybe.ai.gemini_seatwork import create_grader, create_question_writer
 from bybe.extensions import db
 from bybe.lessons.exceptions import LessonError
+from bybe.lessons.analogy import check_analogy_name, read_analogy
 from bybe.lessons.follow_ups import follow_up_for
 from bybe.lessons.free_checks import check_explanation
 from bybe.lessons.grading import grade_session
@@ -30,7 +32,7 @@ from bybe.progress.pool import is_active, pool_module_ids
 from bybe.progress.rules import manila_day
 
 # Teach Lino ("feynman") and the follow-ups built so far (DEC-042; Phase 6 adds the others)
-LESSON_TYPES = (TEACH_LINO, "jargon")
+LESSON_TYPES = (TEACH_LINO, "jargon", "analogy")
 
 
 class SessionFinished(LessonError):
@@ -63,6 +65,7 @@ class LessonServices:
     opener: object = None  # GeminiOpener (DEC-040); None keeps the fixed opening lines
     jargon_buster: object = None  # GeminiJargonBuster (DEC-042)
     checker: object = None  # GeminiChecker, for the Knowledge Check (DEC-031 item 3)
+    analogy_reader: object = None  # GeminiAnalogyReader, for Analogy Craft (DEC-042)
 
 
 def create_lesson_services(config):
@@ -73,6 +76,7 @@ def create_lesson_services(config):
         opener=create_opener(config),
         jargon_buster=create_jargon_buster(config),
         checker=create_checker(config),
+        analogy_reader=create_analogy_reader(config),
     )
 
 
@@ -215,6 +219,60 @@ def check_open(teaching_session, name):
             "SESSION_FINISHED",
             f"This session is already finished. Start a new session to keep teaching {name}.",
         )
+
+
+def craft_analogy(teaching_session, concept, analogy, explanation, services, config):
+    """Analogy Craft (DEC-042 item 4): the student compares the concept with something familiar
+    (`analogy`, the name on the ticket) and says how they work the same way; Lino lines up the
+    matching parts, and asks one clarification only when part of it is vague or misleading. The
+    answer to that clarification is the second (and last) message; the name is kept from the
+    first. Returns the saved TeachingAttempt (lesson type "analogy").
+
+    Raises NoFollowUp when Lino isn't offering Analogy Craft for this concept, LessonError
+    (NO_ANALOGY), and the same errors as teach_lesson.
+    """
+    name = duck_name(teaching_session)
+    check_can_teach(teaching_session, concept, name, config)
+    offer = follow_up_for(teaching_session, concept, config)
+    if offer is None or offer["kind"] != "analogy":
+        raise NoFollowUp(
+            "NO_FOLLOW_UP",
+            f"{name} isn't asking for an analogy about {concept.title} right now. "
+            "Keep teaching, or move on to the next concept!",
+        )
+
+    started = [a for a in earlier_messages(teaching_session, concept) if a.lesson_type == "analogy"]
+    if started:
+        analogy = started[0].needs["analogy"]
+        earlier = (started[0].explanation, started[-1].lino_reaction)
+    else:
+        if not isinstance(analogy, str) or not analogy.strip():
+            raise LessonError("NO_ANALOGY", f"Write what {concept.title} works like.")
+        analogy = check_analogy_name(analogy, config)
+        earlier = None
+    checked = check_explanation(
+        explanation, concept.content, config, reply=True, max_words=config["ANALOGY_MAX_WORDS"]
+    )
+    heard = read_analogy(
+        services.analogy_reader,
+        concept,
+        analogy,
+        checked.text,
+        earlier=earlier,
+        last=len(started) + 1 >= config["ANALOGY_MAX_MESSAGES"],
+    )
+    attempt = TeachingAttempt(
+        teaching_session=teaching_session,
+        concept=concept,
+        lesson_type="analogy",
+        explanation=checked.text,
+        lino_reaction=heard.reaction,
+        needs=heard.needs,
+        simplicity=None,
+    )
+    db.session.add(attempt)
+    db.session.commit()
+    return attempt
 
 
 def bust_jargon(teaching_session, concept, explanation, services, config):

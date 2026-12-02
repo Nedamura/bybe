@@ -2432,6 +2432,14 @@ If Gemini is unavailable, slow, or gives an unusable question (empty, not a ques
 - **Limits:** a question has 3 to 60 words (`CHECK_MIN_WORDS`, `CHECK_MAX_WORDS`), checked for length and words before any request.
 - **Seatwork screen (Figma "Session · Seatwork"):** the three stages, "Lino is doing his seatwork", and the progress card with one row per concept taught. Grading is one request, so the rows move on as time passes (about 2.6 seconds each), the last waits as "Answering" until the results arrive, and then all are ticked.
 
+**Implementation notes (step 6.3, 2026-12-02), within the approved scope:**
+
+- **When it is offered:** Lino's latest Teach Lino message leaves a topic only "mentioned", or its simplicity is below 0.4, with no believed wrong idea and no word he didn't understand (item 2's order). Offered like Jargon Buster: when the conversation ends, or once on "Next concept" / "Finish session".
+- **The ticket (Figma "Session · Analogy Craft"):** "The concept" and "Your analogy" (the student types its name on the ticket, at most 6 words and 40 characters), the "works like" stamp, then "How do they work the same way?" (at most 150 words). The big ticket is drawn in code with Figma's outline, notched corners, scalloped sides, shadow, and red inner line, so it grows with the matched parts; the small tickets, stamp, and icons are Figma's assets.
+- **Lino makes the connection (1 request):** Gemini lines up the matching parts (short noun phrases, at most 4); code keeps a pair only if its quote is in the student's words. Lino sums up the connection in his own words, with no question.
+- **A clarification only when needed (+1 request, the last):** when Gemini names a vague or misleading part of what the student said (never something left out), or code verifies a wrong idea. If Lino must ask but Gemini's reply has no question, a fixed puzzled line is used (quoting the student's words for a wrong idea), so he never goes along with one. The answer to his question is the second and last message; the analogy's name is kept from the first.
+- **Live check (Flash-Lite, 2026-12-02):** a clear analogy (student ID) gave two pairs and no question; a vague one (a library) got one question about it; a misleading one (a first name, "two rows can share it") was caught as a wrong idea and questioned. A first version of the prompt asked about a detail the student never mentioned (hinting at the notes) and joined quotes with "..."; both were fixed before handover.
+
 **Paper differences:** the paper's learning modes are chosen by the student; here Lino's state chooses a follow-up after the core back-and-forth, and Mind Trace is the challenge after confidence. Updates the "Learning modes" row under "Paper Revisions Needed".
 
 ---

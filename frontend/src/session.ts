@@ -12,7 +12,7 @@ import { el, fill, lino, staticUrl } from "./dom.js";
 import { required } from "./forms.js";
 import { showXpMoment } from "./moments.js";
 import { termCard, type TermCard } from "./term_card.js";
-import type { FollowUp, JargonNeeds, KnowledgeCheck, LessonMessage, PlannedLesson, TeachingSession, TopicState } from "./types.js";
+import type { AnalogyNeeds, AnalogyPair, FollowUp, JargonNeeds, KnowledgeCheck, LessonMessage, PlannedLesson, TeachingSession, TopicState } from "./types.js";
 
 const root = required<HTMLElement>("[data-session]");
 const sessionId = Number(root.dataset.sessionId);
@@ -184,16 +184,22 @@ function showChat(lesson: PlannedLesson): void {
   const entries: HTMLLIElement[] = [linoBubble(lesson.lino_line)];
   let jargonShown = false;
   for (const message of messages) {
-    if (message.lesson_type === "jargon" && !jargonShown) {
-      // A Jargon Buster's messages follow a small heading with the word (DEC-042)
+    if (message.lesson_type !== "feynman" && !jargonShown) {
+      // A follow-up's messages follow a small heading with its word or analogy (DEC-042)
       jargonShown = true;
-      const term = (message.needs as unknown as JargonNeeds).term;
-      entries.push(el("li", { class: "chat__divider", text: `Jargon Buster · ${term}` }));
+      const heading = message.lesson_type === "analogy"
+        ? `Analogy Craft · ${(message.needs as unknown as AnalogyNeeds).analogy}`
+        : `Jargon Buster · ${(message.needs as unknown as JargonNeeds).term}`;
+      entries.push(el("li", { class: "chat__divider", text: heading }));
     }
     entries.push(studentBubble(message.explanation), linoBubble(message.lino_reaction));
     const needs = message.needs as unknown as JargonNeeds;
     if (message.lesson_type === "jargon" && needs.understood) {
       entries.push(el("li", { class: "chat__understood" }, understoodCard(needs)));
+    }
+    const analogy = message.needs as unknown as AnalogyNeeds;
+    if (message.lesson_type === "analogy" && analogy.done && analogy.pairs.length > 0) {
+      entries.push(el("li", { class: "chat__pairs" }, pairList(analogy.pairs)));
     }
   }
   // An offer Lino made that the student hasn't answered yet stays at the end
@@ -399,6 +405,14 @@ function goToNext(): void {
 // ------------------------------------------------------------------ Lino's follow-up (DEC-042)
 
 type OfferState = "offered" | "declined";
+const BUILT_FOLLOW_UPS: FollowUp["kind"][] = ["jargon", "analogy"];
+
+/** Open the follow-up Lino offered (or one already started) for a concept. */
+function openFollowUp(lesson: PlannedLesson): void {
+  const kind = followUps.get(lesson.concept_id)?.kind ?? messagesAbout(lesson).find((m) => m.lesson_type !== "feynman")?.lesson_type;
+  if (kind === "analogy") openAnalogy(lesson);
+  else openJargon(lesson);
+}
 const OFFERS_KEY = `bybe.follow-ups.${sessionId}`;
 
 /** What happened to Lino's offer for a concept in this session, kept in the tab's storage. */
@@ -428,7 +442,7 @@ function saveOfferState(lesson: PlannedLesson, state: OfferState): void {
  * second button then does. Returns true if he offered. Only built types reach the page. */
 function offerIfPending(lesson: PlannedLesson, then: "next" | "finish" | null): boolean {
   const offer = followUps.get(lesson.concept_id);
-  if (!offer || offer.kind !== "jargon" || offerState(lesson) !== undefined) return false;
+  if (!offer || !BUILT_FOLLOW_UPS.includes(offer.kind) || offerState(lesson) !== undefined) return false;
   saveOfferState(lesson, "offered");
   const bubble = offerBubble(lesson, offer, then);
   chat.append(bubble);
@@ -447,7 +461,7 @@ function offerBubble(lesson: PlannedLesson, offer: FollowUp, then: "next" | "fin
     el("div", {},
       el("p", { class: "chat__text" }, el("span", { class: "chat__question", text: offer.line })),
       el("div", { class: "chat__choices" }, accept, later)));
-  accept.addEventListener("click", () => openJargon(lesson));
+  accept.addEventListener("click", () => openFollowUp(lesson));
   later.addEventListener("click", () => {
     saveOfferState(lesson, "declined");
     bubble.querySelector(".chat__choices")?.remove();
@@ -573,6 +587,7 @@ let card: TermCard | null = null;
 /** Back to the Teach Lino chat (showLesson then fills it). */
 function showTeachArea(): void {
   jargonArea.hidden = true;
+  analogyArea.hidden = true;
   for (const area of teachAreas) area.hidden = false;
   linoImage.hidden = false;
 }
@@ -607,6 +622,7 @@ function openJargon(lesson: PlannedLesson): void {
   if (!term) return;
   saveDraft();
   for (const area of teachAreas) area.hidden = true;
+  analogyArea.hidden = true;
   nap.hidden = true;
   topicGuide.hidden = true;
   linoImage.hidden = true;
@@ -994,3 +1010,239 @@ function showSeatworkProgress(): SeatworkProgress {
     },
   };
 }
+
+// ------------------------------------------------------------------ Analogy Craft (DEC-042)
+// When Lino wants more clarification, the student compares the concept with something familiar:
+// its name on the ticket ("Student ID") and how the two work the same way. Lino lines up the
+// matching parts on the ticket, and asks one clarification only when part of it is vague or
+// misleading (Figma "Session · Analogy Craft").
+
+const ANALOGY_MAX_WORDS = Number(root.dataset.analogyMaxWords);
+const analogyArea = required<HTMLElement>("[data-analogy]", root);
+const analogyLino = required<HTMLImageElement>("[data-analogy-lino]", root);
+const analogyBubble = required<HTMLElement>("[data-analogy-bubble]", root);
+const analogyTicket = required<HTMLElement>("[data-analogy-ticket]", root);
+const ticketStock = required<SVGSVGElement>("[data-ticket-stock]", root);
+const analogyConcept = required<HTMLElement>("[data-analogy-concept]", root);
+const analogyName = required<HTMLInputElement>("[data-analogy-name]", root);
+const analogyPairs = required<HTMLElement>("[data-analogy-pairs]", root);
+const analogyPairList = required<HTMLUListElement>("[data-analogy-pair-list]", root);
+const analogyExchange = required<HTMLOListElement>("[data-analogy-exchange]", root);
+const analogyForm = required<HTMLFormElement>("[data-analogy-form]", root);
+const analogyAsk = required<HTMLElement>("[data-analogy-ask]", root);
+const analogyBox = required<HTMLTextAreaElement>("[data-analogy-message]", root);
+const analogyProblem = required<HTMLElement>("[data-analogy-problem]", root);
+const analogyCount = required<HTMLElement>("[data-analogy-count]", root);
+const analogySend = required<HTMLButtonElement>("[data-analogy-send]", root);
+
+function analogyMessages(lesson: PlannedLesson): LessonMessage[] {
+  return messagesAbout(lesson).filter((message) => message.lesson_type === "analogy");
+}
+
+function setAnalogyLino(mood: "curious" | "happy" | "thinking" | "sleepy" | "confused"): void {
+  analogyLino.src = staticUrl(`lino/${mood}.svg`);
+}
+
+/** "Primary keys" -> "primary keys" (an acronym such as "SQL joins" stays as it is). */
+function inSentence(title: string): string {
+  return /^[A-Z][a-z]/.test(title) ? title.charAt(0).toLowerCase() + title.slice(1) : title;
+}
+
+/** The matched parts, one row each: the concept's part ⇄ the analogy's part (Figma). */
+function pairList(pairs: AnalogyPair[]): HTMLUListElement {
+  return el("ul", { class: "ticket__pair-list" }, ...pairs.map((pair) => pairRow(pair)));
+}
+
+function pairRow(pair: AnalogyPair): HTMLLIElement {
+  return el("li", { class: "ticket__pair" },
+    el("span", { text: pair.concept_part }),
+    el("img", { class: "ticket__pair-arrows", attrs: { src: staticUrl("analogy/pair-arrows.svg"), width: "17", height: "17", alt: "works like" } }),
+    el("span", { text: pair.analogy_part }));
+}
+
+function openAnalogy(lesson: PlannedLesson): void {
+  saveDraft();
+  for (const area of teachAreas) area.hidden = true;
+  jargonArea.hidden = true;
+  nap.hidden = true;
+  topicGuide.hidden = true;
+  linoImage.hidden = true;
+  analogyArea.hidden = false;
+  analogyProblem.hidden = true;
+
+  const tried = analogyMessages(lesson);
+  analogyBubble.textContent = `What's something familiar that works like ${inSentence(lesson.concept_title)}?`;
+  analogyConcept.textContent = lesson.concept_title;
+  const first = tried[0]?.needs as unknown as AnalogyNeeds | undefined;
+  analogyName.value = first ? first.analogy : analogyName.value;
+  analogyName.readOnly = first !== undefined; // the name is kept from the first message
+  analogyName.classList.toggle("ticket__name--set", first !== undefined);
+  fill(analogyExchange, ...tried.flatMap((message) => [studentBubble(message.explanation), linoBubble(message.lino_reaction)]));
+  showPairs(lesson);
+  updateAnalogyForm(lesson);
+  const done = tried.some((message) => (message.needs as unknown as AnalogyNeeds).done);
+  setAnalogyLino(done ? "happy" : "curious");
+  drawTicket();
+  conceptTitle.scrollIntoView({ block: "start", behavior: "smooth" });
+  if (!analogyForm.hidden) (analogyName.readOnly ? analogyBox : analogyName).focus({ preventScroll: true });
+}
+
+/** The latest matched parts (the answer to a clarification lines up the whole analogy again). */
+function showPairs(lesson: PlannedLesson): void {
+  const withPairs = analogyMessages(lesson)
+    .map((message) => (message.needs as unknown as AnalogyNeeds).pairs)
+    .filter((pairs) => pairs.length > 0);
+  const pairs = withPairs.at(-1) ?? [];
+  analogyPairs.hidden = pairs.length === 0;
+  fill(analogyPairList, ...pairs.map((pair) => pairRow(pair)));
+  drawTicket();
+}
+
+function updateAnalogyForm(lesson: PlannedLesson): void {
+  const tried = analogyMessages(lesson);
+  const done = tried.some((message) => (message.needs as unknown as AnalogyNeeds).done);
+  const canSend = !done && followUps.get(lesson.concept_id)?.kind === "analogy";
+  analogyForm.hidden = !canSend;
+  analogyAsk.textContent = tried.length > 0 ? `Answer ${lino()}` : "How do they work the same way?";
+  analogyBox.placeholder = tried.length > 0 ? "Write your answer…" : "Describe what the two have in common…";
+  const lastConcept = index >= plan.length - 1;
+  nextButton.classList.toggle("button--ready", done && !lastConcept);
+  finishButton.classList.toggle("button--ready", done && lastConcept);
+  updateAnalogyCount();
+}
+
+function updateAnalogyCount(): void {
+  const words = countWords(analogyBox.value);
+  const counted = `${words} ${words === 1 ? "word" : "words"}`;
+  analogyCount.textContent =
+    words > 0 && words < REPLY_MIN_WORDS ? `${counted} · at least ${REPLY_MIN_WORDS}`
+      : words > ANALOGY_MAX_WORDS ? `${counted} · at most ${ANALOGY_MAX_WORDS}`
+        : "";
+  const named = analogyName.value.trim() !== "";
+  analogySend.disabled = sending || !named || words < REPLY_MIN_WORDS || words > ANALOGY_MAX_WORDS;
+}
+
+analogyName.addEventListener("input", () => {
+  analogyProblem.hidden = true;
+  analogyName.classList.toggle("ticket__name--set", analogyName.value.trim() !== "");
+  updateAnalogyCount();
+});
+analogyBox.addEventListener("input", () => {
+  analogyProblem.hidden = true;
+  updateAnalogyCount();
+});
+analogyBox.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+    event.preventDefault();
+    analogyForm.requestSubmit();
+  }
+});
+analogyForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!analogySend.disabled) void sendAnalogy();
+});
+required<HTMLButtonElement>("[data-analogy-back]", root).addEventListener("click", () => showLesson(index));
+
+async function sendAnalogy(): Promise<void> {
+  const lesson = current();
+  const text = analogyBox.value;
+  sending = true;
+  analogyBox.disabled = true;
+  updateAnalogyCount();
+  analogyProblem.hidden = true;
+  nap.hidden = true;
+
+  const mine = studentBubble(text.trim());
+  const thinking = thinkingBubble();
+  analogyExchange.append(mine, thinking);
+  setAnalogyLino("thinking");
+  thinking.scrollIntoView({ block: "nearest", behavior: "smooth" });
+
+  const result = await post<LessonMessage>(`/api/sessions/${sessionId}/lessons`, {
+    concept_id: lesson.concept_id,
+    lesson_type: "analogy",
+    analogy: analogyName.value,
+    explanation: text,
+  });
+
+  sending = false;
+  analogyBox.disabled = false;
+  if (!result.ok) {
+    mine.remove();
+    thinking.remove();
+    if (result.error.code === "LINO_UNAVAILABLE") {
+      nap.hidden = false;
+      setAnalogyLino("sleepy");
+    } else {
+      setAnalogyLino("confused");
+      analogyProblem.textContent = result.error.message;
+      analogyProblem.hidden = false;
+    }
+    updateAnalogyCount();
+    return;
+  }
+
+  const message = result.data;
+  conversations.set(lesson.concept_id, [...messagesAbout(lesson), message]);
+  followUps.set(lesson.concept_id, message.follow_up ?? null);
+  mine.replaceWith(studentBubble(message.explanation));
+  thinking.replaceWith(linoBubble(message.lino_reaction));
+  analogyBox.value = "";
+  const needs = message.needs as unknown as AnalogyNeeds;
+  analogyName.value = needs.analogy;
+  analogyName.readOnly = true;
+  analogyName.classList.add("ticket__name--set");
+  showPairs(lesson);
+  setAnalogyLino(needs.done ? "happy" : "curious");
+  updateAnalogyForm(lesson);
+  if (!analogyForm.hidden) analogyBox.focus();
+}
+
+// ---- The ticket stock, drawn to the ticket's size (Figma's cut-edge ticket: notched corners,
+// scalloped sides, a hard ink shadow, and a red inner outline), so it grows with the matched parts
+
+function ticketPath(x0: number, y0: number, x1: number, y1: number, r: number, bump: number): string {
+  const c = (r * 2) / 3;
+  const parts = [`M${x0 + r} ${y0}H${x1 - r}`, `C${x1 - r} ${y0 + c} ${x1 - c} ${y0 + r} ${x1} ${y0 + r}`];
+  let y = y0 + r + 6.5;
+  parts.push(`V${y}`);
+  while (y + 10 <= y1 - r) {
+    parts.push(`C${x1 - bump} ${y + 2} ${x1 - bump} ${y + 4} ${x1} ${y + 6}V${y + 10}`);
+    y += 10;
+  }
+  parts.push(`V${y1 - r}`, `C${x1 - c} ${y1 - r} ${x1 - r} ${y1 - c} ${x1 - r} ${y1}`, `H${x0 + r}`);
+  parts.push(`C${x0 + r} ${y1 - c} ${x0 + c} ${y1 - r} ${x0} ${y1 - r}`);
+  y = y1 - r - 6.5;
+  parts.push(`V${y}`);
+  while (y - 10 >= y0 + r) {
+    parts.push(`C${x0 + bump} ${y - 2} ${x0 + bump} ${y - 4} ${x0} ${y - 6}V${y - 10}`);
+    y -= 10;
+  }
+  parts.push(`V${y0 + r}`, `C${x0 + c} ${y0 + r} ${x0 + r} ${y0 + c} ${x0 + r} ${y0}Z`);
+  return parts.join("");
+}
+
+function drawTicket(): void {
+  const width = analogyTicket.clientWidth;
+  const height = analogyTicket.clientHeight;
+  if (width === 0 || height === 0) return;
+  const svgNs = "http://www.w3.org/2000/svg";
+  const path = (d: string, attrs: Record<string, string>) => {
+    const element = document.createElementNS(svgNs, "path");
+    element.setAttribute("d", d);
+    for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, value);
+    return element;
+  };
+  ticketStock.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  ticketStock.setAttribute("width", String(width));
+  ticketStock.setAttribute("height", String(height));
+  ticketStock.replaceChildren(
+    path(ticketPath(2, 6, width - 2, height - 2, 23, 5.33), { class: "ticket__shadow" }),
+    path(ticketPath(2, 2, width - 2, height - 6, 23, 5.33), { class: "ticket__face" }),
+    path(ticketPath(15, 14, width - 15, height - 18, 22, 5.17), { class: "ticket__outline" }),
+  );
+}
+
+new ResizeObserver(() => {
+  if (!analogyArea.hidden) drawTicket();
+}).observe(analogyTicket);
