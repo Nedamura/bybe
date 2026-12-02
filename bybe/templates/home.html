@@ -9,7 +9,10 @@
 {% block title %}Home · Bybe{% endblock %}
 
 {% block main %}
-  {# Home fades in, part by part (data-fade, in --fade order), once home.ts has its data #}
+  {# The first time Home is shown in a visit (fade_in), it fades in part by part (data-fade, in
+     --fade order) once home.ts has its data; later visits show it straight away #}
+  <div class="home{% if fade_in %} home--intro{% endif %}" data-home>
+  {% if fade_in %}<noscript><style>.home--intro [data-fade] { opacity: 1; }</style></noscript>{% endif %}
   <header class="stage-header"><p class="label">Home</p></header>
 
   <p class="page-problem" data-page-problem role="alert" hidden></p>
@@ -22,8 +25,8 @@
       </div>
       <p class="iris__name" data-lino-name>{{ lino_name }}</p>
     </div>
-    {# A random greeting each visit (home.ts); this one shows if the script can't run #}
-    <h1 class="hero__title" id="greeting" data-greeting data-username="{{ current_user.username }}" data-fade style="--fade: 1">Hi, {{ current_user.username }}!</h1>
+    {# A random greeting each time, picked by Flask (pick_greeting) #}
+    <h1 class="hero__title" id="greeting" data-fade style="--fade: 1">{{ greeting }}</h1>
     <p class="hero__line" data-lino-line data-fade style="--fade: 2">&nbsp;</p>
   </section>
 
@@ -97,6 +100,7 @@
   </div>
 
   <p class="tip" data-fade style="--fade: 7"><span aria-hidden="true">✦</span> {{ lino_name }} learns best when you explain concepts using simple, everyday analogies.</p>
+  </div>
 {% endblock %}
 
 {% block scripts %}

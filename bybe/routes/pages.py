@@ -16,10 +16,12 @@ GET /login                      Log in
 GET /signup                     Create an account
 """
 
-from datetime import date, timedelta
+from datetime import UTC, date, timedelta
 from pathlib import Path
 
-from flask import Blueprint, abort, current_app, redirect, render_template, request
+import random
+
+from flask import Blueprint, abort, current_app, redirect, render_template, request, session
 from flask_login import current_user, login_required
 
 from bybe.accounts import LINO_COLORS, LINO_NAME_MAX_LENGTH
@@ -29,7 +31,7 @@ from bybe.models import StudyModule, TeachingSession, utc_now
 from bybe.progress.awards import progress_summary
 from bybe.progress.mastery import memory_summary, rank_summary, total_points
 from bybe.progress.pool import pool_summary
-from bybe.progress.rules import level_progress, manila_day
+from bybe.progress.rules import MANILA, level_progress, manila_day
 
 bp = Blueprint("pages", __name__)
 
@@ -96,20 +98,63 @@ def safe_next(value):
     return value
 
 
+# Home's greeting: one picked at random each time, never the same twice in a row (2026-12-02)
+GREETINGS = (
+    "Hi, {name}!",
+    "Welcome back, {name}!",
+    "Hey there, {name}!",
+    "{time_of_day}, {name}!",
+    "Good to see you!",
+    "Ready to teach?",
+    "Quack! You're back!",
+    "{duck} missed you!",
+    "Let's learn something!",
+    "Hello again!",
+)
+# Kept in the login session: whether Home has been shown this visit (it fades in only the first
+# time), and the last greeting's number
+HOME_SHOWN = "home_shown"
+LAST_GREETING = "last_greeting"
+
+
+def pick_greeting(name, duck, hour, last=None):
+    """(number, greeting): a random greeting that isn't the last one shown."""
+    number = random.choice([n for n in range(len(GREETINGS)) if n != last])
+    time_of_day = "Good morning" if hour < 12 else "Good afternoon" if hour < 18 else "Good evening"
+    return number, GREETINGS[number].format(name=name, duck=duck, time_of_day=time_of_day)
+
+
+def forget_home_visit():
+    """A new sign-in is a new visit: Home fades in again."""
+    session.pop(HOME_SHOWN, None)
+    session.pop(LAST_GREETING, None)
+
+
 @bp.get("/")
 @login_required
 def home():
-    """Home. Flask renders Lino's memory (the rank and what he remembers, 2026-12-02); home.ts
-    fills in the rest. The unfinished session lets Next up say Continue for its module."""
+    """Home. Flask renders the greeting and Lino's memory (the rank and what he remembers,
+    2026-12-02); home.ts fills in the rest. The unfinished session lets Next up say Continue for
+    its module. Home fades in only the first time it is shown in a visit."""
     config = current_app.config
     today = manila_day(utc_now())
     # The same rank check as GET /api/me (it may start a warning), so it is saved
     progress = progress_summary(current_user, config, today)
     db.session.commit()
     open_session = session_to_continue()
+
+    first_time = not session.get(HOME_SHOWN)
+    session[HOME_SHOWN] = True
+    hour = utc_now().replace(tzinfo=UTC).astimezone(MANILA).hour
+    number, greeting = pick_greeting(
+        current_user.username, current_user.lino_name, hour, session.get(LAST_GREETING)
+    )
+    session[LAST_GREETING] = number
     return render_template(
         "home.html",
         active_page="home",
+        greeting=greeting,
+        fade_in=first_time,
         mastery=progress["mastery"],
         memory=memory_summary(current_user.id, today, config),
         open_session=open_session,

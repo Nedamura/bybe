@@ -8,7 +8,7 @@ from datetime import timedelta
 
 import pytest
 from markupsafe import escape
-from conftest import put_in_pool, sign_up_and_in
+from conftest import TEST_PASSWORD, put_in_pool, sign_up_and_in
 
 from bybe.extensions import db
 from bybe.importing.subject_areas import SUBJECT_AREAS
@@ -88,7 +88,61 @@ def test_home_has_the_pieces_its_script_fills_in(client):
     for hook in ("data-lino-image", "data-lino-line", "data-stats", "data-actions",
                  "data-next-up", "data-page-problem"):
         assert hook in page
-    assert "Hi, tester!" in page
+    assert 'id="greeting"' in page  # a random greeting (test_home_greets_with_a_random_line)
+
+
+def greeting_of(page):
+    start = page.index('id="greeting"')
+    return page[page.index(">", start) + 1 : page.index("</h1>", start)]
+
+
+def test_home_fades_in_only_the_first_time_in_a_visit(client):
+    first = client.get("/").get_data(as_text=True)
+    again = client.get("/").get_data(as_text=True)
+
+    assert 'class="home home--intro"' in first
+    assert 'class="home"' in again and "home--intro" not in again
+
+    # Signing in again is a new visit
+    client.post("/api/auth/logout")
+    client.post("/api/auth/login", json={"username": "tester", "password": TEST_PASSWORD})
+    assert "home--intro" in client.get("/").get_data(as_text=True)
+
+
+def test_home_greets_with_a_random_line_never_twice_in_a_row(client):
+    client.user.lino_name = "Boisonius"
+    db.session.commit()
+
+    greetings = [greeting_of(client.get("/").get_data(as_text=True)) for _ in range(12)]
+
+    assert all(a != b for a, b in zip(greetings, greetings[1:]))
+    assert len(set(greetings)) > 2
+    allowed = {
+        "Hi, tester!", "Welcome back, tester!", "Hey there, tester!", "Good morning, tester!",
+        "Good afternoon, tester!", "Good evening, tester!", "Good to see you!", "Ready to teach?",
+        "Quack! You&#39;re back!", "Boisonius missed you!", "Let&#39;s learn something!",
+        "Hello again!",
+    }
+    assert set(greetings) <= allowed
+
+
+def test_the_time_of_day_greeting_follows_the_hour():
+    from bybe.routes.pages import GREETINGS, pick_greeting
+
+    timed = GREETINGS.index("{time_of_day}, {name}!")
+    others = [n for n in range(len(GREETINGS)) if n != timed]
+
+    def greet(hour):
+        # The pick is random: pick until the time-of-day greeting comes up
+        for _ in range(200):
+            number, text = pick_greeting("ana", "Lino", hour, last=others[0])
+            if number == timed:
+                return text
+        raise AssertionError("the time-of-day greeting never came up")
+
+    assert greet(8) == "Good morning, ana!"
+    assert greet(14) == "Good afternoon, ana!"
+    assert greet(20) == "Good evening, ana!"
 
 
 def pool_module(user, title, concept_titles):

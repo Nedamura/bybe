@@ -4370,14 +4370,15 @@ a.choice:hover {
 }
 
 /* ---------------------------------------------------------------- Home fading in */
-/* home.ts adds .home-loading while it fetches the page's data, then .home-ready: each part
-   (data-fade) rises in, one after another in --fade order. Without the script nothing is hidden. */
+/* The first time Home is shown in a visit, Flask marks it .home--intro: its parts (data-fade) are
+   hidden from the first paint, and once home.ts has the page's data it adds .home--ready and each
+   part rises in, one after another in --fade order. Later visits have no .home--intro. */
 
-.home-loading [data-fade] {
+.home--intro [data-fade] {
   opacity: 0;
 }
 
-.home-ready [data-fade] {
+.home--intro.home--ready [data-fade] {
   animation: home-fade-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
   animation-delay: calc(var(--fade, 0) * 90ms);
 }
@@ -4394,7 +4395,8 @@ a.choice:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-ready [data-fade] {
+  .home--intro.home--ready [data-fade] {
     animation: none;
+    opacity: 1;
   }
 }

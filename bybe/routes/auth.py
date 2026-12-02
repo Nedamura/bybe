@@ -24,6 +24,7 @@ from bybe.extensions import db
 from bybe.models import User, utc_now
 from bybe.progress.awards import progress_summary
 from bybe.progress.rules import manila_day
+from bybe.routes.pages import forget_home_visit
 
 bp = Blueprint("auth", __name__, url_prefix="/api")
 
@@ -77,6 +78,7 @@ def signup():
         db.session.rollback()
         return USERNAME_TAKEN
     login_user(user, remember=True)
+    forget_home_visit()  # a new visit: Home fades in again
     return account(user), 201
 
 
@@ -90,12 +92,14 @@ def login():
             "error": "That username and password don't match.",
         }, 401
     login_user(user, remember=True)
+    forget_home_visit()  # a new visit: Home fades in again
     return account(user)
 
 
 @bp.post("/auth/logout")
 def logout():
     logout_user()
+    forget_home_visit()
     return {"signed_in": False}
 
 
