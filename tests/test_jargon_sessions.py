@@ -1,10 +1,12 @@
-"""Tests for Jargon Buster through the session endpoints (DEC-042, step 6.1).
+"""Tests for Jargon Buster through the session endpoints: a detour inside the Teach Lino chat
+(DEC-042, DEC-043; steps 6.1 and 6.6).
 
 Gemini is replaced by fakes (the helpers from test_sessions.py, plus a fake Jargon Buster).
 """
 
 import pytest
 from test_sessions import (
+    EXPLANATION,
     NOTES,
     FakeGrader,
     FakeListener,
@@ -27,6 +29,8 @@ from conftest import put_in_pool
 SESSIONS_URL = "/api/sessions"
 LIFO_EXPLANATION = "A stack follows LIFO, so you push plates onto the top and pop them off the top."
 BUSTED = "LIFO means the last plate you put on is the first plate you take off."
+# The concept's notes name LIFO, so it is a term worth a detour (DEC-043 item 2)
+LIFO_NOTES = NOTES + "\nStacks follow LIFO: last in, first out."
 
 
 def flags_lifo(**changes):
@@ -40,6 +44,7 @@ def busted(**changes):
         "on_topic": True,
         "explains_term": True,
         "wrong_ideas": [],
+        "unexplained_terms": [],
         "lino_reaction": "So the last plate on is the first plate off!",
         "what_lino_understood": "LIFO means the last thing put in is the first taken out.",
     }
@@ -69,8 +74,10 @@ def services(app):
 
 @pytest.fixture
 def concept_id(client):
-    module = StudyModule(user_id=client.user.id, title="Data structures", content=NOTES)
-    module.concepts.append(Concept(position=1, title="Stacks", content=NOTES, key_terms=["stack"]))
+    module = StudyModule(user_id=client.user.id, title="Data structures", content=LIFO_NOTES)
+    module.concepts.append(
+        Concept(position=1, title="Stacks", content=LIFO_NOTES, key_terms=["stack"])
+    )
     db.session.add(module)
     db.session.commit()
     put_in_pool(module)
@@ -82,30 +89,47 @@ def bust(client, session_id, concept_id, explanation=BUSTED, **extra):
     return client.post(f"{SESSIONS_URL}/{session_id}/lessons", json=body)
 
 
-# ---------------------------------------------------------------- Lino offers it
+def skip(client, session_id, concept_id):
+    body = {"concept_id": concept_id}
+    return client.post(f"{SESSIONS_URL}/{session_id}/detours/skip", json=body)
 
 
-def test_a_word_lino_didnt_understand_is_offered_as_jargon_buster(client, services, concept_id):
+# ---------------------------------------------------------------- Lino leads into it
+
+
+def test_a_term_lino_didnt_understand_starts_jargon_buster(client, services, concept_id):
     session_id = start(client)
 
     lesson = teach(client, session_id, concept_id, LIFO_EXPLANATION).get_json()
 
-    offer = lesson["follow_up"]
-    assert offer["kind"] == "jargon"
-    assert offer["term"] == "LIFO"
-    assert '"LIFO"' in offer["line"]
-    assert offer["tries_left"] == 3
+    detour = lesson["detour"]
+    assert detour["kind"] == "jargon"
+    assert detour["term"] == "LIFO"
+    assert detour["started"] is False
+    assert '"LIFO"' in detour["line"]  # Lino leads into it in his own words
+    assert detour["tries_left"] == 3
     session = client.get(f"{SESSIONS_URL}/{session_id}").get_json()
-    assert session["follow_ups"] == {str(concept_id): offer}  # a reopened page can offer it
+    assert session["detours"] == {str(concept_id): detour}  # a reopened page goes on there
 
 
-def test_jargon_buster_isnt_offered_while_lino_believes_a_wrong_idea(client, services, concept_id):
+def test_a_word_that_isnt_a_term_of_the_concept_starts_nothing(client, services, concept_id):
+    services.listener.answer = heard(wrong_ideas=[], unexplained_terms=["cafeteria"])
+    session_id = start(client)
+
+    text = "A stack is like plates in the cafeteria, you push them on the top and pop them off."
+    lesson = teach(client, session_id, concept_id, text).get_json()
+
+    assert lesson["detour"] is None
+
+
+def test_no_detour_while_lino_believes_a_wrong_idea(client, services, concept_id):
     services.listener.answer = heard(unexplained_terms=["LIFO"])  # with the wrong idea about pop
     session_id = start(client)
 
-    lesson = teach(client, session_id, concept_id).get_json()
+    lesson = teach(client, session_id, concept_id, f"{EXPLANATION} It follows LIFO.").get_json()
 
-    assert lesson["follow_up"] is None
+    assert lesson["needs"]["wrong_ideas"]  # verified: the student said it
+    assert lesson["detour"] is None
     assert bust(client, session_id, concept_id).status_code == 409
     assert services.jargon_buster.sent == []
 
@@ -113,9 +137,11 @@ def test_jargon_buster_isnt_offered_while_lino_believes_a_wrong_idea(client, ser
 # ---------------------------------------------------------------- busting the word
 
 
-def test_busting_the_word_saves_a_jargon_lesson(client, services, concept_id):
+def test_busting_the_word_saves_a_jargon_lesson_and_goes_back_to_the_chat(
+    client, services, concept_id
+):
     session_id = start(client)
-    teach(client, session_id, concept_id, LIFO_EXPLANATION)
+    started = teach(client, session_id, concept_id, LIFO_EXPLANATION).get_json()["detour"]
 
     response = bust(client, session_id, concept_id, f"  {BUSTED}  ", term="something else")
 
@@ -125,16 +151,17 @@ def test_busting_the_word_saves_a_jargon_lesson(client, services, concept_id):
     assert services.jargon_buster.sent == [("LIFO", BUSTED)]
     assert lesson["lesson_type"] == "jargon"
     assert lesson["explanation"] == BUSTED
-    assert lesson["lino_reaction"] == "So the last plate on is the first plate off!"
     assert lesson["needs"]["term"] == "LIFO"
     assert lesson["needs"]["understood"] is True
-    assert lesson["needs"]["what_lino_understood"].startswith("LIFO means")
-    assert lesson["follow_up"] is None  # busted: at most one follow-up per concept
+    assert lesson["needs"]["lead"] == started["line"]  # kept for the chat's history
+    assert lesson["detour"] is None  # busted: back to the chat
     assert lesson["messages_left"] == 3  # Jargon Buster doesn't use up Teach Lino messages
     assert [saved.lesson_type for saved in saved_lessons()] == ["feynman", "jargon"]
 
 
-def test_without_an_offer_jargon_buster_is_refused_without_a_request(client, services, concept_id):
+def test_without_a_detour_jargon_buster_is_refused_without_a_request(
+    client, services, concept_id
+):
     services.listener.answer = heard(wrong_ideas=[])  # no word Lino didn't understand
     session_id = start(client)
     teach(client, session_id, concept_id)
@@ -161,15 +188,27 @@ def test_a_word_not_understood_can_be_tried_again_until_tries_run_out(
 
     first = bust(client, session_id, concept_id).get_json()
     assert first["needs"]["understood"] is False
-    assert first["follow_up"]["term"] == "LIFO"  # still on offer, with the same word
-    assert first["follow_up"]["tries_left"] == 2
-    bust(client, session_id, concept_id)
+    assert first["detour"] == {
+        "kind": "jargon", "term": "LIFO", "started": True, "line": "", "tries_left": 2,
+    }
+    assert "lead" not in bust(client, session_id, concept_id).get_json()["needs"]
     third = bust(client, session_id, concept_id).get_json()
-    assert third["follow_up"] is None  # out of tries: Lino lets it go
+    assert third["detour"] is None  # out of tries: Lino lets it go, back to the chat
 
-    response = bust(client, session_id, concept_id)
-    assert response.status_code == 409
+    assert bust(client, session_id, concept_id).status_code == 409
     assert len(services.jargon_buster.sent) == 3
+
+
+def test_a_word_in_the_explanation_of_another_leads_into_its_own_detour(
+    client, services, concept_id
+):
+    services.jargon_buster.answer = busted(unexplained_terms=["undo"])
+    session_id = start(client)
+    teach(client, session_id, concept_id, LIFO_EXPLANATION)
+
+    lesson = bust(client, session_id, concept_id, "LIFO is how undo works: last in, first out.")
+
+    assert lesson.get_json()["detour"]["term"] == "undo"  # "undo" is in the notes too
 
 
 def test_a_jargon_explanation_must_be_short(client, services, concept_id):
@@ -194,13 +233,56 @@ def test_lino_taking_a_nap_during_jargon_buster_saves_nothing(client, services, 
     assert [saved.lesson_type for saved in saved_lessons()] == ["feynman"]
 
 
+# ---------------------------------------------------------------- "Skip this"
+
+
+def test_skipping_goes_back_to_the_chat_and_the_word_isnt_asked_again(
+    client, services, concept_id
+):
+    session_id = start(client)
+    teach(client, session_id, concept_id, LIFO_EXPLANATION)
+
+    response = skip(client, session_id, concept_id)
+
+    assert response.status_code == 200
+    assert response.get_json() == {"detour": None}
+    skipped = saved_lessons()[0].needs["skipped"]
+    assert skipped["kind"] == "jargon"
+    assert skipped["term"] == "LIFO"
+    assert '"LIFO"' in skipped["line"]
+    # the chat goes on; LIFO again in a later message isn't asked about again
+    assert teach(client, session_id, concept_id, LIFO_EXPLANATION).get_json()["detour"] is None
+
+
+def test_nothing_to_skip_is_refused(client, services, concept_id):
+    services.listener.answer = heard(wrong_ideas=[])
+    session_id = start(client)
+    teach(client, session_id, concept_id)
+
+    response = skip(client, session_id, concept_id)
+
+    assert response.status_code == 409
+    assert response.get_json()["error_code"] == "NO_FOLLOW_UP"
+
+
+def test_a_skipped_word_stays_in_lino_s_memory(client, services, concept_id):
+    session_id = start(client)
+    teach(client, session_id, concept_id, LIFO_EXPLANATION)
+    skip(client, session_id, concept_id)
+    services.listener.answer = heard(wrong_ideas=[])
+    teach(client, session_id, concept_id, "And peek just looks at the top plate.")
+
+    finish(client, session_id)
+
+    memory = db.session.scalar(db.select(ConceptProgress))
+    assert memory.open_needs["unexplained_terms"] == ["LIFO"]
+
+
 # ---------------------------------------------------------------- the conversation goes on
 
 
 def test_lino_hears_the_jargon_turn_and_the_topic_guide_carries_over(client, services, concept_id):
-    services.listener.answer = flags_lifo(
-        topics=[{"topic": "stack", "state": "explained"}]
-    )
+    services.listener.answer = flags_lifo(topics=[{"topic": "stack", "state": "explained"}])
     session_id = start(client)
     teach(client, session_id, concept_id, LIFO_EXPLANATION)
     bust(client, session_id, concept_id)
@@ -224,20 +306,3 @@ def test_a_busted_word_is_not_left_in_lino_s_memory_or_notes(client, services, c
     assert memory.open_needs["unexplained_terms"] == []
     teaching_session = saved_lessons()[0].teaching_session
     assert all(not note["words"] for note in lino_notes(teaching_session))
-
-
-def test_a_word_left_open_stays_in_lino_s_memory_and_is_offered_next_time(
-    client, services, concept_id
-):
-    first = start(client)
-    teach(client, first, concept_id, LIFO_EXPLANATION)
-    finish(client, first)  # the student didn't bust it
-    assert db.session.scalar(db.select(ConceptProgress)).open_needs["unexplained_terms"] == [
-        "LIFO"
-    ]
-
-    services.listener.answer = heard(wrong_ideas=[])  # LIFO isn't mentioned this time
-    second = start(client)
-    lesson = teach(client, second, concept_id, "Push puts a plate on and pop takes one off.")
-
-    assert lesson.get_json()["follow_up"]["term"] == "LIFO"

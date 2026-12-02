@@ -5,14 +5,20 @@
 // concept is the explanation; later ones are replies in the same conversation, which Lino hears
 // together with the earlier turns (DEC-033 item 4). The session's messages come from
 // GET /api/sessions/<id>, so an unfinished session continues where the student left off.
+//
+// The chat is the home of every lesson type (DEC-043): after each message the server says whether
+// Lino leads the student into a detour (Jargon Buster on a word, or Analogy Craft). The detour
+// happens inside the same chat, between "↳ Detour" and "↩ Back to teaching" markers, and the one
+// message box switches to it; "Skip this" goes back to the chat.
 
 import { get, post, type ApiError } from "./api.js";
-import { splitReply } from "./chat_text.js";
+import { lastQuestion, splitReply } from "./chat_text.js";
+import { backMarker, detourMarker, drawTicket, inSentence, jargonStage, skippedNote, ticketItem, understoodCard } from "./detour_view.js";
 import { el, fill, lino, staticUrl } from "./dom.js";
 import { required } from "./forms.js";
 import { showXpMoment } from "./moments.js";
-import { termCard, type TermCard } from "./term_card.js";
-import type { AnalogyNeeds, AnalogyPair, FollowUp, JargonNeeds, KnowledgeCheck, LessonMessage, PlannedLesson, TeachingSession, TopicState } from "./types.js";
+import type { CardState, TermCard } from "./term_card.js";
+import type { AnalogyNeeds, Detour, JargonNeeds, KnowledgeCheck, LessonMessage, PlannedLesson, TeachingSession, TopicState } from "./types.js";
 
 const root = required<HTMLElement>("[data-session]");
 const sessionId = Number(root.dataset.sessionId);
@@ -24,6 +30,7 @@ const MAX_MESSAGES = Number(root.dataset.maxMessages);
 const XP_PER_LESSON = Number(root.dataset.xpPerLesson);
 const XP_LESSONS_COUNTED = Number(root.dataset.xpLessonsCounted);
 const JARGON_MAX_WORDS = Number(root.dataset.jargonMaxWords);
+const ANALOGY_MAX_WORDS = Number(root.dataset.analogyMaxWords);
 
 // The frame
 const conceptTitle = required<HTMLElement>("[data-concept-title]", root);
@@ -43,20 +50,22 @@ const messageBox = required<HTMLTextAreaElement>("[data-message]", root);
 const messageProblem = required<HTMLElement>("[data-message-problem]", root);
 const wordCount = required<HTMLElement>("[data-word-count]", root);
 const sendButton = required<HTMLButtonElement>("[data-send]", root);
+const skipButton = required<HTMLButtonElement>("[data-skip]", root);
 const conversationDone = required<HTMLElement>("[data-conversation-done]", root);
 const gotIt = required<HTMLElement>("[data-got-it]", root);
 const gotItText = required<HTMLElement>("[data-got-it-text]", root);
-const teachAreas = root.querySelectorAll<HTMLElement>("[data-teach-area]");
 // Finishing
 const finishAsk = required<HTMLElement>("[data-finish-ask]", root);
 
 let plan: PlannedLesson[] = [];
 let index = 0;
-// concept id -> messages, oldest first: the Teach Lino conversation and any follow-up's messages
+// concept id -> messages, oldest first: the Teach Lino conversation and its detours' messages
 const conversations = new Map<number, LessonMessage[]>();
 const drafts = new Map<number, string>(); // concept id -> what the student was typing
-// concept id -> the follow-up Lino offers for it now (DEC-042), as the server chose it
-const followUps = new Map<number, FollowUp | null>();
+// concept id -> the detour Lino is leading the student into now (DEC-043), as the server chose it
+const detours = new Map<number, Detour | null>();
+// "concept:word" -> how its term card was last shown, so a change (cracking, splitting) animates
+const cardStates = new Map<string, CardState>();
 // The session's Knowledge Check, once asked (DEC-031 item 3)
 let knowledgeCheck: KnowledgeCheck | null = null;
 let sending = false;
@@ -80,8 +89,8 @@ async function load(): Promise<void> {
     conversations.set(message.concept_id, messages);
   }
   knowledgeCheck = result.data.knowledge_check ?? null;
-  for (const [concept, followUp] of Object.entries(result.data.follow_ups ?? {})) {
-    followUps.set(Number(concept), followUp);
+  for (const [concept, detour] of Object.entries(result.data.detours ?? {})) {
+    detours.set(Number(concept), detour);
   }
   begin.disabled = false;
   begin.addEventListener("click", () => {
@@ -103,20 +112,22 @@ function messagesAbout(lesson: PlannedLesson): LessonMessage[] {
   return conversations.get(lesson.concept_id) ?? [];
 }
 
-/** The Teach Lino messages about a concept (a follow-up's messages left out): they set the
- * topic guide, "Lino gets it", and the message limit. */
+/** The Teach Lino messages about a concept (detours' messages left out): they set the topic
+ * guide, "Lino gets it", and the message limit. */
 function teachMessages(lesson: PlannedLesson): LessonMessage[] {
   return messagesAbout(lesson).filter((message) => message.lesson_type === "feynman");
-}
-
-function jargonMessages(lesson: PlannedLesson): LessonMessage[] {
-  return messagesAbout(lesson).filter((message) => message.lesson_type === "jargon");
 }
 
 function current(): PlannedLesson {
   const lesson = plan[index];
   if (lesson === undefined) throw new Error("No lesson at this place in the plan");
   return lesson;
+}
+
+/** The detour Lino is leading the student into now for this concept, or null (the chat). */
+function detourNow(lesson: PlannedLesson): Detour | null {
+  const detour = detours.get(lesson.concept_id) ?? null;
+  return detour && (detour.kind === "jargon" || detour.kind === "analogy") ? detour : null;
 }
 
 // ------------------------------------------------------------------ the frame
@@ -142,7 +153,6 @@ function showLesson(position: number): void {
   nap.hidden = true;
   messageProblem.hidden = true;
   messageBox.value = drafts.get(lesson.concept_id) ?? "";
-  showTeachArea();
   showChat(lesson);
   showTopics(lesson);
   updateComposer();
@@ -178,36 +188,144 @@ function thinkingBubble(): HTMLLIElement {
     el("p", { class: "chat__text" }, el("span", { class: "dots", attrs: { "aria-hidden": "true" } }, "•", "•", "•")));
 }
 
-function showChat(lesson: PlannedLesson): void {
-  const messages = messagesAbout(lesson);
-  // Lino opens with his line for this lesson, such as "Ooh, Primary keys! Can you teach me that one?"
-  const entries: HTMLLIElement[] = [linoBubble(lesson.lino_line)];
-  let jargonShown = false;
-  for (const message of messages) {
-    if (message.lesson_type !== "feynman" && !jargonShown) {
-      // A follow-up's messages follow a small heading with its word or analogy (DEC-042)
-      jargonShown = true;
-      const heading = message.lesson_type === "analogy"
-        ? `Analogy Craft · ${(message.needs as unknown as AnalogyNeeds).analogy}`
-        : `Jargon Buster · ${(message.needs as unknown as JargonNeeds).term}`;
-      entries.push(el("li", { class: "chat__divider", text: heading }));
+interface ChatBlock {
+  kind: "chat";
+  message: LessonMessage;
+}
+
+interface DetourBlock {
+  kind: "detour";
+  type: "jargon" | "analogy";
+  term: string | null;
+  messages: LessonMessage[];
+  lead: string; // what Lino said to start it
+  skipped: boolean;
+  open: boolean; // Lino is waiting for the student's answer in it
+}
+
+type Skip = { kind: "jargon" | "analogy"; term: string | null; line: string };
+
+/** The conversation as blocks: Teach Lino messages, and detours (runs of one detour's messages,
+ * skipped detours, and the one Lino is leading into now). */
+function blocksFor(lesson: PlannedLesson): (ChatBlock | DetourBlock)[] {
+  const blocks: (ChatBlock | DetourBlock)[] = [];
+  for (const message of messagesAbout(lesson)) {
+    const last = blocks.at(-1);
+    if (message.lesson_type === "jargon" || message.lesson_type === "analogy") {
+      const term = message.lesson_type === "jargon" ? (message.needs as unknown as JargonNeeds).term : null;
+      if (last?.kind === "detour" && last.type === message.lesson_type && !last.skipped && sameWord(last.term, term)) {
+        last.messages.push(message);
+      } else {
+        blocks.push({ kind: "detour", type: message.lesson_type, term, messages: [message],
+          lead: String(message.needs.lead ?? ""), skipped: false, open: false });
+      }
+    } else {
+      blocks.push({ kind: "chat", message });
     }
-    entries.push(studentBubble(message.explanation), linoBubble(message.lino_reaction));
-    const needs = message.needs as unknown as JargonNeeds;
-    if (message.lesson_type === "jargon" && needs.understood) {
-      entries.push(el("li", { class: "chat__understood" }, understoodCard(needs)));
-    }
-    const analogy = message.needs as unknown as AnalogyNeeds;
-    if (message.lesson_type === "analogy" && analogy.done && analogy.pairs.length > 0) {
-      entries.push(el("li", { class: "chat__pairs" }, pairList(analogy.pairs)));
+    const skipped = message.needs.skipped as Skip | undefined;
+    if (skipped) {
+      const latest = blocks.at(-1);
+      if (latest?.kind === "detour" && latest.type === skipped.kind && sameWord(latest.term, skipped.term)) {
+        latest.skipped = true; // skipped part-way through
+      } else {
+        blocks.push({ kind: "detour", type: skipped.kind, term: skipped.term, messages: [], lead: skipped.line,
+          skipped: true, open: false });
+      }
     }
   }
-  // An offer Lino made that the student hasn't answered yet stays at the end
-  const offer = followUps.get(lesson.concept_id);
-  if (offer && offerState(lesson) === "offered") entries.push(offerBubble(lesson, offer, null));
-  fill(chat, ...entries);
-  setLino(messages.length > 0 ? "happy" : "curious");
+  const detour = detourNow(lesson);
+  if (detour?.started) {
+    const latest = blocks.at(-1);
+    if (latest?.kind === "detour") latest.open = true;
+  } else if (detour) {
+    blocks.push({ kind: "detour", type: detour.kind as "jargon" | "analogy", term: detour.term, messages: [],
+      lead: detour.line, skipped: false, open: true });
+  }
+  return blocks;
 }
+
+function sameWord(a: string | null, b: string | null): boolean {
+  return (a ?? "").toLowerCase() === (b ?? "").toLowerCase();
+}
+
+/** The question in Lino's latest Teach Lino reply, which waits while a detour happens. */
+function pendingQuestion(lesson: PlannedLesson): string {
+  const reply = teachMessages(lesson).at(-1)?.lino_reaction ?? lesson.lino_line;
+  return lastQuestion(reply);
+}
+
+function showChat(lesson: PlannedLesson): void {
+  // Lino opens with his line for this lesson, such as "Ooh, Primary keys! Can you teach me that one?"
+  const entries: HTMLLIElement[] = [linoBubble(lesson.lino_line)];
+  const blocks = blocksFor(lesson);
+  const animations: (() => void)[] = [];
+  blocks.forEach((block, place) => {
+    const next = blocks[place + 1];
+    if (block.kind === "chat") {
+      entries.push(studentBubble(block.message.explanation));
+      // When Lino leads into a detour right after this message, his own question waits for the
+      // detour to end: here he only says what he took in (if anything; his lead line follows)
+      const reply = block.message.lino_reaction;
+      const recap = splitReply(reply).recap;
+      if (next?.kind !== "detour") entries.push(linoBubble(reply));
+      else if (recap) entries.push(linoBubble(recap));
+      return;
+    }
+    entries.push(...detourEntries(lesson, block, animations));
+    if (!block.open && next?.kind !== "detour") {
+      entries.push(backMarker());
+      const question = pendingQuestion(lesson);
+      if (next === undefined && question) entries.push(linoBubble(`Okay, back to ${inSentence(lesson.concept_title)}! ${question}`));
+    }
+  });
+  fill(chat, ...entries);
+  for (const ticket of chat.querySelectorAll<HTMLElement>(".ticket")) drawTicket(ticket);
+  if (animations.length > 0) requestAnimationFrame(() => requestAnimationFrame(() => animations.forEach((run) => run())));
+  const nameField = chat.querySelector<HTMLInputElement>("#analogy-name");
+  nameField?.addEventListener("input", () => {
+    messageProblem.hidden = true;
+    nameField.classList.toggle("ticket__name--set", nameField.value.trim() !== "");
+    updateWordCount();
+  });
+  setLino(messagesAbout(lesson).length > 0 ? "happy" : "curious");
+}
+
+/** A detour's entries: its marker, Lino's line, the card or ticket, its messages, and "What Lino
+ * understood". A term card whose state changed since it was last shown animates (cracks or
+ * splits) once it is on the page. */
+function detourEntries(lesson: PlannedLesson, block: DetourBlock, animations: (() => void)[]): HTMLLIElement[] {
+  const entries: HTMLLIElement[] = [];
+  entries.push(detourMarker(block.type === "jargon" ? `Jargon Buster · ${block.term ?? ""}` : "Analogy Craft"));
+  if (block.lead) entries.push(linoBubble(block.lead));
+  if (block.type === "jargon") {
+    const term = block.term ?? "";
+    const busted = block.messages.find((message) => (message.needs as unknown as JargonNeeds).understood);
+    const state: CardState = busted ? "busted" : block.messages.length > 0 ? "cracked" : "whole";
+    const key = `${lesson.concept_id}:${term.toLowerCase()}`;
+    const shown = cardStates.get(key);
+    const { item, card } = jargonStage(term, shown && shown !== state ? shown : state);
+    animations.push(() => card.layout()); // measured once it is on the page, with its font
+    if (shown && shown !== state) animations.push(() => card.setState(state));
+    cardStates.set(key, state);
+    item.dataset.cardKey = key;
+    activeCards.set(key, card);
+    entries.push(item);
+  } else {
+    const first = block.messages[0]?.needs as unknown as AnalogyNeeds | undefined;
+    const withPairs = block.messages.map((message) => (message.needs as unknown as AnalogyNeeds).pairs).filter((pairs) => pairs.length > 0);
+    entries.push(ticketItem(lesson.concept_title, first ? first.analogy : block.open ? null : "", withPairs.at(-1) ?? []).item);
+  }
+  for (const message of block.messages) {
+    entries.push(studentBubble(message.explanation), linoBubble(message.lino_reaction));
+    const needs = message.needs as unknown as JargonNeeds;
+    if (message.lesson_type === "jargon" && needs.understood) entries.push(understoodCard(needs.term, needs.what_lino_understood));
+  }
+  if (block.skipped) entries.push(skippedNote());
+  return entries;
+}
+
+// The term cards on the page, by "concept:word", so sending can crack the open one at once
+const activeCards = new Map<string, TermCard>();
 
 // ------------------------------------------------------------------ the topic guide (DEC-035)
 
@@ -245,8 +363,12 @@ function countWords(text: string): number {
   return trimmed === "" ? 0 : trimmed.split(/\s+/).length;
 }
 
-function minimumNow(): number {
-  return messagesAbout(current()).length > 0 ? REPLY_MIN_WORDS : MIN_WORDS;
+/** The fewest and most words the message box takes now: a Teach Lino message, or the detour's. */
+function limitsNow(): { minimum: number; maximum: number } {
+  const detour = detourNow(current());
+  if (detour?.kind === "jargon") return { minimum: REPLY_MIN_WORDS, maximum: JARGON_MAX_WORDS };
+  if (detour?.kind === "analogy") return { minimum: REPLY_MIN_WORDS, maximum: ANALOGY_MAX_WORDS };
+  return { minimum: messagesAbout(current()).length > 0 ? REPLY_MIN_WORDS : MIN_WORDS, maximum: MAX_WORDS };
 }
 
 /** True when Lino said he gets the concept after the latest Teach Lino message about it. The
@@ -256,12 +378,14 @@ function linoGetsIt(lesson: PlannedLesson): boolean {
 }
 
 function updateComposer(): void {
-  const sent = teachMessages(current()).length;
+  const lesson = current();
+  const detour = detourNow(lesson);
+  const sent = teachMessages(lesson).length;
   const left = MAX_MESSAGES - sent;
-  const getsIt = linoGetsIt(current());
+  const getsIt = linoGetsIt(lesson) && !detour;
   const lastConcept = index >= plan.length - 1;
-  composer.hidden = left <= 0;
-  conversationDone.hidden = left > 0 || getsIt;
+  composer.hidden = left <= 0 && !detour;
+  conversationDone.hidden = left > 0 || getsIt || detour !== null;
   // When Lino gets it, the conversation can end: point to the next step, but let the student
   // add more if they want (nothing is locked)
   gotIt.hidden = !getsIt;
@@ -270,29 +394,49 @@ function updateComposer(): void {
     (left > 0 ? " You can still add more below." : "");
   nextButton.classList.toggle("button--ready", getsIt && !lastConcept);
   finishButton.classList.toggle("button--ready", getsIt && lastConcept);
-  composerLabel.textContent = sent === 0 ? `Explain it to ${lino()}` : getsIt ? "Add more (optional)" : `Answer ${lino()}`;
-  messageBox.placeholder =
-    sent === 0 ? "Explain it in your own words…" : getsIt ? "Anything else to add?" : "Write your answer…";
-  sendButton.textContent = sent === 0 ? `Send to ${lino()}` : "Send reply";
+  composer.classList.toggle("composer--detour", detour !== null);
+  skipButton.hidden = detour === null;
+  if (detour?.kind === "jargon") {
+    composerLabel.textContent = `Explain "${detour.term ?? ""}" to ${lino()} in a sentence or two`;
+    messageBox.placeholder = "Explain the term in plain language…";
+    sendButton.textContent = `Send to ${lino()}`;
+  } else if (detour?.kind === "analogy") {
+    composerLabel.textContent = detour.started ? `Answer ${lino()}` : "How do they work the same way?";
+    messageBox.placeholder = detour.started ? "Write your answer…" : "Describe what the two have in common…";
+    sendButton.textContent = `Send to ${lino()}`;
+  } else {
+    composerLabel.textContent = sent === 0 ? `Explain it to ${lino()}` : getsIt ? "Add more (optional)" : `Answer ${lino()}`;
+    messageBox.placeholder =
+      sent === 0 ? "Explain it in your own words…" : getsIt ? "Anything else to add?" : "Write your answer…";
+    sendButton.textContent = sent === 0 ? `Send to ${lino()}` : "Send reply";
+  }
   updateWordCount();
+}
+
+function analogyNameField(): HTMLInputElement | null {
+  return chat.querySelector<HTMLInputElement>("#analogy-name");
 }
 
 function updateWordCount(): void {
   const words = countWords(messageBox.value);
-  const minimum = minimumNow();
+  const { minimum, maximum } = limitsNow();
+  const detour = detourNow(current());
   const sent = teachMessages(current()).length;
   const left = MAX_MESSAGES - sent;
   // Counters only when they help (DEC-037 item 6): while the text is too short or too long, and
   // on the last reply. The limit never reads like a quota to fill
   const counted = `${words} ${words === 1 ? "word" : "words"}`;
   const parts = [
-    words === 0 && sent === 0 ? `At least ${minimum} words` : "", // a hint for the first message only
+    words === 0 && messagesAbout(current()).length === 0 ? `At least ${minimum} words` : "", // the first message only
     words > 0 && words < minimum ? `${counted} · at least ${minimum}` : "",
-    words > MAX_WORDS ? `${counted} · at most ${MAX_WORDS}` : "",
-    sent > 0 && left === 1 ? "Last reply" : "",
+    words > maximum ? `${counted} · at most ${maximum}` : "",
+    !detour && sent > 0 && left === 1 ? "Last reply" : "",
   ].filter(Boolean);
   wordCount.textContent = parts.join(" · ");
-  sendButton.disabled = sending || words < minimum || words > MAX_WORDS;
+  // Analogy Craft needs its name on the ticket before the first message
+  const nameField = analogyNameField();
+  const unnamed = nameField !== null && nameField.value.trim() === "";
+  sendButton.disabled = sending || words < minimum || words > maximum || unnamed;
 }
 
 function saveDraft(): void {
@@ -320,27 +464,38 @@ composer.addEventListener("submit", (event) => {
 
 async function send(): Promise<void> {
   const lesson = current();
+  const detour = detourNow(lesson);
   const text = messageBox.value;
+  const nameField = analogyNameField();
   sending = true;
   messageBox.disabled = true;
+  if (nameField) nameField.readOnly = true;
   updateWordCount();
   messageProblem.hidden = true;
   nap.hidden = true;
 
-  // Show the message at once, with Lino thinking under it
+  // Show the message at once, with Lino thinking under it; a term card cracks while he reads
   const mine = studentBubble(text.trim());
   const thinking = thinkingBubble();
   chat.append(mine, thinking);
   setLino("thinking");
+  if (detour?.kind === "jargon") {
+    const key = `${lesson.concept_id}:${(detour.term ?? "").toLowerCase()}`;
+    if (cardStates.get(key) === "whole") {
+      activeCards.get(key)?.setState("cracked");
+      cardStates.set(key, "cracked");
+    }
+  }
   thinking.scrollIntoView({ block: "nearest", behavior: "smooth" });
 
-  const result = await post<LessonMessage>(`/api/sessions/${sessionId}/lessons`, {
-    concept_id: lesson.concept_id,
-    explanation: text,
-  });
+  const body: Record<string, unknown> = { concept_id: lesson.concept_id, explanation: text };
+  if (detour) body.lesson_type = detour.kind;
+  if (detour?.kind === "analogy" && nameField) body.analogy = nameField.value;
+  const result = await post<LessonMessage>(`/api/sessions/${sessionId}/lessons`, body);
 
   sending = false;
   messageBox.disabled = false;
+  if (nameField) nameField.readOnly = false;
   if (!result.ok) {
     mine.remove();
     thinking.remove();
@@ -351,22 +506,17 @@ async function send(): Promise<void> {
 
   const message = result.data;
   conversations.set(lesson.concept_id, [...messagesAbout(lesson), message]);
-  // The server saved the tidied text; show that, then Lino's reply
-  mine.replaceWith(studentBubble(message.explanation));
-  thinking.replaceWith(linoBubble(message.lino_reaction));
-  setLino("happy");
+  detours.set(lesson.concept_id, message.detour ?? null);
   messageBox.value = "";
   drafts.delete(lesson.concept_id);
+  showChat(lesson); // the server saved the tidied text; the chat shows that, and any detour
+  setLino(message.lesson_type === "jargon" && !(message.needs as unknown as JargonNeeds).understood ? "confused" : "happy");
   showTopics(lesson);
   updateComposer();
-  if (!composer.hidden) messageBox.focus();
-  followUps.set(lesson.concept_id, message.follow_up ?? null);
+  chat.lastElementChild?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  if (!composer.hidden) (analogyNameField() ?? messageBox).focus({ preventScroll: true });
   const repliesLeft = MAX_MESSAGES - teachMessages(lesson).length;
-  if (linoGetsIt(lesson) || repliesLeft <= 0) {
-    // The conversation has ended: Lino may offer his follow-up (DEC-042 item 3)
-    offerIfPending(lesson, null);
-    void celebrate(lesson);
-  }
+  if (message.lesson_type === "feynman" && (linoGetsIt(lesson) || repliesLeft <= 0)) void celebrate(lesson);
 }
 
 function showSendProblem(error: ApiError): void {
@@ -380,95 +530,60 @@ function showSendProblem(error: ApiError): void {
     updateComposer();
     return;
   }
+  if (error.code === "NO_FOLLOW_UP") {
+    // The detour is no longer there (another tab, say): back to the chat
+    detours.set(current().concept_id, null);
+    showChat(current());
+    updateComposer();
+  }
   if (error.code === "OFF_TOPIC" || error.code === "NOT_ENGLISH") setLino("confused");
   messageProblem.textContent = error.message; // every refusal is a friendly sentence
   messageProblem.hidden = false;
   messageBox.focus();
 }
 
+// "Skip this": back to the chat without answering the detour (DEC-043 item 3)
+skipButton.addEventListener("click", () => void skipDetour());
+
+async function skipDetour(): Promise<void> {
+  const lesson = current();
+  const detour = detourNow(lesson);
+  if (!detour || sending) return;
+  skipButton.disabled = true;
+  const result = await post<{ detour: Detour | null }>(`/api/sessions/${sessionId}/detours/skip`, {
+    concept_id: lesson.concept_id,
+  });
+  skipButton.disabled = false;
+  if (!result.ok) {
+    messageProblem.textContent = result.error.message;
+    messageProblem.hidden = false;
+    return;
+  }
+  // Mark the skip on the latest message, as the server did, so the chat shows it
+  const messages = messagesAbout(lesson);
+  const latest = messages.at(-1);
+  if (latest) {
+    const block = blocksFor(lesson).at(-1);
+    const line = block?.kind === "detour" ? block.lead : detour.line;
+    latest.needs = { ...latest.needs, skipped: { kind: detour.kind, term: detour.term, line } };
+  }
+  detours.set(lesson.concept_id, result.data.detour);
+  messageBox.value = "";
+  messageProblem.hidden = true;
+  showChat(lesson);
+  updateComposer();
+  messageBox.focus();
+}
+
 // ------------------------------------------------------------------ next and finish
 
-nextButton.addEventListener("click", () => {
-  if (index >= plan.length - 1) return;
-  // Moving on ends the conversation: Lino offers his follow-up first, once (DEC-042 item 3)
-  if (offerIfPending(current(), "next")) return;
-  goToNext();
-});
+nextButton.addEventListener("click", () => goToNext());
 
 function goToNext(): void {
   if (index >= plan.length - 1) return;
   const leaving = current();
   showLesson(index + 1);
   void celebrate(leaving);
-}
-
-// ------------------------------------------------------------------ Lino's follow-up (DEC-042)
-
-type OfferState = "offered" | "declined";
-const BUILT_FOLLOW_UPS: FollowUp["kind"][] = ["jargon", "analogy"];
-
-/** Open the follow-up Lino offered (or one already started) for a concept. */
-function openFollowUp(lesson: PlannedLesson): void {
-  const kind = followUps.get(lesson.concept_id)?.kind ?? messagesAbout(lesson).find((m) => m.lesson_type !== "feynman")?.lesson_type;
-  if (kind === "analogy") openAnalogy(lesson);
-  else openJargon(lesson);
-}
-const OFFERS_KEY = `bybe.follow-ups.${sessionId}`;
-
-/** What happened to Lino's offer for a concept in this session, kept in the tab's storage. */
-function offerStates(): Record<string, OfferState> {
-  try {
-    const saved: unknown = JSON.parse(sessionStorage.getItem(OFFERS_KEY) ?? "{}");
-    return saved && typeof saved === "object" ? (saved as Record<string, OfferState>) : {};
-  } catch {
-    return {};
-  }
-}
-
-function offerState(lesson: PlannedLesson): OfferState | undefined {
-  return offerStates()[String(lesson.concept_id)];
-}
-
-function saveOfferState(lesson: PlannedLesson, state: OfferState): void {
-  try {
-    sessionStorage.setItem(OFFERS_KEY, JSON.stringify({ ...offerStates(), [lesson.concept_id]: state }));
-  } catch {
-    // Storage can be blocked; Lino may then offer again after a reload
-  }
-}
-
-/** Lino offers his follow-up in the chat if he has one he hasn't offered yet. `then` is what the
- * student was doing ("next", "finish", or null when the conversation ended by itself), which the
- * second button then does. Returns true if he offered. Only built types reach the page. */
-function offerIfPending(lesson: PlannedLesson, then: "next" | "finish" | null): boolean {
-  const offer = followUps.get(lesson.concept_id);
-  if (!offer || !BUILT_FOLLOW_UPS.includes(offer.kind) || offerState(lesson) !== undefined) return false;
-  saveOfferState(lesson, "offered");
-  const bubble = offerBubble(lesson, offer, then);
-  chat.append(bubble);
-  setLino("curious");
-  bubble.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  return true;
-}
-
-/** Lino's offer: his line, with "Let's do it" and a way to carry on without it. */
-function offerBubble(lesson: PlannedLesson, offer: FollowUp, then: "next" | "finish" | null): HTMLLIElement {
-  const accept = el("button", { class: "button button--small", text: "Let's do it", attrs: { type: "button" } });
-  const laterText = then === "next" ? "Next concept →" : then === "finish" ? "Finish session" : "Not now";
-  const later = el("button", { class: "button button--small button--secondary", text: laterText, attrs: { type: "button" } });
-  const bubble = el("li", { class: "chat__entry chat__entry--lino chat__entry--offer" },
-    el("span", { class: "chat__who", text: lino() }),
-    el("div", {},
-      el("p", { class: "chat__text" }, el("span", { class: "chat__question", text: offer.line })),
-      el("div", { class: "chat__choices" }, accept, later)));
-  accept.addEventListener("click", () => openFollowUp(lesson));
-  later.addEventListener("click", () => {
-    saveOfferState(lesson, "declined");
-    bubble.querySelector(".chat__choices")?.remove();
-    if (then === "next") goToNext();
-    else if (then === "finish") askToFinish();
-  });
-  return bubble;
 }
 
 // ------------------------------------------------------------------ the "+10 XP" moment
@@ -513,10 +628,7 @@ function saveShownMoments(concepts: number[]): void {
   }
 }
 
-finishButton.addEventListener("click", () => {
-  if (offerIfPending(current(), "finish")) return;
-  askToFinish();
-});
+finishButton.addEventListener("click", () => askToFinish());
 
 function askToFinish(): void {
   const taught = plan.filter((lesson) => messagesAbout(lesson).length > 0).length;
@@ -563,195 +675,6 @@ async function finish(): Promise<void> {
       : result.error.message;
   lessonProblem.hidden = false;
   if (result.error.code === "LINO_UNAVAILABLE") setLino("sleepy");
-}
-
-// ------------------------------------------------------------------ Jargon Buster (DEC-042)
-// Lino holds up the word he didn't understand; the student explains it in a sentence or two.
-// The server chose the word and checks the explanation; the card cracks while Lino reads it and
-// splits when he gets it, with "What Lino understood" under it (Figma "Session · Jargon Buster").
-
-const jargonArea = required<HTMLElement>("[data-jargon]", root);
-const jargonLino = required<HTMLImageElement>("[data-jargon-lino]", root);
-const jargonCardSlot = required<HTMLElement>("[data-jargon-card]", root);
-const jargonExchange = required<HTMLOListElement>("[data-jargon-exchange]", root);
-const jargonUnderstood = required<HTMLElement>("[data-jargon-understood]", root);
-const jargonForm = required<HTMLFormElement>("[data-jargon-form]", root);
-const jargonAsk = required<HTMLElement>("[data-jargon-ask]", root);
-const jargonBox = required<HTMLTextAreaElement>("[data-jargon-message]", root);
-const jargonProblem = required<HTMLElement>("[data-jargon-problem]", root);
-const jargonCount = required<HTMLElement>("[data-jargon-count]", root);
-const jargonSend = required<HTMLButtonElement>("[data-jargon-send]", root);
-const jargonDone = required<HTMLElement>("[data-jargon-done]", root);
-let card: TermCard | null = null;
-
-/** Back to the Teach Lino chat (showLesson then fills it). */
-function showTeachArea(): void {
-  jargonArea.hidden = true;
-  analogyArea.hidden = true;
-  for (const area of teachAreas) area.hidden = false;
-  linoImage.hidden = false;
-}
-
-function setJargonLino(mood: "curious" | "happy" | "thinking" | "sleepy" | "confused"): void {
-  jargonLino.src = staticUrl(`lino/${mood}.svg`);
-}
-
-function capitalised(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-/** The "What Lino understood" card (Figma): Lino, the word, and his one-sentence meaning. */
-function understoodCard(needs: JargonNeeds): HTMLElement {
-  return el("div", { class: "understood" },
-    el("span", { class: "understood__lino", attrs: { "aria-hidden": "true" } },
-      el("img", { attrs: { src: staticUrl("lino/happy.svg"), width: "119", height: "161", alt: "" } })),
-    el("div", { class: "understood__text" },
-      el("p", { class: "understood__label", text: `What ${lino()} understood` }),
-      el("p", { class: "understood__term", text: capitalised(needs.term) }),
-      el("p", { class: "understood__meaning", text: needs.what_lino_understood })));
-}
-
-function bustedMessage(lesson: PlannedLesson): LessonMessage | undefined {
-  return jargonMessages(lesson).find((message) => (message.needs as unknown as JargonNeeds).understood);
-}
-
-function openJargon(lesson: PlannedLesson): void {
-  const tried = jargonMessages(lesson);
-  const offer = followUps.get(lesson.concept_id);
-  const term = offer?.term ?? (tried[0]?.needs as unknown as JargonNeeds | undefined)?.term;
-  if (!term) return;
-  saveDraft();
-  for (const area of teachAreas) area.hidden = true;
-  analogyArea.hidden = true;
-  nap.hidden = true;
-  topicGuide.hidden = true;
-  linoImage.hidden = true;
-  jargonArea.hidden = false;
-  jargonProblem.hidden = true;
-
-  card = termCard(term);
-  fill(jargonCardSlot, card.element);
-  card.layout(); // now that it is on the page, with its font
-  const busted = bustedMessage(lesson);
-  card.setState(busted ? "busted" : tried.length > 0 ? "cracked" : "whole", false);
-  fill(jargonExchange, ...tried.flatMap((message) => [studentBubble(message.explanation), linoBubble(message.lino_reaction)]));
-  fill(jargonUnderstood, busted ? understoodCard(busted.needs as unknown as JargonNeeds) : null);
-  setJargonLino(busted ? "happy" : "curious");
-  updateJargonForm(lesson);
-  conceptTitle.scrollIntoView({ block: "start", behavior: "smooth" });
-  if (!jargonForm.hidden) jargonBox.focus({ preventScroll: true });
-}
-
-function updateJargonForm(lesson: PlannedLesson): void {
-  const tried = jargonMessages(lesson).length;
-  const busted = bustedMessage(lesson) !== undefined;
-  const canTry = !busted && followUps.get(lesson.concept_id)?.kind === "jargon";
-  jargonForm.hidden = !canTry;
-  jargonAsk.textContent = tried > 0 ? `Try explaining it to ${lino()} another way.` : `Explain it to ${lino()} in a sentence or two.`;
-  jargonDone.hidden = busted || canTry;
-  jargonDone.textContent = `${lino()} will keep wondering about that word for now. Let's move on!`;
-  const lastConcept = index >= plan.length - 1;
-  nextButton.classList.toggle("button--ready", busted && !lastConcept);
-  finishButton.classList.toggle("button--ready", busted && lastConcept);
-  updateJargonCount();
-}
-
-function updateJargonCount(): void {
-  const words = countWords(jargonBox.value);
-  const counted = `${words} ${words === 1 ? "word" : "words"}`;
-  jargonCount.textContent =
-    words > 0 && words < REPLY_MIN_WORDS ? `${counted} · at least ${REPLY_MIN_WORDS}`
-      : words > JARGON_MAX_WORDS ? `${counted} · at most ${JARGON_MAX_WORDS}`
-        : "";
-  jargonSend.disabled = sending || words < REPLY_MIN_WORDS || words > JARGON_MAX_WORDS;
-}
-
-jargonBox.addEventListener("input", () => {
-  jargonProblem.hidden = true;
-  updateJargonCount();
-});
-
-jargonBox.addEventListener("keydown", (event) => {
-  if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-    event.preventDefault();
-    jargonForm.requestSubmit();
-  }
-});
-
-jargonForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  if (!jargonSend.disabled) void sendJargon();
-});
-
-required<HTMLButtonElement>("[data-jargon-back]", root).addEventListener("click", () => showLesson(index));
-
-async function sendJargon(): Promise<void> {
-  const lesson = current();
-  const text = jargonBox.value;
-  const before = card?.element.dataset.state === "cracked" ? "cracked" : "whole";
-  sending = true;
-  jargonBox.disabled = true;
-  updateJargonCount();
-  jargonProblem.hidden = true;
-  nap.hidden = true;
-
-  // The explanation shows at once; the card cracks while Lino reads it
-  const mine = studentBubble(text.trim());
-  const thinking = thinkingBubble();
-  jargonExchange.append(mine, thinking);
-  card?.setState("cracked");
-  setJargonLino("thinking");
-  thinking.scrollIntoView({ block: "nearest", behavior: "smooth" });
-
-  const result = await post<LessonMessage>(`/api/sessions/${sessionId}/lessons`, {
-    concept_id: lesson.concept_id,
-    lesson_type: "jargon",
-    explanation: text,
-  });
-
-  sending = false;
-  jargonBox.disabled = false;
-  if (!result.ok) {
-    mine.remove();
-    thinking.remove();
-    card?.setState(before, false);
-    showJargonProblem(result.error);
-    updateJargonCount();
-    return;
-  }
-
-  const message = result.data;
-  conversations.set(lesson.concept_id, [...messagesAbout(lesson), message]);
-  followUps.set(lesson.concept_id, message.follow_up ?? null);
-  mine.replaceWith(studentBubble(message.explanation));
-  thinking.replaceWith(linoBubble(message.lino_reaction));
-  jargonBox.value = "";
-  const needs = message.needs as unknown as JargonNeeds;
-  if (needs.understood) {
-    card?.setState("busted"); // the card splits
-    setJargonLino("happy");
-    fill(jargonUnderstood, understoodCard(needs));
-  } else {
-    setJargonLino("confused");
-  }
-  updateJargonForm(lesson);
-  if (!jargonForm.hidden) jargonBox.focus();
-}
-
-function showJargonProblem(error: ApiError): void {
-  if (error.code === "LINO_UNAVAILABLE") {
-    nap.hidden = false; // the explanation stays in the box, so the student can send it again
-    setJargonLino("sleepy");
-    return;
-  }
-  setJargonLino("curious");
-  jargonProblem.textContent = error.message; // every refusal is a friendly sentence
-  jargonProblem.hidden = false;
-  if (error.code === "NO_FOLLOW_UP") {
-    followUps.set(current().concept_id, null);
-    updateJargonForm(current());
-  }
-  jargonBox.focus();
 }
 
 // ------------------------------------------------------------------ Knowledge Check (DEC-031 item 3)
@@ -1010,239 +933,3 @@ function showSeatworkProgress(): SeatworkProgress {
     },
   };
 }
-
-// ------------------------------------------------------------------ Analogy Craft (DEC-042)
-// When Lino wants more clarification, the student compares the concept with something familiar:
-// its name on the ticket ("Student ID") and how the two work the same way. Lino lines up the
-// matching parts on the ticket, and asks one clarification only when part of it is vague or
-// misleading (Figma "Session · Analogy Craft").
-
-const ANALOGY_MAX_WORDS = Number(root.dataset.analogyMaxWords);
-const analogyArea = required<HTMLElement>("[data-analogy]", root);
-const analogyLino = required<HTMLImageElement>("[data-analogy-lino]", root);
-const analogyBubble = required<HTMLElement>("[data-analogy-bubble]", root);
-const analogyTicket = required<HTMLElement>("[data-analogy-ticket]", root);
-const ticketStock = required<SVGSVGElement>("[data-ticket-stock]", root);
-const analogyConcept = required<HTMLElement>("[data-analogy-concept]", root);
-const analogyName = required<HTMLInputElement>("[data-analogy-name]", root);
-const analogyPairs = required<HTMLElement>("[data-analogy-pairs]", root);
-const analogyPairList = required<HTMLUListElement>("[data-analogy-pair-list]", root);
-const analogyExchange = required<HTMLOListElement>("[data-analogy-exchange]", root);
-const analogyForm = required<HTMLFormElement>("[data-analogy-form]", root);
-const analogyAsk = required<HTMLElement>("[data-analogy-ask]", root);
-const analogyBox = required<HTMLTextAreaElement>("[data-analogy-message]", root);
-const analogyProblem = required<HTMLElement>("[data-analogy-problem]", root);
-const analogyCount = required<HTMLElement>("[data-analogy-count]", root);
-const analogySend = required<HTMLButtonElement>("[data-analogy-send]", root);
-
-function analogyMessages(lesson: PlannedLesson): LessonMessage[] {
-  return messagesAbout(lesson).filter((message) => message.lesson_type === "analogy");
-}
-
-function setAnalogyLino(mood: "curious" | "happy" | "thinking" | "sleepy" | "confused"): void {
-  analogyLino.src = staticUrl(`lino/${mood}.svg`);
-}
-
-/** "Primary keys" -> "primary keys" (an acronym such as "SQL joins" stays as it is). */
-function inSentence(title: string): string {
-  return /^[A-Z][a-z]/.test(title) ? title.charAt(0).toLowerCase() + title.slice(1) : title;
-}
-
-/** The matched parts, one row each: the concept's part ⇄ the analogy's part (Figma). */
-function pairList(pairs: AnalogyPair[]): HTMLUListElement {
-  return el("ul", { class: "ticket__pair-list" }, ...pairs.map((pair) => pairRow(pair)));
-}
-
-function pairRow(pair: AnalogyPair): HTMLLIElement {
-  return el("li", { class: "ticket__pair" },
-    el("span", { text: pair.concept_part }),
-    el("img", { class: "ticket__pair-arrows", attrs: { src: staticUrl("analogy/pair-arrows.svg"), width: "17", height: "17", alt: "works like" } }),
-    el("span", { text: pair.analogy_part }));
-}
-
-function openAnalogy(lesson: PlannedLesson): void {
-  saveDraft();
-  for (const area of teachAreas) area.hidden = true;
-  jargonArea.hidden = true;
-  nap.hidden = true;
-  topicGuide.hidden = true;
-  linoImage.hidden = true;
-  analogyArea.hidden = false;
-  analogyProblem.hidden = true;
-
-  const tried = analogyMessages(lesson);
-  analogyBubble.textContent = `What's something familiar that works like ${inSentence(lesson.concept_title)}?`;
-  analogyConcept.textContent = lesson.concept_title;
-  const first = tried[0]?.needs as unknown as AnalogyNeeds | undefined;
-  analogyName.value = first ? first.analogy : analogyName.value;
-  analogyName.readOnly = first !== undefined; // the name is kept from the first message
-  analogyName.classList.toggle("ticket__name--set", first !== undefined);
-  fill(analogyExchange, ...tried.flatMap((message) => [studentBubble(message.explanation), linoBubble(message.lino_reaction)]));
-  showPairs(lesson);
-  updateAnalogyForm(lesson);
-  const done = tried.some((message) => (message.needs as unknown as AnalogyNeeds).done);
-  setAnalogyLino(done ? "happy" : "curious");
-  drawTicket();
-  conceptTitle.scrollIntoView({ block: "start", behavior: "smooth" });
-  if (!analogyForm.hidden) (analogyName.readOnly ? analogyBox : analogyName).focus({ preventScroll: true });
-}
-
-/** The latest matched parts (the answer to a clarification lines up the whole analogy again). */
-function showPairs(lesson: PlannedLesson): void {
-  const withPairs = analogyMessages(lesson)
-    .map((message) => (message.needs as unknown as AnalogyNeeds).pairs)
-    .filter((pairs) => pairs.length > 0);
-  const pairs = withPairs.at(-1) ?? [];
-  analogyPairs.hidden = pairs.length === 0;
-  fill(analogyPairList, ...pairs.map((pair) => pairRow(pair)));
-  drawTicket();
-}
-
-function updateAnalogyForm(lesson: PlannedLesson): void {
-  const tried = analogyMessages(lesson);
-  const done = tried.some((message) => (message.needs as unknown as AnalogyNeeds).done);
-  const canSend = !done && followUps.get(lesson.concept_id)?.kind === "analogy";
-  analogyForm.hidden = !canSend;
-  analogyAsk.textContent = tried.length > 0 ? `Answer ${lino()}` : "How do they work the same way?";
-  analogyBox.placeholder = tried.length > 0 ? "Write your answer…" : "Describe what the two have in common…";
-  const lastConcept = index >= plan.length - 1;
-  nextButton.classList.toggle("button--ready", done && !lastConcept);
-  finishButton.classList.toggle("button--ready", done && lastConcept);
-  updateAnalogyCount();
-}
-
-function updateAnalogyCount(): void {
-  const words = countWords(analogyBox.value);
-  const counted = `${words} ${words === 1 ? "word" : "words"}`;
-  analogyCount.textContent =
-    words > 0 && words < REPLY_MIN_WORDS ? `${counted} · at least ${REPLY_MIN_WORDS}`
-      : words > ANALOGY_MAX_WORDS ? `${counted} · at most ${ANALOGY_MAX_WORDS}`
-        : "";
-  const named = analogyName.value.trim() !== "";
-  analogySend.disabled = sending || !named || words < REPLY_MIN_WORDS || words > ANALOGY_MAX_WORDS;
-}
-
-analogyName.addEventListener("input", () => {
-  analogyProblem.hidden = true;
-  analogyName.classList.toggle("ticket__name--set", analogyName.value.trim() !== "");
-  updateAnalogyCount();
-});
-analogyBox.addEventListener("input", () => {
-  analogyProblem.hidden = true;
-  updateAnalogyCount();
-});
-analogyBox.addEventListener("keydown", (event) => {
-  if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-    event.preventDefault();
-    analogyForm.requestSubmit();
-  }
-});
-analogyForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  if (!analogySend.disabled) void sendAnalogy();
-});
-required<HTMLButtonElement>("[data-analogy-back]", root).addEventListener("click", () => showLesson(index));
-
-async function sendAnalogy(): Promise<void> {
-  const lesson = current();
-  const text = analogyBox.value;
-  sending = true;
-  analogyBox.disabled = true;
-  updateAnalogyCount();
-  analogyProblem.hidden = true;
-  nap.hidden = true;
-
-  const mine = studentBubble(text.trim());
-  const thinking = thinkingBubble();
-  analogyExchange.append(mine, thinking);
-  setAnalogyLino("thinking");
-  thinking.scrollIntoView({ block: "nearest", behavior: "smooth" });
-
-  const result = await post<LessonMessage>(`/api/sessions/${sessionId}/lessons`, {
-    concept_id: lesson.concept_id,
-    lesson_type: "analogy",
-    analogy: analogyName.value,
-    explanation: text,
-  });
-
-  sending = false;
-  analogyBox.disabled = false;
-  if (!result.ok) {
-    mine.remove();
-    thinking.remove();
-    if (result.error.code === "LINO_UNAVAILABLE") {
-      nap.hidden = false;
-      setAnalogyLino("sleepy");
-    } else {
-      setAnalogyLino("confused");
-      analogyProblem.textContent = result.error.message;
-      analogyProblem.hidden = false;
-    }
-    updateAnalogyCount();
-    return;
-  }
-
-  const message = result.data;
-  conversations.set(lesson.concept_id, [...messagesAbout(lesson), message]);
-  followUps.set(lesson.concept_id, message.follow_up ?? null);
-  mine.replaceWith(studentBubble(message.explanation));
-  thinking.replaceWith(linoBubble(message.lino_reaction));
-  analogyBox.value = "";
-  const needs = message.needs as unknown as AnalogyNeeds;
-  analogyName.value = needs.analogy;
-  analogyName.readOnly = true;
-  analogyName.classList.add("ticket__name--set");
-  showPairs(lesson);
-  setAnalogyLino(needs.done ? "happy" : "curious");
-  updateAnalogyForm(lesson);
-  if (!analogyForm.hidden) analogyBox.focus();
-}
-
-// ---- The ticket stock, drawn to the ticket's size (Figma's cut-edge ticket: notched corners,
-// scalloped sides, a hard ink shadow, and a red inner outline), so it grows with the matched parts
-
-function ticketPath(x0: number, y0: number, x1: number, y1: number, r: number, bump: number): string {
-  const c = (r * 2) / 3;
-  const parts = [`M${x0 + r} ${y0}H${x1 - r}`, `C${x1 - r} ${y0 + c} ${x1 - c} ${y0 + r} ${x1} ${y0 + r}`];
-  let y = y0 + r + 6.5;
-  parts.push(`V${y}`);
-  while (y + 10 <= y1 - r) {
-    parts.push(`C${x1 - bump} ${y + 2} ${x1 - bump} ${y + 4} ${x1} ${y + 6}V${y + 10}`);
-    y += 10;
-  }
-  parts.push(`V${y1 - r}`, `C${x1 - c} ${y1 - r} ${x1 - r} ${y1 - c} ${x1 - r} ${y1}`, `H${x0 + r}`);
-  parts.push(`C${x0 + r} ${y1 - c} ${x0 + c} ${y1 - r} ${x0} ${y1 - r}`);
-  y = y1 - r - 6.5;
-  parts.push(`V${y}`);
-  while (y - 10 >= y0 + r) {
-    parts.push(`C${x0 + bump} ${y - 2} ${x0 + bump} ${y - 4} ${x0} ${y - 6}V${y - 10}`);
-    y -= 10;
-  }
-  parts.push(`V${y0 + r}`, `C${x0 + c} ${y0 + r} ${x0 + r} ${y0 + c} ${x0 + r} ${y0}Z`);
-  return parts.join("");
-}
-
-function drawTicket(): void {
-  const width = analogyTicket.clientWidth;
-  const height = analogyTicket.clientHeight;
-  if (width === 0 || height === 0) return;
-  const svgNs = "http://www.w3.org/2000/svg";
-  const path = (d: string, attrs: Record<string, string>) => {
-    const element = document.createElementNS(svgNs, "path");
-    element.setAttribute("d", d);
-    for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, value);
-    return element;
-  };
-  ticketStock.setAttribute("viewBox", `0 0 ${width} ${height}`);
-  ticketStock.setAttribute("width", String(width));
-  ticketStock.setAttribute("height", String(height));
-  ticketStock.replaceChildren(
-    path(ticketPath(2, 6, width - 2, height - 2, 23, 5.33), { class: "ticket__shadow" }),
-    path(ticketPath(2, 2, width - 2, height - 6, 23, 5.33), { class: "ticket__face" }),
-    path(ticketPath(15, 14, width - 15, height - 18, 22, 5.17), { class: "ticket__outline" }),
-  );
-}
-
-new ResizeObserver(() => {
-  if (!analogyArea.hidden) drawTicket();
-}).observe(analogyTicket);

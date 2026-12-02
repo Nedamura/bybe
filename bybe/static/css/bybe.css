@@ -4957,98 +4957,86 @@ a.choice:hover {
   border-top: 6px solid var(--area-edge);
 }
 
-/* ---------------------------------------------------------------- Lino's follow-up (DEC-042) */
+/* ---------------------------------------------------------------- detours in the chat (DEC-043) */
 
-/* Lino's offer in the chat ("can you bust that jargon for me?"), with two choices */
-.chat__entry--offer {
-  box-shadow: inset 0 0 0 2px var(--bybe-action);
-}
-
-.chat__choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-/* A follow-up's messages in the chat start under a small heading with the word */
-.chat__divider {
+/* "↳ Detour: Jargon Buster · foreign key" and "↩ Back to teaching": small markers with a rule */
+.chat__marker {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 6px 0 0;
+  margin: 8px 0 2px;
   color: #88520c;
   font: 700 0.6875rem/1.4 var(--font-label);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
-.chat__divider::before,
-.chat__divider::after {
+.chat__marker::after {
   content: "";
   flex: 1;
-  border-top: 1px dashed rgba(136, 82, 12, 0.4);
+  border-top: 1px dashed rgba(136, 82, 12, 0.45);
 }
 
-/* ---- Jargon Buster (Figma "Session · Jargon Buster") */
-
-.jargon {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.chat__marker--back {
+  margin: 4px 0 8px;
+  color: #315b43;
 }
 
-.jargon__stage {
+.chat__marker--back::after {
+  border-top-color: rgba(49, 91, 67, 0.4);
+}
+
+/* Lino holding up the term card, inside the chat */
+.chat__stage {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 28px; /* breathing room between Lino and the card, also once it splits */
-  min-height: 172px;
-  margin: 0 0 22px;
+  gap: 28px; /* breathing room, also once the card splits */
+  min-height: 150px;
+  padding: 4px 0;
 }
 
-.jargon__lino {
-  width: 112px;
+.chat__stage-lino {
+  width: 84px;
   height: auto;
   flex: none;
 }
 
-.jargon__card {
+.chat__stage-card {
   flex: none;
-  /* room for the card's tilt, the sparkle, and the busted halves, which tilt and move outwards
-     (the left half towards Lino) */
-  padding: 18px 22px 18px 24px;
+  padding: 18px 22px 18px 24px; /* room for the tilt, the sparkle, and the busted halves */
 }
 
-.jargon__exchange {
+.chat__stage-card .term-card__text {
+  font-size: 38px;
+}
+
+/* The ticket inside the chat: a little wider than the messages, as in Figma */
+.chat__ticket .ticket {
+  margin: 4px -20px 6px;
+}
+
+.chat__understood .understood {
+  margin-top: 0;
+}
+
+.chat__skipped {
   margin: 0;
+  padding: 2px 18px;
+  color: var(--bybe-text-secondary);
+  font-size: 0.875rem;
+  font-style: italic;
 }
 
-.jargon__exchange:empty {
-  display: none;
+/* The message box during a detour, and "Skip this" */
+.composer--detour .composer__box {
+  border-color: #88520c;
+  box-shadow: 0 0 0 3px rgba(245, 200, 92, 0.35);
 }
 
-.jargon__form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.jargon__ask {
-  font: 400 1.625rem/1.2 var(--font-subhead);
-}
-
-.jargon__box {
-  min-height: 116px;
-  padding: 16px 20px;
-  border-radius: 8px;
-  resize: vertical;
-}
-
-.jargon__back {
-  align-self: flex-start;
-  margin-top: 4px;
-  padding: 0;
+.composer__skip {
+  margin-left: auto;
+  padding: 8px 4px;
   border: 0;
   background: none;
   color: var(--bybe-text-secondary);
@@ -5059,7 +5047,7 @@ a.choice:hover {
   cursor: pointer;
 }
 
-.jargon__back:hover {
+.composer__skip:hover {
   color: var(--bybe-ink);
 }
 
@@ -5624,42 +5612,9 @@ a.choice:hover {
   }
 }
 
-/* ---- Analogy Craft (Figma "Session · Analogy Craft") */
+/* ---- Analogy Craft's ticket (Figma "Session · Analogy Craft") */
 
-.analogy {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.analogy__intro {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 32px;
-  margin-bottom: 18px;
-}
-
-.analogy__lino {
-  width: 96px;
-  height: auto;
-  flex: none;
-}
-
-/* Lino's question in a speech bubble (Figma: white, ink edge, hard shadow) */
-.analogy__bubble {
-  max-width: 470px;
-  margin: 0;
-  padding: 12px 20px;
-  border: 1.5px solid var(--bybe-ink);
-  border-radius: 12px;
-  background: var(--bybe-surface);
-  box-shadow: 1px 4px 0 var(--bybe-ink);
-  font-size: 1.25rem;
-  line-height: 1.45;
-}
-
-/* The ticket: its stock is drawn by session.ts drawTicket() to the ticket's size */
+/* The ticket: its stock is drawn by detour_view.ts drawTicket() to the ticket's size */
 .ticket {
   position: relative;
   margin: 0 -20px 16px;
@@ -5835,36 +5790,4 @@ a.choice:hover {
 
 .ticket__pair-arrows {
   justify-self: center;
-}
-
-.analogy__exchange {
-  margin: 0;
-}
-
-.analogy__exchange:empty {
-  display: none;
-}
-
-/* Lined paper for "How do they work the same way?" (Figma) */
-.analogy__box {
-  min-height: 116px;
-  padding: 12px 20px;
-  border-radius: 8px;
-  background:
-    repeating-linear-gradient(transparent 0 27px, #ece6d6 27px 28px) 0 12px / 100% 100% no-repeat local,
-    var(--bybe-surface);
-  line-height: 28px;
-  resize: vertical;
-}
-
-/* In the chat history: the matched parts of a finished analogy */
-.chat__pairs {
-  padding: 12px 18px;
-  border: 1px dashed #ccb997;
-  border-radius: var(--radius-m);
-  background: var(--bybe-surface);
-}
-
-.chat__pairs .ticket__pair-list {
-  padding: 0;
 }

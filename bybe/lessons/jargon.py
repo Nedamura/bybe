@@ -15,7 +15,7 @@ from dataclasses import dataclass
 
 from bybe.ai.exceptions import AIServiceUnavailable
 from bybe.lessons.exceptions import ExplanationRejected
-from bybe.lessons.listening import sort_wrong_ideas
+from bybe.lessons.listening import sort_wrong_ideas, terms_in
 
 MAX_UNDERSTOOD_WORDS = 40
 
@@ -57,6 +57,11 @@ def listen_to_jargon(buster, concept, term, explanation):
             "what_lino_understood": understood_line if understood else "",
             "wrong_ideas": wrong_ideas,
             "unsure_ideas": unsure_ideas,
+            # other words he didn't understand, for the next detour (DEC-043)
+            "unexplained_terms": [
+                word for word in terms_in(answer.unexplained_terms, explanation)
+                if word.casefold() != term.casefold()
+            ],
         },
     )
 

@@ -17,7 +17,7 @@ from bybe.ai.gemini_seatwork import create_grader, create_question_writer
 from bybe.extensions import db
 from bybe.lessons.exceptions import LessonError
 from bybe.lessons.analogy import check_analogy_name, read_analogy
-from bybe.lessons.follow_ups import follow_up_for
+from bybe.lessons.detours import detour_for, detours_in
 from bybe.lessons.free_checks import check_explanation
 from bybe.lessons.grading import grade_session
 from bybe.lessons.jargon import listen_to_jargon
@@ -52,7 +52,7 @@ class NotInPool(LessonError):
 
 
 class NoFollowUp(LessonError):
-    """Lino isn't offering this follow-up for the concept now (DEC-042 item 2)."""
+    """Lino isn't leading the student into this detour for the concept now (DEC-043)."""
 
 
 @dataclass
@@ -222,26 +222,27 @@ def check_open(teaching_session, name):
 
 
 def craft_analogy(teaching_session, concept, analogy, explanation, services, config):
-    """Analogy Craft (DEC-042 item 4): the student compares the concept with something familiar
-    (`analogy`, the name on the ticket) and says how they work the same way; Lino lines up the
-    matching parts, and asks one clarification only when part of it is vague or misleading. The
-    answer to that clarification is the second (and last) message; the name is kept from the
-    first. Returns the saved TeachingAttempt (lesson type "analogy").
+    """Analogy Craft, a detour inside the Teach Lino chat (DEC-042 item 4, DEC-043): the student
+    compares the concept with something familiar (`analogy`, the name on the ticket) and says how
+    they work the same way; Lino lines up the matching parts, and asks one clarification only when
+    part of it is vague or misleading. The answer to that clarification is the second (and last)
+    message; the name is kept from the first. Returns the saved TeachingAttempt ("analogy").
 
-    Raises NoFollowUp when Lino isn't offering Analogy Craft for this concept, LessonError
+    Raises NoFollowUp when Lino isn't leading the student into Analogy Craft now, LessonError
     (NO_ANALOGY), and the same errors as teach_lesson.
     """
     name = duck_name(teaching_session)
     check_can_teach(teaching_session, concept, name, config)
-    offer = follow_up_for(teaching_session, concept, config)
-    if offer is None or offer["kind"] != "analogy":
+    detour = detour_for(teaching_session, concept, config)
+    if detour is None or detour["kind"] != "analogy":
         raise NoFollowUp(
             "NO_FOLLOW_UP",
             f"{name} isn't asking for an analogy about {concept.title} right now. "
-            "Keep teaching, or move on to the next concept!",
+            "Keep teaching him in the chat!",
         )
 
-    started = [a for a in earlier_messages(teaching_session, concept) if a.lesson_type == "analogy"]
+    attempts = earlier_messages(teaching_session, concept)
+    started = detours_in(attempts)[-1][2] if detour["started"] else []
     if started:
         analogy = started[0].needs["analogy"]
         earlier = (started[0].explanation, started[-1].lino_reaction)
@@ -261,55 +262,77 @@ def craft_analogy(teaching_session, concept, analogy, explanation, services, con
         earlier=earlier,
         last=len(started) + 1 >= config["ANALOGY_MAX_MESSAGES"],
     )
-    attempt = TeachingAttempt(
-        teaching_session=teaching_session,
-        concept=concept,
-        lesson_type="analogy",
-        explanation=checked.text,
-        lino_reaction=heard.reaction,
-        needs=heard.needs,
-        simplicity=None,
-    )
-    db.session.add(attempt)
-    db.session.commit()
-    return attempt
+    return save_detour_message(teaching_session, concept, "analogy", checked.text, heard, detour)
 
 
 def bust_jargon(teaching_session, concept, explanation, services, config):
-    """Jargon Buster (DEC-042 item 4): the student explains the one word Lino is offering it
-    for, in a sentence or two. Returns the saved TeachingAttempt (lesson type "jargon").
+    """Jargon Buster, a detour inside the Teach Lino chat (DEC-042 item 4, DEC-043): the student
+    explains the word Lino tripped over, in a sentence or two. Returns the saved TeachingAttempt
+    (lesson type "jargon").
 
-    The word is the one code chose (follow_ups.follow_up_for), never one sent by the browser.
+    The word is the one code chose (detours.detour_for), never one sent by the browser.
     Everything the student explains counts as teaching for seatwork (DEC-042 item 5).
-    Raises NoFollowUp when Lino isn't offering Jargon Buster for this concept (none chosen,
-    already busted, or out of tries), and the same errors as teach_lesson.
+    Raises NoFollowUp when Lino isn't leading the student into Jargon Buster now, and the same
+    errors as teach_lesson.
     """
     name = duck_name(teaching_session)
     check_can_teach(teaching_session, concept, name, config)
-    offer = follow_up_for(teaching_session, concept, config)
-    if offer is None or offer["kind"] != "jargon":
+    detour = detour_for(teaching_session, concept, config)
+    if detour is None or detour["kind"] != "jargon":
         raise NoFollowUp(
             "NO_FOLLOW_UP",
             f"{name} isn't stuck on a word in {concept.title} right now. "
-            "Keep teaching, or move on to the next concept!",
+            "Keep teaching him in the chat!",
         )
 
     checked = check_explanation(
         explanation, concept.content, config, reply=True, max_words=config["JARGON_MAX_WORDS"]
     )
-    heard = listen_to_jargon(services.jargon_buster, concept, offer["term"], checked.text)
+    heard = listen_to_jargon(services.jargon_buster, concept, detour["term"], checked.text)
+    return save_detour_message(teaching_session, concept, "jargon", checked.text, heard, detour)
+
+
+def save_detour_message(teaching_session, concept, kind, text, heard, detour):
+    """Save a detour's message. Its first message keeps the line Lino started the detour with, so
+    the chat shows it again when the page is opened again."""
+    needs = dict(heard.needs)
+    if not detour["started"]:
+        needs["lead"] = detour["line"]
     attempt = TeachingAttempt(
         teaching_session=teaching_session,
         concept=concept,
-        lesson_type="jargon",
-        explanation=checked.text,
+        lesson_type=kind,
+        explanation=text,
         lino_reaction=heard.reaction,
-        needs=heard.needs,
+        needs=needs,
         simplicity=None,
     )
     db.session.add(attempt)
     db.session.commit()
     return attempt
+
+
+def skip_detour(teaching_session, concept, config):
+    """"Skip this" (DEC-043 item 3): back to the chat without answering the detour Lino started.
+    The skip is kept on the message after which Lino chose the detour, so the chat goes on and
+    the same detour isn't chosen again; a skipped word stays in Lino's memory.
+
+    Raises SessionFinished, or NoFollowUp when there is no detour to skip.
+    """
+    name = duck_name(teaching_session)
+    check_open(teaching_session, name)
+    detour = detour_for(teaching_session, concept, config)
+    if detour is None:
+        raise NoFollowUp("NO_FOLLOW_UP", f"{name} isn't waiting for anything here.")
+    last = earlier_messages(teaching_session, concept)[-1]
+    line = detour["line"]
+    if detour["started"]:  # the detour's own lead line, from its first message
+        line = detours_in(earlier_messages(teaching_session, concept))[-1][2][0].needs.get("lead", "")
+    last.needs = {
+        **last.needs,
+        "skipped": {"kind": detour["kind"], "term": detour["term"], "line": line},
+    }
+    db.session.commit()
 
 
 def finish_session(teaching_session, services, config):

@@ -214,8 +214,8 @@ export interface LessonMessage {
   created_at: string;
   /** Only in the reply to POST /api/sessions/<id>/lessons: replies still allowed. */
   messages_left?: number;
-  /** Only in that reply too: the follow-up Lino offers now for this concept, if any. */
-  follow_up?: FollowUp | null;
+  /** Only in that reply too: the detour Lino leads the student into now, or null (DEC-043). */
+  detour?: Detour | null;
 }
 
 /** A Jargon Buster message's needs (`bybe/lessons/jargon.py`). */
@@ -241,16 +241,18 @@ export interface AnalogyNeeds {
   done: boolean;
 }
 
-/** The follow-up Lino offers for a concept (`follow_up_for` in `bybe/lessons/follow_ups.py`,
- * DEC-042): chosen by code from his state, never forced. */
-export interface FollowUp {
+/** The detour Lino leads the student into, inside the Teach Lino chat (`detour_for` in
+ * `bybe/lessons/detours.py`, DEC-043): chosen by code from his state after every message. */
+export interface Detour {
   kind: "jargon" | "analogy" | "tries_it";
   /** Jargon Buster's word; null for the other kinds. */
   term: string | null;
-  /** What Lino says when he offers it. */
+  /** What Lino says to start it ("" when it goes on: his last reply already asks). */
   line: string;
-  /** Jargon Buster: tries left at explaining the word. */
+  /** Messages still allowed in it. */
   tries_left: number | null;
+  /** True when it goes on (the student already answered in it). */
+  started: boolean;
 }
 
 /** A teaching session as POST /api/sessions and GET /api/sessions/<id> return it. The results
@@ -262,9 +264,9 @@ export interface TeachingSession {
   plan: Plan;
   lessons: LessonMessage[];
   results: unknown;
-  /** Open sessions only: {concept id: the follow-up Lino offers, or null} for each concept
-   * taught (DEC-042). */
-  follow_ups?: Record<string, FollowUp | null>;
+  /** Open sessions only: {concept id: the detour Lino is leading into, or null} for each concept
+   * taught (DEC-043). */
+  detours?: Record<string, Detour | null>;
   /** The Knowledge Check before seatwork, once asked (DEC-031 item 3); null until then. */
   knowledge_check?: KnowledgeCheck | null;
 }

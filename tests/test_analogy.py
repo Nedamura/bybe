@@ -53,6 +53,7 @@ def answer(**changes):
         "pairs": [PLATES, TOP],
         "unclear_part": "",
         "wrong_ideas": [],
+        "unexplained_terms": [],
         "lino_reaction": "So the newest plate comes off first, like the newest item!",
     }
     fields.update(changes)
@@ -88,6 +89,7 @@ def test_a_clear_analogy_is_done_with_its_matching_parts():
         "done": True,
         "wrong_ideas": [],
         "unsure_ideas": [],
+        "unexplained_terms": [],
     }
 
 
@@ -198,7 +200,7 @@ def test_the_reader_asks_for_the_analogy_answer_shape():
 
 @pytest.fixture
 def services(app):
-    # Lino only "mentioned" the topic: he'd like it clarified, so he offers Analogy Craft
+    # Lino only "mentioned" the topic: he'd like it clarified, so he leads into Analogy Craft
     listener = FakeListener(heard(wrong_ideas=[], topics=[{"topic": "stack", "state": "mentioned"}]))
     fakes = LessonServices(listener, FakeQuestionWriter(), FakeGrader(), analogy_reader=FakeReader())
     app.extensions["lesson_services"] = fakes
@@ -225,20 +227,30 @@ def craft(client, session_id, concept_id, explanation=EXPLAINED, analogy="A pile
     return client.post(f"{SESSIONS_URL}/{session_id}/lessons", json=body)
 
 
-def test_lino_offers_analogy_craft_when_he_wants_clarification(client, services, concept_id):
-    session_id = start(client)
-
-    lesson = teach(client, session_id, concept_id).get_json()
-
-    offer = lesson["follow_up"]
-    assert offer["kind"] == "analogy"
-    assert "Stacks" in offer["line"]
-    assert offer["tries_left"] == 2
-
-
-def test_a_clear_analogy_is_saved_and_ends_the_follow_up(client, services, concept_id):
-    session_id = start(client)
+def unclear_chat(client, session_id, concept_id):
+    """Two Teach Lino messages that leave a topic only "mentioned": Lino wants a comparison
+    (DEC-043 item 2: a topic still only mentioned after at least two messages)."""
     teach(client, session_id, concept_id)
+    return teach(client, session_id, concept_id, "Push puts a plate on top of the pile.")
+
+
+def test_lino_leads_into_analogy_craft_when_he_wants_clarification(client, services, concept_id):
+    session_id = start(client)
+
+    first = teach(client, session_id, concept_id).get_json()
+    assert first["detour"] is None  # one message is too soon to judge
+    second = teach(client, session_id, concept_id, "Push puts a plate on top.").get_json()
+
+    detour = second["detour"]
+    assert detour["kind"] == "analogy"
+    assert detour["started"] is False
+    assert "Stacks" in detour["line"]
+    assert detour["tries_left"] == 2
+
+
+def test_a_clear_analogy_is_saved_and_goes_back_to_the_chat(client, services, concept_id):
+    session_id = start(client)
+    unclear_chat(client, session_id, concept_id)
 
     response = craft(client, session_id, concept_id)
 
@@ -247,18 +259,23 @@ def test_a_clear_analogy_is_saved_and_ends_the_follow_up(client, services, conce
     assert lesson["lesson_type"] == "analogy"
     assert lesson["needs"]["analogy"] == "A pile of plates"
     assert lesson["needs"]["done"] is True
+    assert "Stacks" in lesson["needs"]["lead"]
     assert len(lesson["needs"]["pairs"]) == 2
-    assert lesson["follow_up"] is None
-    assert lesson["messages_left"] == 3  # Analogy Craft doesn't use up Teach Lino messages
+    assert lesson["detour"] is None
+    assert lesson["messages_left"] == 2  # Analogy Craft doesn't use up Teach Lino messages
+    # one Analogy Craft per concept in a session: a later unclear message asks for none
+    later = teach(client, session_id, concept_id, "Pop takes the top plate off.").get_json()
+    assert later["detour"] is None
 
 
 def test_a_clarification_keeps_the_analogy_and_hears_the_first_turn(client, services, concept_id):
     services.analogy_reader.reply = answer(unclear_part="peek", lino_reaction="But what is peek?")
     session_id = start(client)
-    teach(client, session_id, concept_id)
+    unclear_chat(client, session_id, concept_id)
     first = craft(client, session_id, concept_id).get_json()
-    assert first["follow_up"]["kind"] == "analogy"
-    assert first["follow_up"]["tries_left"] == 1
+    assert first["detour"]["kind"] == "analogy"
+    assert first["detour"]["started"] is True
+    assert first["detour"]["tries_left"] == 1
 
     services.analogy_reader.reply = answer()
     second = craft(client, session_id, concept_id, "Peek is looking at the top plate.", analogy="")
@@ -268,14 +285,28 @@ def test_a_clarification_keeps_the_analogy_and_hears_the_first_turn(client, serv
     assert analogy == "A pile of plates"  # the name from the first message
     assert earlier == (EXPLAINED, "But what is peek?")
     assert last is True
-    assert second.get_json()["follow_up"] is None
+    assert second.get_json()["detour"] is None
     response = craft(client, session_id, concept_id)
     assert response.status_code == 409  # at most two messages
 
 
+def test_an_analogy_using_a_term_lino_doesnt_know_leads_into_jargon_buster(
+    client, services, concept_id
+):
+    services.analogy_reader.reply = answer(unexplained_terms=["undo"])
+    session_id = start(client)
+    unclear_chat(client, session_id, concept_id)
+
+    lesson = craft(client, session_id, concept_id, f"{EXPLAINED} It is like undo.").get_json()
+
+    assert lesson["needs"]["unexplained_terms"] == ["undo"]
+    assert lesson["detour"]["kind"] == "jargon"
+    assert lesson["detour"]["term"] == "undo"  # a term of the concept: "undo features"
+
+
 def test_the_analogy_needs_a_name(client, services, concept_id):
     session_id = start(client)
-    teach(client, session_id, concept_id)
+    unclear_chat(client, session_id, concept_id)
 
     response = craft(client, session_id, concept_id, analogy="  ")
 
@@ -286,7 +317,7 @@ def test_the_analogy_needs_a_name(client, services, concept_id):
 
 def test_a_long_name_is_refused_without_a_request(client, services, concept_id):
     session_id = start(client)
-    teach(client, session_id, concept_id)
+    unclear_chat(client, session_id, concept_id)
 
     response = craft(client, session_id, concept_id, analogy="the big old pile of plates in a cafe")
 
@@ -295,7 +326,7 @@ def test_a_long_name_is_refused_without_a_request(client, services, concept_id):
     assert services.analogy_reader.read_calls == []
 
 
-def test_without_an_offer_analogy_craft_is_refused(client, services, concept_id):
+def test_without_a_detour_analogy_craft_is_refused(client, services, concept_id):
     services.listener.answer = heard(wrong_ideas=[], topics=[{"topic": "stack", "state": "explained"}])
     session_id = start(client)
     teach(client, session_id, concept_id)  # Lino gets it: no clarification wanted
@@ -309,10 +340,10 @@ def test_without_an_offer_analogy_craft_is_refused(client, services, concept_id)
 def test_lino_taking_a_nap_during_analogy_craft_saves_nothing(client, services, concept_id):
     services.analogy_reader.error = AIServiceUnavailable("quota")
     session_id = start(client)
-    teach(client, session_id, concept_id)
+    unclear_chat(client, session_id, concept_id)
 
     assert craft(client, session_id, concept_id).status_code == 503
-    assert [lesson.lesson_type for lesson in saved_lessons()] == ["feynman"]
+    assert [lesson.lesson_type for lesson in saved_lessons()] == ["feynman", "feynman"]
 
 
 def test_a_quote_joining_two_places_counts_when_each_piece_is_there():

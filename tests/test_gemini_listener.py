@@ -207,8 +207,10 @@ def test_a_topic_counts_as_explained_in_any_words():
 
 def test_prompt_lets_lino_ask_about_a_topic_not_covered_yet_by_name_only():
     # DEC-040: when nothing in the newest message needs a question, Lino may steer the student
-    # toward a "not_yet" topic, naming it only, never saying anything about it from the notes
-    assert 'he may ask about ONE such topic, naming it only by its name' in INSTRUCTIONS
-    assert "He says nothing about what the topic means" in INSTRUCTIONS
+    # toward a "not_yet" topic, using only its own words, never saying anything about it from the
+    # notes; DEC-043 item 7: in a question that reads naturally, even for a list-like topic
+    assert "he may ask about ONE such topic, using the topic's own words exactly" in INSTRUCTIONS
+    assert 'Never "What about <topic>?" when the topic is a list' in INSTRUCTIONS
+    assert "He says nothing about what the topic means beyond its own words" in INSTRUCTIONS
     assert 'the bare name of a "not_yet" topic he asks about' in INSTRUCTIONS
     assert "never from the notes, even when it is true" in INSTRUCTIONS  # still honest

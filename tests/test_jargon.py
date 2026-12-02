@@ -22,6 +22,7 @@ def answer(**changes):
         "on_topic": True,
         "explains_term": True,
         "wrong_ideas": [],
+        "unexplained_terms": [],
         "lino_reaction": "So the enrollment uses the student ID to find the student!",
         "what_lino_understood": UNDERSTOOD,
     }
@@ -51,6 +52,7 @@ def test_lino_understands_a_clear_explanation_and_the_card_splits():
         "what_lino_understood": UNDERSTOOD,
         "wrong_ideas": [],
         "unsure_ideas": [],
+        "unexplained_terms": [],
     }
 
 

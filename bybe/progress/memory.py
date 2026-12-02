@@ -45,6 +45,12 @@ def open_needs(concept_result, attempts):
     for name in CARRIED_NEEDS:
         needs[name] = list(last_needs.get(name, []))
     busted = busted_terms(lessons)
+    # A word skipped in Jargon Buster stays for next time (DEC-043 item 3)
+    for lesson in lessons:
+        skipped = (lesson.needs or {}).get("skipped") or {}
+        if skipped.get("kind") == "jargon" and skipped.get("term"):
+            if skipped["term"].casefold() not in {t.casefold() for t in needs["unexplained_terms"]}:
+                needs["unexplained_terms"].append(skipped["term"])
     needs["unexplained_terms"] = [
         term for term in needs["unexplained_terms"] if term.casefold() not in busted
     ]

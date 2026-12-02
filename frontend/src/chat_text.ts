@@ -23,3 +23,10 @@ export function splitReply(text: string): ReplyParts {
     question: sentences.slice(first).join("").trim(),
   };
 }
+
+/** The last question in Lino's reply ("" if he asks nothing): what he waits for an answer to. */
+export function lastQuestion(text: string): string {
+  const sentences = (text.match(SENTENCE) ?? []).filter((sentence) => sentence !== "");
+  const asking = sentences.filter((sentence) => ASKS.test(sentence));
+  return (asking.at(-1) ?? "").trim();
+}

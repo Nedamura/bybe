@@ -198,10 +198,10 @@ def test_teaching_a_lesson_saves_what_lino_heard(client, services, concept_id):
     assert lesson["needs"]["wrong_ideas"] == [WRONG_POP.model_dump(exclude={"kind"})]
     assert lesson["simplicity"] == 0.8
     assert lesson.pop("messages_left") == 3  # replies still allowed about this concept
-    assert lesson.pop("follow_up") is None  # Lino believes a wrong idea: no follow-up (DEC-042)
+    assert lesson.pop("detour") is None  # Lino believes a wrong idea: no detour (DEC-043)
     session = client.get(f"{SESSIONS_URL}/{session_id}").get_json()
     assert session["lessons"] == [lesson]
-    assert session["follow_ups"] == {str(concept_id): None}
+    assert session["detours"] == {str(concept_id): None}
 
 
 @pytest.mark.parametrize(

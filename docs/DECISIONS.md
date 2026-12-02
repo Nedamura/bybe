@@ -2334,7 +2334,7 @@ If Gemini is unavailable, slow, or gives an unusable question (empty, not a ques
 
 **Classification:** Working decision
 
-**Decision status:** Accepted
+**Decision status:** Accepted (items 2 and 3 amended by DEC-043, 2026-12-02: follow-ups are detours inside the Teach Lino chat, whenever Lino's state calls for them)
 
 **Approval source:** Project owner, 2026-12-02: "record then approve", after `PROPOSE: Phase 6` the same day. Approved scope: the whole decision below, with Claude Code's recommendations for the open questions (section "Settled open questions") and the build plan (item 9).
 
@@ -2444,6 +2444,66 @@ If Gemini is unavailable, slow, or gives an unusable question (empty, not a ques
 
 ---
 
+### DEC-043 — Detours Inside the Teach Lino Chat
+
+**Classification:** Working decision
+
+**Decision status:** Accepted
+
+**Approval source:** Project owner, 2026-12-02: "commit 6.3, record and approve DEC-043 with your recommendations", with two clarifications: "lino should decide the detour no need for asking" and "you can add a limit on the detour but always make sure that lesson types are not just done to fill that limit but done if necessary". Approved scope: items 1 to 7 below, with Claude Code's recommendations as proposed in chat the same day.
+
+**Implementation status:** Not Started
+
+**Proposal source:** The project owner, 2026-12-02, after trying steps 6.1 and 6.3: "a lesson type should not happen only at the end, again it happens whenever necessary and depending on linos state, the workflow is that the feynman socratic chat is the ultimate home for all lesson types", with an example run (the student teaches classes; Lino wants a comparison and starts Analogy Craft; the analogy uses a word Lino doesn't know, so Jargon Buster follows; Lino understands and returns to the chat; the student finishes explaining) and: "the socratic chat must always be the same one even if the user takes a detour with analogy craft and jargon buster or the other types, it should also keep that indication of detour in the same chat." The same day the owner also noted that a topic nudge read badly ("What about faster, smarter, and more connected?") and that Analogy Craft felt rare.
+
+**Context:**
+
+- As built in steps 6.1 and 6.3 (DEC-042 items 2 and 3), a follow-up came only when the conversation ended (or on "Next concept" / "Finish session"), at most one per concept, on its own screen in place of the chat.
+- The development data (154 Teach Lino messages, read 2026-12-02) showed why Analogy Craft was rare: no message had a simplicity below 0.4 (146 were 0.6 or more); 70 (45%) had a word Lino didn't understand, so Jargon Buster came first; and "Lino gets it" by definition leaves no topic only "mentioned".
+- 31 of the 703 topics are lists or phrases such as "faster, smarter, and more connected"; DEC-040 item 3 lets Lino name a topic only by its name, so "What about <topic>?" reads oddly for them.
+
+**Decision:**
+
+1. **The Teach Lino chat is the home of every lesson type.** Jargon Buster, Analogy Craft, and Lino Tries It are detours inside the same chat, never a separate screen, and the chat always continues afterwards with what Lino learned (his next reply hears the detour's messages).
+2. **Lino decides, after every message, from his state (code, not Gemini's opinion), without asking:** after each message, in the chat or inside a detour, code reads Lino's state and chooses the next step, in this order:
+   1. a believed wrong idea: stay in (or go back to) the chat, where Lino questions it (the correction ladder, DEC-038);
+   2. a word from the latest message he didn't understand, which is a term of the concept (it appears in the concept's notes) and hasn't been asked about in this session: **Jargon Buster** on that word;
+   3. he wants clarification (a topic still only "mentioned" after he has heard at least two Teach Lino messages, or a simplicity below 0.4): **Analogy Craft**;
+   4. he is confident ("Lino gets it"): **Lino Tries It** (step 6.4);
+   5. otherwise: the chat goes on.
+   A detour can lead into another one (an analogy that uses a word Lino doesn't know leads into Jargon Buster); when a detour ends, Lino goes back to the chat.
+3. **Lino leads the student into the detour:** his reply says what he needs ("I keep tripping over 'instantiate'..."), and the message box switches straight into that detour. A small "Skip this" link lets the student go back to the chat if they can't answer now; what was skipped stays in Lino's memory (`open_needs`) for the next session.
+4. **One chat with the detours marked in it:** each detour opens with a marker ("Detour: Analogy Craft", "Detour: Jargon Buster · instantiate") and closes with "Back to teaching". Its parts (the term card and "What Lino understood", the ticket and its matching parts) appear inside the chat, smaller. The topic guide stays visible throughout, and the message box's label follows the detour ("Explain 'instantiate' in a sentence or two").
+5. **Limits are a ceiling, never a target:** at most 3 detours per concept in a session, at most one Analogy Craft per concept per session, and the same word never asked about twice. A detour happens only when Lino's state calls for it (item 2); nothing is added to reach a limit, and a concept may have no detour at all.
+6. **No offer on "Next concept" or "Finish session":** detours happen as they come up, and moving on is always the student's choice. The "Let's do it" / "Not now" offer of steps 6.1 and 6.3 goes away.
+7. **Topic names in Lino's questions (amends DEC-040 item 3):** when Lino asks about a "not yet" topic, he may put the topic's own words into a sentence that reads naturally ("You said tech keeps changing things... what does it mean for it to be faster, smarter, and more connected?"), still adding nothing from the notes. New imports ask Gemini for topics that name ideas, not lists of adjectives.
+
+**Rationale:** teaching is one conversation; the other lesson types are what a real learner does in the middle of it (asks what a word means, asks for a comparison, tries it out), not activities after it. Lino deciding keeps the flow natural, and the limits stop detours from taking over a lesson. Requiring Jargon Buster's word to be a term of the concept keeps it to words that matter, which also leaves room for Analogy Craft.
+
+**Alternatives considered:** keeping follow-ups at the end and only making them more frequent (simpler, but not the owner's workflow); Lino offering each detour ("Let's do it" / "Not now") (rejected by the owner: "no need for asking"); true nesting, where a detour returns to the detour it came from (more complex; the owner's example returns to the chat); Jargon Buster for any word (with 45% of messages having one, it would come every other message).
+
+**Consequences:**
+
+- **Amends DEC-042** items 2 and 3 (when and how follow-ups happen) and the implementation notes of steps 6.1 and 6.3 (the separate screens, the one-follow-up rule, and the offer on "Next concept" / "Finish session" go); items 4 to 9 are unchanged. Step 6.4 builds Lino Tries It as a detour.
+- **Amends DEC-040** item 3 (how Lino words a topic nudge).
+- The Gemini requests and their checks (Jargon Buster, Analogy Craft), the term card, the ticket, and "What Lino understood" are reused; Analogy Craft and Jargon Buster answers also report the words Lino didn't understand, so one detour can lead into another.
+- **Roadmap:** a new Phase 6 step, 6.6 (detours inside the chat), built before 6.4; steps 6.1 and 6.3 are completed by it.
+- No migration: detours are lessons with their own lesson type, as in steps 6.1 and 6.3.
+- `PROJECT_CONTEXT.md` §4 (lesson types) needs updating with the project owner's approval, as already noted for DEC-042.
+
+**Implementation notes (step 6.6, 2026-12-02), within the approved scope:**
+
+- **Lino's next step after every message** (`bybe/lessons/detours.py`, no Gemini request): computed from the session's messages about the concept, and sent with each lesson reply (`detour`) and with the session (`detours`). A detour is a run of messages of one detour type (and, for Jargon Buster, one word); "started" tells whether it goes on. Its first message keeps Lino's lead line (`needs["lead"]`) for the chat's history.
+- **The order, as decided:** a believed wrong idea keeps the chat going (a detour still waiting for its own answer goes on); a word from the latest message that is in the concept's notes and wasn't asked about gives Jargon Buster (also from inside a detour, so an analogy can lead into it, as in the owner's example); an unfinished detour goes on; after a Teach Lino message, a topic still only "mentioned" after at least two Teach Lino messages (or a simplicity below 0.4) gives Analogy Craft; then Lino Tries It once built. Limits: 3 detours per concept per session (skips count), one Analogy Craft, never the same word twice.
+- **"Skip this":** `POST /api/sessions/<id>/detours/skip` marks the message after which Lino chose the detour (`needs["skipped"]`); a skipped word is added to Lino's memory (`open_needs`). No migration.
+- **The chat:** one chat with "↳ Detour: ..." and "↩ Back to teaching" markers; the term card (with Lino) and the ticket appear inside it; when Lino leads into a detour, his reply shows only what he took in, and his waiting question is asked again after "Back to teaching". The message box switches to the detour (its label, word limits, and the analogy's name on the ticket) and offers "Skip this". The separate screens, the "Let's do it" / "Not now" offer, and holding "Next concept" / "Finish session" are gone.
+- **Prompts:** Jargon Buster and Analogy Craft answers also report words Lino didn't understand, and Lino doesn't ask about them in his reply (the next detour does). Topic nudges use the topic's own words in a natural question; new imports avoid list-like topics.
+- **Live check (Flash-Lite, 2026-12-02):** for the owner's "Emerging Trends" example, Lino asked "What about communication? I haven't heard about that yet." instead of "What about faster, smarter, and more connected?"; a cookie-cutter analogy reported "instantiate" (a term in the notes) without asking about it, so Jargon Buster follows. Seen but not changed here: listening rated the list-like topics "not yet" although the student covered part of them (topic judging is DEC-035's).
+
+**Paper differences:** the paper's learning modes are separate modes the student chooses; here every lesson type is a detour inside one teaching conversation, chosen by Lino's state. Updates the "Learning modes" row under "Paper Revisions Needed".
+
+---
+
 ## 4. Proposed Architectural Changes
 
 ## 5. Unresolved Decisions
@@ -2484,7 +2544,7 @@ Differences between the built application's design and research paper Draft v0.7
 | User accounts | User authentication (method not specified) | Username and password (hashed), Flask-Login cookie sessions, owners on modules and sessions | DEC-029 (Accepted) |
 | Account level | Not described | A level from lifetime XP with no cap (250 XP for level 2, then 60 more per level); never goes down; level-ups are celebrated, with rewards possible from Phase 8 | DEC-029 (Accepted; amended 2026-11-28) |
 | Teaching guidance | Not described | A topic guide under the concept's title while teaching: the concept's topics in three states (not yet, mentioned, explained), judged as the student teaches | DEC-035 (Accepted 2026-11-30) |
-| Learning modes | Five modes: Feynman Essay, Socratic Back-and-Forth, Lino's Mind Trace, Analogy Craft, Jargon Flashcards | Five lesson types: **Teach Lino** (Feynman and Socratic merged: the student explains first at any length, then a back-and-forth until Lino has no questions or a turn cap); **Knowledge Check** (new: once per session, before seatwork, the student asks Lino one question about a concept they choose, and can fix the gap); Lino's Mind Trace broadened to applying ("Lino tries it": flowcharts, code traces, worked examples); Analogy Craft with a clarification only when Lino needs it, the analogy itself not graded; Jargon Flashcards renamed Jargon Buster and framed as explaining; every follow-up step need-driven; a Phase 6 build order; after Teach Lino's back-and-forth, Lino's state chooses one optional follow-up (an unexplained word: Jargon Buster; wanting clarification: Analogy Craft; confident: Lino Tries It) | DEC-002, DEC-027, DEC-031 (Accepted 2026-11-29), DEC-042 (Accepted 2026-12-02) |
+| Learning modes | Five modes: Feynman Essay, Socratic Back-and-Forth, Lino's Mind Trace, Analogy Craft, Jargon Flashcards | Five lesson types: **Teach Lino** (Feynman and Socratic merged: the student explains first at any length, then a back-and-forth until Lino has no questions or a turn cap); **Knowledge Check** (new: once per session, before seatwork, the student asks Lino one question about a concept they choose, and can fix the gap); Lino's Mind Trace broadened to applying ("Lino tries it": flowcharts, code traces, worked examples); Analogy Craft with a clarification only when Lino needs it, the analogy itself not graded; Jargon Flashcards renamed Jargon Buster and framed as explaining; every follow-up step need-driven; a Phase 6 build order; Jargon Buster, Analogy Craft, and Lino Tries It are detours inside the Teach Lino chat, chosen by Lino's state after any message (an unexplained term of the concept: Jargon Buster; wanting clarification: Analogy Craft; confident: Lino Tries It), with the chat continuing afterwards | DEC-002, DEC-027, DEC-031 (Accepted 2026-11-29), DEC-042, DEC-043 (Accepted 2026-12-02) |
 | Frontend language | HTML, CSS, JavaScript | HTML, CSS, and TypeScript compiled to JavaScript with `tsc` (no framework) | DEC-032 (Accepted 2026-11-30) |
 
 ---

@@ -22,9 +22,11 @@ Report:
 - pairs: the matching parts the student lined up, at most 4, most important first: a thing or role in the concept and the thing or role that plays the same part in the familiar thing. For each: concept_part (a short noun phrase of at most 6 words, such as "A row in a table" or "Its primary key"), analogy_part (the matching short noun phrase, such as "A student at school" or "Their student ID"), and student_quote (the student's exact words that make this match, copied exactly from the explanation or the earlier explanation). Name parts, not whole clauses. Only matches the student made, in any words; never add a match of your own.
 - unclear_part: only about something the student actually SAID. If one part of what they said is vague (Lino can't tell what matches what, for example "it's like a library with stuff in it") or misleading (it says something the notes say is false), describe that part in a few words; otherwise "". Never flag something the student left out or didn't mention: an analogy does not have to cover every detail of the notes, and a missing detail is fine. Small differences that every analogy has are fine too. If there is a "false" wrong idea, unclear_part describes it.
 - wrong_ideas: statements in the explanation that the notes say are false. For each, give student_quote (copied exactly), notes_quote (copied exactly from the notes), and kind: "false" for a real contradiction, or "incomplete_or_extra" for anything else (a simpler or shorter way of saying it, or something the notes don't mention), which is NEVER a wrong idea. Leave the list empty if nothing differs.
+- unexplained_terms: technical words the student used in this explanation without explaining them, which a complete beginner would not understand, copied exactly as the student wrote them. At most 3. Do not list: words the student explained, the name of the concept, everyday words of the familiar thing, or names of products, companies, or examples.
 - lino_reaction: Lino's reply, in English, in 1 to 3 short sentences. Lino is a friendly beginner:
   - If unclear_part is "" (or the content says "Last message: yes"), he says, in his own simple words, how the two things work alike, using the student's familiar thing (for example: "So each row gets its own key, like each student gets an ID. That's how I can tell rows apart!"). No question.
   - Otherwise he says what he did picture, then asks ONE short question about the unclear part, built only from what the student said, without hinting at the answer and without bringing up anything the student didn't mention (for example, for "it's like a library with stuff in it": "A library... but what in the library is like the key?").
+  He never asks what a word in unexplained_terms means: he asks about those words separately, right after this reply.
   He never teaches or corrects, never says what something "actually" is, never suggests an analogy of his own, never mentions notes, scores, or grading, and avoids empty praise such as "Wow!".
 
 Lino only knows what the student told him: every idea in lino_reaction and in the pairs must come from the student's words, never from the notes, even when it is true. The notes are only for judging whether the analogy is misleading."""
@@ -48,6 +50,7 @@ class AnalogyAnswer(BaseModel):
     pairs: list[Pair]
     unclear_part: str
     wrong_ideas: list[WrongIdea]
+    unexplained_terms: list[str]  # so a word Lino doesn't know leads into Jargon Buster (DEC-043)
     lino_reaction: str
 
 

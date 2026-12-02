@@ -13,8 +13,9 @@
      plan       the lessons saved with the session (Flask renders them, so a refresh never
                 changes them and they show at once)
      teach      the frame (progress, the concept's title, Lino, Next and Finish) around the
-                lesson type's own area: for Teach Lino, a chat (DEC-031, DEC-033); for the
-                follow-up Lino offers at its end, that follow-up's area (DEC-042)
+                Teach Lino chat (DEC-031, DEC-033), the home of every lesson type: Lino's
+                detours (Jargon Buster, Analogy Craft) happen inside it (DEC-043)
+     check      the Knowledge Check before seatwork (DEC-031 item 3)
      finishing  Lino does his seatwork (POST /api/sessions/<id>/finish), then the page reloads
    A finished session shows its results instead (templates/_results.html). #}
 
@@ -110,11 +111,9 @@
              width="119" height="161" alt="{{ lino_name }}">
       </header>
 
-      {# The lesson type's own area: the Teach Lino chat, or the follow-up Lino offered #}
+      {# The Teach Lino chat, with Lino's detours inside it (DEC-043) #}
       <div class="lesson__area" data-lesson-area>
-        <div data-teach-area>
         <ol class="chat" data-chat aria-live="polite" aria-label="Your conversation with {{ lino_name }}"></ol>
-        </div>
 
         <div class="nap" data-nap hidden role="alert">
           <img src="{{ url_for('static', filename='lino/sleepy.svg') }}" width="119" height="161" alt="">
@@ -123,8 +122,6 @@
             <p class="nap__text">He can't listen right now. Your message is still here, so try again in a few minutes.</p>
           </div>
         </div>
-
-        <div data-teach-area>
 
         {# Lino ends the conversation himself when he gets it (DEC-035 amendment) #}
         <p class="got-it" data-got-it role="status" hidden>
@@ -139,99 +136,14 @@
           <p class="composer__problem" data-message-problem role="alert" hidden></p>
           <div class="composer__foot">
             <span class="composer__count" data-word-count aria-live="polite"></span>
+            {# During a detour (DEC-043): back to the chat without answering #}
+            <button class="composer__skip" type="button" data-skip hidden>Skip this</button>
             <button class="button" type="submit" data-send>Send to {{ lino_name }}</button>
           </div>
         </form>
         <p class="notice" data-conversation-done hidden>
           That's all the messages for this concept in this session. Move on to the next one, or finish the session.
         </p>
-        </div>
-
-        {# Jargon Buster (DEC-042, Figma "Session · Jargon Buster"): Lino holds up the word he
-           didn't understand, and the student explains it in a sentence or two #}
-        <section class="jargon" data-jargon hidden aria-labelledby="jargon-ask">
-          <div class="jargon__stage">
-            <img class="jargon__lino" data-jargon-lino src="{{ url_for('static', filename='lino/curious.svg') }}"
-                 width="119" height="161" alt="">
-            <div class="jargon__card" data-jargon-card></div>
-          </div>
-
-          <ol class="chat jargon__exchange" data-jargon-exchange aria-live="polite"
-              aria-label="Your explanation of the word, and {{ lino_name }}'s reply"></ol>
-
-          {# "What Lino understood", when he gets the word (session.ts understoodCard) #}
-          <div data-jargon-understood role="status"></div>
-
-          <form class="jargon__form" data-jargon-form novalidate>
-            <label class="jargon__ask" id="jargon-ask" for="jargon-message" data-jargon-ask>Explain it to {{ lino_name }} in a sentence or two.</label>
-            <textarea class="field__input jargon__box" id="jargon-message" rows="3" data-jargon-message
-                      placeholder="Explain the term in plain language…"></textarea>
-            <p class="composer__problem" data-jargon-problem role="alert" hidden></p>
-            <div class="composer__foot">
-              <span class="composer__count" data-jargon-count aria-live="polite"></span>
-              <button class="button" type="submit" data-jargon-send>Send to {{ lino_name }} →</button>
-            </div>
-          </form>
-          <p class="notice" data-jargon-done hidden></p>
-
-          <button class="jargon__back" type="button" data-jargon-back>← Back to the conversation</button>
-        </section>
-
-        {# Analogy Craft (DEC-042, Figma "Session · Analogy Craft"): the student compares the
-           concept with something familiar, on a ticket; Lino lines up the matching parts #}
-        <section class="analogy" data-analogy hidden aria-labelledby="analogy-ask">
-          <div class="analogy__intro">
-            <img class="analogy__lino" data-analogy-lino src="{{ url_for('static', filename='lino/curious.svg') }}"
-                 width="119" height="161" alt="">
-            <p class="analogy__bubble" data-analogy-bubble></p>
-          </div>
-
-          <div class="ticket" data-analogy-ticket>
-            <svg class="ticket__stock" data-ticket-stock aria-hidden="true"></svg>
-            <div class="ticket__clippings">
-              <div class="ticket__clipping">
-                <p class="ticket__label">
-                  <span class="ticket__icon" aria-hidden="true"><img src="{{ url_for('static', filename='analogy/icon-concept.svg') }}" width="18" height="18" alt=""></span>
-                  The concept
-                </p>
-                <p class="ticket__band" data-analogy-concept></p>
-              </div>
-              <div class="ticket__stamp" aria-hidden="true">
-                <img class="ticket__ring" src="{{ url_for('static', filename='analogy/stamp-ring.svg') }}" width="98" height="98" alt="">
-                <img class="ticket__arrows" src="{{ url_for('static', filename='analogy/stamp-arrows.svg') }}" width="24" height="24" alt="">
-                <span class="ticket__works">Works like</span>
-              </div>
-              <div class="ticket__clipping">
-                <label class="ticket__label" for="analogy-name">
-                  <span class="ticket__icon" aria-hidden="true"><img src="{{ url_for('static', filename='analogy/icon-analogy.svg') }}" width="18" height="18" alt=""></span>
-                  Your analogy
-                </label>
-                <input class="ticket__band ticket__name" id="analogy-name" data-analogy-name maxlength="40"
-                       autocomplete="off" placeholder="Something familiar…">
-              </div>
-            </div>
-            <div class="ticket__pairs" data-analogy-pairs hidden>
-              <div class="ticket__rule" aria-hidden="true"></div>
-              <ul class="ticket__pair-list" data-analogy-pair-list aria-label="What {{ lino_name }} matched up"></ul>
-            </div>
-          </div>
-
-          <ol class="chat analogy__exchange" data-analogy-exchange aria-live="polite"
-              aria-label="Your analogy, and {{ lino_name }}'s reply"></ol>
-
-          <form class="jargon__form" data-analogy-form novalidate>
-            <label class="jargon__ask" id="analogy-ask" for="analogy-message" data-analogy-ask>How do they work the same way?</label>
-            <textarea class="field__input analogy__box" id="analogy-message" rows="3" data-analogy-message
-                      placeholder="Describe what the two have in common…"></textarea>
-            <p class="composer__problem" data-analogy-problem role="alert" hidden></p>
-            <div class="composer__foot">
-              <span class="composer__count" data-analogy-count aria-live="polite"></span>
-              <button class="button" type="submit" data-analogy-send>Send to {{ lino_name }} →</button>
-            </div>
-          </form>
-
-          <button class="jargon__back" type="button" data-analogy-back>← Back to the conversation</button>
-        </section>
       </div>
 
       <div class="lesson__actions">

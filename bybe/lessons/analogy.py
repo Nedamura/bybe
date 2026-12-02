@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from bybe.ai.exceptions import AIServiceUnavailable
 from bybe.lessons.exceptions import ExplanationRejected
 from bybe.lessons.free_checks import check_allowed_words, check_length, sanitize
-from bybe.lessons.listening import sort_wrong_ideas
+from bybe.lessons.listening import sort_wrong_ideas, terms_in
 from bybe.lessons.quotes import quote_found
 
 MAX_PAIRS = 4
@@ -94,6 +94,8 @@ def read_analogy(reader, concept, analogy, explanation, earlier=None, last=False
             "done": not needs_clarification,
             "wrong_ideas": wrong_ideas,
             "unsure_ideas": unsure_ideas,
+            # words he didn't understand, which can lead into Jargon Buster (DEC-043)
+            "unexplained_terms": terms_in(answer.unexplained_terms, explanation),
         },
     )
 

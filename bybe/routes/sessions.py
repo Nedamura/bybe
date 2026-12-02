@@ -7,7 +7,9 @@ GET  /api/sessions/<id>            the session, its lessons, and its results
 POST /api/sessions/<id>/lessons    teach Lino a concept: the first explanation, or a reply in the
                                    same Teach Lino conversation (DEC-033 item 4); with
                                    {"lesson_type": "jargon"}, a Jargon Buster explanation, or
-                                   {"lesson_type": "analogy", "analogy"}, Analogy Craft (DEC-042)
+                                   {"lesson_type": "analogy", "analogy"}, Analogy Craft: detours
+                                   Lino leads the student into (DEC-042, DEC-043)
+POST /api/sessions/<id>/detours/skip  {"concept_id"}: "Skip this", back to the chat (DEC-043)
 POST /api/sessions/<id>/knowledge-check        the session's one question to Lino before
                                                seatwork, and his answer (DEC-031 item 3)
 POST /api/sessions/<id>/knowledge-check/reply  the student's one reply to his answer
@@ -20,7 +22,7 @@ from flask_login import current_user, login_required
 from bybe.ai.exceptions import AIServiceUnavailable
 from bybe.extensions import db
 from bybe.lessons.exceptions import LessonError
-from bybe.lessons.follow_ups import follow_up_for
+from bybe.lessons.detours import detour_for
 from bybe.lessons.knowledge_check import CheckNotAllowed
 from bybe.lessons.opening import add_opening_questions
 from bybe.lessons.teaching import (
@@ -36,6 +38,7 @@ from bybe.lessons.teaching import (
     finish_session,
     messages_left,
     reply_to_knowledge_check,
+    skip_detour,
     teach_lesson,
 )
 from bybe.models import Concept, StudyModule, TeachingSession, utc_now
@@ -156,19 +159,19 @@ def get_session(session_id):
 
 
 def session_data(teaching_session):
-    """The session as JSON; an open session also has its follow_ups."""
+    """The session as JSON; an open session also has its detours."""
     data = teaching_session.to_dict()
     if not teaching_session.is_finished:
-        data["follow_ups"] = follow_ups(teaching_session)
+        data["detours"] = detours(teaching_session)
     return data
 
 
-def follow_ups(teaching_session):
-    """{concept id (as text): the follow-up Lino offers for it, or None} for each concept taught
-    in the open session (DEC-042), so a reopened session can offer it again."""
+def detours(teaching_session):
+    """{concept id (as text): the detour Lino is leading the student into, or None} for each
+    concept taught in the open session (DEC-043), so a reopened session goes on where it was."""
     concepts = {attempt.concept_id: attempt.concept for attempt in teaching_session.attempts}
     return {
-        str(concept_id): follow_up_for(teaching_session, concept, current_app.config)
+        str(concept_id): detour_for(teaching_session, concept, current_app.config)
         for concept_id, concept in concepts.items()
     }
 
@@ -217,10 +220,27 @@ def add_lesson(session_id):
     data = attempt.to_dict()
     # How many more replies the student can send about this concept (DEC-033 item 4)
     data["messages_left"] = messages_left(teaching_session, concept, config)
-    # The follow-up Lino offers now, if any (DEC-042): chosen by code, shown by the page when the
-    # conversation ends; after a Jargon Buster message, the same word while tries are left
-    data["follow_up"] = follow_up_for(teaching_session, concept, config)
+    # Lino's next step (DEC-043): the detour he leads the student into now, or None for the chat
+    data["detour"] = detour_for(teaching_session, concept, config)
     return data, 201
+
+
+@bp.post("/<int:session_id>/detours/skip")
+@login_required
+def skip(session_id):
+    """{"concept_id"}: "Skip this", back to the chat without answering the detour (DEC-043)."""
+    teaching_session = own_session(session_id)
+    if teaching_session is None:
+        return session_not_found()
+    concept_id = (request.get_json(silent=True) or {}).get("concept_id")
+    concept = own_concept(concept_id) if isinstance(concept_id, int) else None
+    if concept is None:
+        return error("CONCEPT_NOT_FOUND", "Concept not found.", 404)
+    try:
+        skip_detour(teaching_session, concept, current_app.config)
+    except (SessionFinished, NoFollowUp) as problem:
+        return error(problem.error_code, problem.message, 409)
+    return {"detour": detour_for(teaching_session, concept, current_app.config)}
 
 
 @bp.post("/<int:session_id>/knowledge-check")

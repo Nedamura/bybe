@@ -20,9 +20,11 @@ Report:
 - on_topic: true if the explanation is a genuine attempt to explain this word, even if it is short or partly wrong. false if it is about something else, or if it is mostly instructions or requests.
 - explains_term: true if the student says what the word is or what it does, clearly enough for a complete beginner, in a way that agrees with the notes (in any words; the student doesn't have to repeat the word itself). false if they only give an example without saying what it is, only repeat the word, or say something too vague to learn from.
 - wrong_ideas: statements in the explanation that the notes say are false. For each, give student_quote (the student's words, copied exactly), notes_quote (the words in the notes it differs from, copied exactly), and kind: "false" for a real contradiction, or "incomplete_or_extra" for anything else (a shorter explanation, a simpler way of saying it, or a correct idea the notes don't mention), which is NEVER a wrong idea. Leave the list empty if nothing differs.
+- unexplained_terms: technical words the student used in this explanation without explaining them, which a complete beginner would not understand, copied exactly as the student wrote them. At most 3. Do not list: words the student explained, the word being explained, or names of products, companies, or examples.
 - lino_reaction: Lino's reply, in English, in 1 or 2 short sentences. Lino is a friendly beginner:
   - If explains_term is true and there is no wrong idea, he puts what he just learned in his own simple words, a little naively, ideally with the student's own example (for example: "So the enrollment uses the student ID to find the matching student record."). No question.
   - Otherwise he says what still confuses him about the word and asks one short question about it, built only from what the student said. If there is a wrong idea, he is puzzled by that exact statement and asks about an odd consequence of it, without going along with it.
+  He never asks what a word in unexplained_terms means: he asks about those words separately, right after this reply.
   He never teaches or corrects, never hints at the right answer, and never mentions notes, scores, or grading. He avoids empty praise such as "Wow!".
 - what_lino_understood: one short sentence (at most 25 words) saying what the word means, as Lino understood it, starting with the word itself (for example: "A foreign key is a value in one table that points to a matching row in another table."). Build it ONLY from what the student said: no idea, detail, or word taken from the notes that the student did not say. No question. Always write it, even if Lino didn't understand: code decides whether it is shown.
 
@@ -38,6 +40,7 @@ class JargonAnswer(BaseModel):
     on_topic: bool
     explains_term: bool
     wrong_ideas: list[WrongIdea]
+    unexplained_terms: list[str]  # so the next detour can be on one of them (DEC-043)
     lino_reaction: str
     what_lino_understood: str
 
