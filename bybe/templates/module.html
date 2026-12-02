@@ -10,11 +10,7 @@
 {% block main %}
   <header class="stage-header"><p class="label">Library / Module details</p></header>
 
-  <div class="module-top">
-    <a class="back-link" href="{{ url_for('pages.library') }}">← Back to Library</a>
-    {# The Notes reader (DEC-041): the module's notes, arranged for studying #}
-    <a class="button button--secondary button--small" href="{{ url_for('pages.module_notes', module_id=module.id) }}">Read the notes</a>
-  </div>
+  <a class="back-link" href="{{ url_for('pages.library') }}">← Back to Library</a>
 
   {% if just_saved %}
     <p class="notice" role="status">
@@ -66,6 +62,7 @@
     </div>
     <h2 class="dialog__title" id="concept-dialog-heading" data-concept-dialog-title></h2>
     <div class="key-terms" data-concept-dialog-terms></div>
+    {# The concept's notes as a study sheet (DEC-041), filled in by frontend/src/dialogs.ts #}
     <div class="concept-text" data-concept-dialog-text></div>
   </dialog>
 

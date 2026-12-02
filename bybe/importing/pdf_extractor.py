@@ -17,8 +17,15 @@ ICON_CHARACTERS = re.compile("[-�]")  # icon-font symbols and unknown ch
 
 # Each line's style, for the notes' reading version (DEC-041). Only how a line looks is kept;
 # its words are never changed.
-BULLET_SYMBOLS = "•◦▪▫●○■□‣⁃·"
-STARTS_WITH_BULLET = re.compile(rf"^[{BULLET_SYMBOLS}]|^[-–*]\s+\S|^(\d{{1,2}}|[a-zA-Z])[.)]\s+\S")
+# Symbols used as bullets: the usual ones, arrows, geometric shapes ("■", "◆"), and dingbats
+# ("❑", "➢", "✓"), which slides exported from presentation programs often use
+BULLET_SYMBOLS = "•‣⁃·\u2190-\u21ff\u25a0-\u25ff\u2700-\u27bf"
+STARTS_WITH_BULLET = re.compile(
+    rf"^[{BULLET_SYMBOLS}]|^[-–*]\s+\S|^(\d{{1,2}}|[a-zA-Z])[.)](\s+\S|$)"
+)
+ONLY_A_BULLET = re.compile(rf"[{BULLET_SYMBOLS}]")  # a line holding just a bullet symbol
+LABEL_MIN_PAGES = 3  # a short line on this many pages is a slide's running title, not a heading
+LABEL_MAX_WORDS = 8
 MONOSPACE_FONT = re.compile(r"mono|courier|consol|menlo|code|fixed", re.IGNORECASE)
 BOLD_FONT = re.compile(r"bold|black|heavy|semibold", re.IGNORECASE)
 BOLD_FLAG, MONOSPACE_FLAG = 16, 8  # PyMuPDF's span flags
@@ -32,7 +39,7 @@ NESTED_BULLET_OFFSET = 10  # points further right than the page's first bullets:
 class LineStyle:
     """How one line of the notes looked in the PDF (DEC-041)."""
 
-    kind: str = "text"  # "heading", "bullet", "code", or "text"
+    kind: str = "text"  # "heading", "label" (a running slide title), "bullet", "code", or "text"
     level: int = 1  # a heading's level (2, 3, or 4) or a bullet's nesting (1 or 2)
     starts_block: bool = True  # the first line of a PDF text block (a new paragraph)
 
@@ -145,7 +152,9 @@ def read_page_lines(page):
             # An icon-font bullet is removed from the text, but the line is still a bullet
             starts_with_icon = bool(raw) and ICON_CHARACTERS.match(raw[0]) is not None
             if not text:
-                bullet_waiting = bullet_waiting or starts_with_icon or raw in BULLET_SYMBOLS
+                bullet_waiting = (
+                    bullet_waiting or starts_with_icon or bool(ONLY_A_BULLET.fullmatch(raw))
+                )
                 continue
             x, top = line["bbox"][0], line["bbox"][1]
             lines.append(
@@ -254,6 +263,7 @@ def line_styles(pages):
     """{line text: LineStyle} for every line (the first time a text appears decides its style)."""
     body = body_size(pages)
     levels = heading_levels(pages, body)
+    labels = running_titles(pages)
     styles = {}
     for lines in pages:
         bullet_xs = [line.x for line in lines if is_bullet(line)]
@@ -261,9 +271,27 @@ def line_styles(pages):
         for number, line in enumerate(lines):
             next_starts_block = number + 1 == len(lines) or lines[number + 1].block_start
             alone = line.block_start and next_starts_block
-            style = style_of(line, levels, first_bullet_x, alone)
+            if line.text.strip() in labels:
+                style = LineStyle("label")
+            else:
+                style = style_of(line, levels, first_bullet_x, alone)
             styles.setdefault(line.text.strip(), style)
     return styles
+
+
+def running_titles(pages):
+    """Short lines repeated on many pages, such as a slide deck's title on every slide. They are
+    kept (the words never change) but shown as small labels, not headings."""
+    pages_with = Counter()
+    for lines in pages:
+        pages_with.update({line.text.strip() for line in lines})
+    return {
+        text
+        for text, count in pages_with.items()
+        if count >= LABEL_MIN_PAGES
+        and len(text.split()) <= LABEL_MAX_WORDS
+        and not STARTS_WITH_BULLET.match(text)
+    }
 
 
 def is_bullet(line):
@@ -280,8 +308,10 @@ def style_of(line, levels, first_bullet_x, alone):
         nested = line.x > first_bullet_x + NESTED_BULLET_OFFSET
         return LineStyle("bullet", level=2 if nested else 1)
     level = levels.get(round(line.size, 1))
-    if level and words <= HEADING_MAX_WORDS:
+    starts_lowercase = line.text.strip()[:1].islower()  # a wrapped line, not a heading
+    if level and words <= HEADING_MAX_WORDS and not starts_lowercase:
         return LineStyle("heading", level=level)
-    if line.bold and alone and words <= BOLD_HEADING_MAX_WORDS and not line.text.endswith("."):
+    short_bold = line.bold and alone and words <= BOLD_HEADING_MAX_WORDS
+    if short_bold and not starts_lowercase and not line.text.endswith("."):
         return LineStyle("heading", level=4)
     return LineStyle("text", starts_block=line.block_start)

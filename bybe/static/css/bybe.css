@@ -4245,156 +4245,94 @@ a.choice:hover {
   font-size: 0.875rem;
 }
 
-/* ---------------------------------------------------------------- the Notes reader (DEC-041) */
+/* ---------------------------------------------------------------- the study sheet (DEC-041) */
+/* A concept's notes in its pop-up: a short heading and its text side by side as a row, sections
+   with a serif heading, and lists and code as they are */
 
-.module-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 24px;
+.concept-text--sheet {
+  max-height: 62vh;
+  padding: 22px 26px;
+  font-size: 1rem;
+  line-height: 1.6;
+  white-space: normal;
 }
 
-.module-top .back-link {
+.concept-text--sheet > :first-child {
   margin-top: 0;
 }
 
-.notes {
+.concept-text--sheet > :last-child {
+  margin-bottom: 0;
+}
+
+.sheet {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  gap: 32px;
-  align-items: start;
-  margin-top: 12px;
+  grid-template-columns: minmax(110px, 32%) minmax(0, 1fr);
+  margin: 6px 0 18px;
+  border-top: 1px solid var(--bybe-line);
 }
 
-/* The contents stay in view while the notes scroll */
-.notes__contents {
-  position: sticky;
-  top: 24px;
-  padding: 14px 16px;
-  border: 2px solid var(--bybe-ink);
-  border-radius: var(--radius-m);
-  background: var(--bybe-cream);
-  box-shadow: var(--press-shadow-s);
-}
-
-.notes__contents .label {
-  margin: 0 0 8px;
-}
-
-.notes__contents ol {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+.sheet__term,
+.sheet__text {
   margin: 0;
-  padding-left: 18px;
-  font-size: 0.8125rem;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--bybe-line);
 }
 
-.notes__contents a {
-  color: var(--bybe-text);
-  text-decoration: none;
+.sheet__term {
+  padding-right: 16px;
+  font-weight: 700;
+  font-size: 0.9375rem;
+  line-height: 1.45;
 }
 
-.notes__contents a:hover {
-  text-decoration: underline;
-}
-
-.notes__body {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.note {
-  padding: 24px 28px;
-  border: 2px solid var(--bybe-ink);
-  border-radius: var(--radius-l);
-  background: var(--bybe-surface);
-  box-shadow: var(--press-shadow-m);
-  scroll-margin-top: 24px; /* a contents link doesn't hide the title at the top edge */
-}
-
-.note__number {
+.sheet__text .sheet-list {
   margin: 0;
-  color: var(--bybe-highlight);
 }
 
-.note__title {
-  margin: 4px 0 10px;
-  font: 400 2rem/1.15 var(--font-display);
-}
-
-.note__topics {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0 0 16px;
-  padding: 0;
-  list-style: none;
-}
-
-.note__topics li {
-  padding: 3px 10px;
-  border: 1px solid #e6c46e;
-  border-radius: var(--radius-round);
-  background: var(--tint-yellow);
-  font: 700 0.6875rem/1.4 var(--font-label);
-}
-
-/* Reading text: a comfortable size and line length */
-.note__text {
-  max-width: 68ch;
-  font-size: 1rem;
-  line-height: 1.65;
-}
-
-.note__text p {
-  margin: 0 0 12px;
-}
-
-.note__plain {
-  white-space: pre-line; /* plain notes keep their line breaks */
-}
-
-.note__heading {
+.sheet-heading {
   margin: 22px 0 8px;
-  line-height: 1.25;
+  font: 400 1.375rem/1.25 var(--font-display);
 }
 
-.note__heading--2 {
-  font: 400 1.5rem/1.2 var(--font-display);
+.sheet-heading--small {
+  margin: 18px 0 6px;
+  font: 700 1rem/1.4 var(--font-ui);
 }
 
-.note__heading--3 {
-  font-size: 1.125rem;
-  font-weight: 700;
+.sheet-label {
+  margin: 16px 0 4px;
+  color: var(--bybe-highlight);
+  font: 700 0.6875rem/1.4 var(--font-label);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
-.note__heading--4 {
-  font-size: 1rem;
-  font-weight: 700;
-}
-
-.note__text > :first-child {
-  margin-top: 0;
-}
-
-.note__list {
+.sheet-paragraph {
   margin: 0 0 12px;
-  padding-left: 22px;
 }
 
-.note__item {
+.sheet-list {
+  margin: 0 0 14px;
+  padding-left: 20px;
+}
+
+.sheet-list__item {
   margin: 4px 0;
 }
 
-.note__item--nested {
-  margin-left: 22px;
+.sheet-list__item--nested {
+  margin-left: 20px;
   list-style-type: circle;
 }
 
-.note__code {
+/* An item that carries its own number ("1. …") shows no bullet */
+.sheet-list__item--numbered {
+  margin-left: -16px;
+  list-style: none;
+}
+
+.sheet-code {
   margin: 0 0 14px;
   padding: 12px 14px;
   overflow-x: auto;
@@ -4410,4 +4348,23 @@ a.choice:hover {
   padding: 0 1px;
   background: linear-gradient(transparent 55%, rgba(245, 200, 92, 0.55) 55%);
   color: inherit;
+}
+
+/* A diagram's boxes (short headings in a row with no text between): a row of tags */
+.sheet-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.sheet-tags li {
+  padding: 4px 12px;
+  border: 1px solid var(--bybe-ink);
+  border-radius: 8px;
+  background: var(--bybe-cream);
+  font-weight: 700;
+  font-size: 0.875rem;
 }

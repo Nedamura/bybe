@@ -142,7 +142,7 @@ def test_the_extractor_records_how_each_line_looked():
     assert same_words(blocks, result.text)  # nothing added, dropped, or changed
 
 
-# ---------------------------------------------------------------- saving and the Notes reader
+# ---------------------------------------------------------------- saving, and the concept pop-up
 
 
 def save(client, concepts, content):
@@ -174,55 +174,6 @@ def make_module(user, concepts):
     db.session.add(module)
     db.session.commit()
     return module
-
-
-def test_the_notes_reader_shows_the_reading_version_with_topics_marked(client):
-    module = make_module(client.user, [(
-        "Stacks",
-        "Stacks\nA stack is a pile.\n• Push adds\ndef push(): pass",
-        [
-            {"type": "heading", "level": 2, "text": "Stacks"},
-            {"type": "paragraph", "text": "A stack is a pile."},
-            {"type": "list", "items": [{"text": "Push adds", "level": 1}]},
-            {"type": "code", "text": "def push(): pass"},
-        ],
-        ["push"],
-    )])
-
-    page = client.get(f"/library/{module.id}/notes").get_data(as_text=True)
-
-    assert '<h3 class="note__heading note__heading--2">Stacks</h3>' in page
-    assert "<p>A stack is a pile.</p>" in page
-    assert '<mark class="topic-mark">Push</mark> adds' in page  # the topic, any case
-    assert '<pre class="note__code"><code>def push(): pass</code></pre>' in page
-    assert f'href="#concept-{module.concepts[0].id}"' in page  # in the contents
-
-
-def test_plain_notes_are_shown_as_paragraphs_and_escaped(client):
-    module = make_module(client.user, [(
-        "Queues", "A queue is a line.\n\n<script>alert(1)</script> is not run.", None, []
-    )])
-
-    page = client.get(f"/library/{module.id}/notes").get_data(as_text=True)
-
-    assert '<p class="note__plain">A queue is a line.</p>' in page
-    assert "<script>alert(1)</script>" not in page
-    assert "&lt;script&gt;alert(1)&lt;/script&gt; is not run." in page
-
-
-def test_other_students_notes_stay_hidden(client, app):
-    module = make_module(client.user, [("Stacks", "A stack is a pile.", None, [])])
-    other = sign_up_and_in(app, "someone_else")
-
-    assert other.get(f"/library/{module.id}/notes").status_code == 404
-
-
-def test_the_module_page_links_to_the_notes(client):
-    module = make_module(client.user, [("Stacks", "A stack is a pile.", None, [])])
-
-    page = client.get(f"/library/{module.id}").get_data(as_text=True)
-
-    assert f'href="/library/{module.id}/notes"' in page
 
 
 HANDOUT = """
@@ -282,12 +233,173 @@ def test_a_pdf_import_keeps_its_reading_version_from_analyze_to_save(client):
     assert "\n    def __init__(self, name):" in code["text"]  # indentation kept
 
 
-def test_topics_are_marked_from_the_start_of_a_word_and_escaped():
-    from bybe.routes.pages import highlight_terms
+# ---------------------------------------------------------------- slides exported to PDF
+# Patterns from a real handout (step 7.9i check, 2026-12-02): dingbat bullets ("❑", "➢"),
+# several bullets on one line, every line in a block of its own, numbers on their own line, and
+# the deck's title repeated on every slide
 
-    marked = str(highlight_terms("A monkey has a key, and Keys <b>open</b> doors.", ["key"]))
+ALONE = LineStyle("text", starts_block=True)  # each line its own PDF block
 
-    assert "mon<mark" not in marked  # not inside "monkey"
-    assert '<mark class="topic-mark">key</mark>,' in marked
-    assert '<mark class="topic-mark">Key</mark>s' in marked  # any case, and "keys"
-    assert "&lt;b&gt;open&lt;/b&gt;" in marked  # the notes' text is escaped
+
+def test_dingbat_bullets_and_several_on_one_line_become_list_items():
+    content = "❑Hardware is the physical part.\n➢Input Devices ➢Output Devices ➢Storage Devices"
+    styles = {
+        "❑Hardware is the physical part.": BULLET,
+        "➢Input Devices ➢Output Devices ➢Storage Devices": BULLET,
+    }
+
+    (block,) = reading_blocks(content, styles)
+
+    assert [item["text"] for item in block["items"]] == [
+        "Hardware is the physical part.", "Input Devices", "Output Devices", "Storage Devices",
+    ]
+
+
+def test_wrapped_lines_join_even_when_every_line_is_its_own_block():
+    content = (
+        "❑Computer literacy is about having the essential skills to operate and make the\n"
+        "most of a computer in both personal and professional settings.\n"
+        "A new sentence starts here."
+    )
+    styles = {
+        "❑Computer literacy is about having the essential skills to operate and make the": BULLET,
+        "most of a computer in both personal and professional settings.": ALONE,
+        "A new sentence starts here.": ALONE,
+    }
+
+    blocks = reading_blocks(content, styles)
+
+    assert blocks[0]["items"][0]["text"] == (
+        "Computer literacy is about having the essential skills to operate and make the most of "
+        "a computer in both personal and professional settings."
+    )
+    assert blocks[1] == {"type": "paragraph", "text": "A new sentence starts here."}
+
+
+def test_a_number_on_its_own_line_joins_its_text():
+    content = "    1.\nBasic Hardware Knowledge: the parts of a computer."
+    styles = {"1.": BULLET, "Basic Hardware Knowledge: the parts of a computer.": ALONE}
+
+    (block,) = reading_blocks(content, styles)
+
+    assert block["items"] == [
+        {"text": "1. Basic Hardware Knowledge: the parts of a computer.", "level": 1}
+    ]
+
+
+def test_a_running_slide_title_is_a_label_not_a_heading():
+    content = "Computer Literacy\nTopic 3\n❑It is a skill."
+    styles = {"Computer Literacy": LineStyle("label"), "Topic 3": LineStyle("label"),
+              "❑It is a skill.": BULLET}
+
+    blocks = reading_blocks(content, styles)
+
+    assert blocks[:2] == [{"type": "label", "text": "Computer Literacy"},
+                          {"type": "label", "text": "Topic 3"}]
+    assert clean_reading(blocks, content) == blocks  # a label survives saving
+
+
+def slides_pdf():
+    """Four slides, each with the deck's title on top, dingbat bullets, and bold lines."""
+    document = pymupdf.open()
+    for number in range(4):
+        page = document.new_page()
+        page.insert_text((72, 300), "Computer Literacy", fontsize=11)
+        page.insert_text((72, 330), f"- Point {number} about computers and their parts", fontsize=11)
+        page.insert_text((72, 360), "component that conveys information", fontsize=11, fontname="hebo")
+    data = document.tobytes()
+    document.close()
+    return data
+
+
+def test_the_extractor_finds_running_titles_and_never_makes_a_lowercase_heading():
+    styles = PdfExtractor(max_bytes=10_000_000, max_pages=50).extract(slides_pdf()).line_styles
+
+    assert styles["Computer Literacy"].kind == "label"  # on every slide
+    assert styles["- Point 0 about computers and their parts"].kind == "bullet"
+    assert styles["component that conveys information"].kind != "heading"  # bold, but wrapped
+
+
+# ---------------------------------------------------------------- guessing from the text alone
+# For pasted text and modules saved before PDF styles were kept (the "Fundamentals of Database
+# Systems" handout, 2026-12-02)
+
+
+def test_titles_bullets_and_wrapped_lines_are_guessed_from_the_text():
+    content = (
+        "Opening Challenge\n"
+        "What happens if the university database disappears tomorrow?\n"
+        "STUDENT RECORDS\n"
+        "Enrollment, grades, profiles,\n"
+        "schedules\n"
+        "Before DBMS: File-Based Systems\n"
+        "What Is a DBMS?\n"
+        "- A DBMS is software used to manage data."
+    )
+
+    blocks = reading_blocks(content)
+
+    assert blocks == [
+        {"type": "heading", "level": 4, "text": "Opening Challenge"},
+        {"type": "paragraph", "text": "What happens if the university database disappears tomorrow?"},
+        {"type": "heading", "level": 4, "text": "STUDENT RECORDS"},
+        {"type": "paragraph", "text": "Enrollment, grades, profiles, schedules"},
+        {"type": "heading", "level": 4, "text": "Before DBMS: File-Based Systems"},
+        {"type": "heading", "level": 4, "text": "What Is a DBMS?"},
+        {"type": "list", "items": [{"text": "A DBMS is software used to manage data.", "level": 1}]},
+    ]
+
+
+def test_a_line_that_finishes_a_sentence_is_never_a_heading():
+    content = "The processor interprets and carries out the basic instructions of the\nOperating System"
+
+    (block,) = reading_blocks(content)
+
+    assert block == {
+        "type": "paragraph",
+        "text": "The processor interprets and carries out the basic instructions of the Operating System",
+    }
+
+
+def test_a_line_repeated_on_many_slides_is_a_label():
+    material = "Problem\nOne.\n\nProblem\nTwo.\n\nProblem\nThree."
+
+    blocks = reading_blocks("Problem\nOne.", None, material)
+
+    assert blocks[0] == {"type": "label", "text": "Problem"}
+
+
+def test_arrow_only_lines_leave_no_empty_items():
+    content = "USERS\n↓\nAPPLICATIONS\n↓\nDATABASE"
+
+    blocks = reading_blocks(content)
+
+    assert [block["type"] for block in blocks] == ["heading", "heading", "heading"]
+    assert same_words(blocks, content)  # the arrows are symbols, not words
+
+
+# ---------------------------------------------------------------- the concept pop-up's data
+
+
+def test_the_module_api_sends_each_concepts_reading_version(client):
+    stored = [{"type": "paragraph", "text": "A stack is a pile."}]
+    module = make_module(client.user, [
+        ("Stacks", "A stack is a pile.", stored, ["stack"]),
+        # Saved before reading versions were kept: one is guessed from its text
+        ("Queues", "STUDENT RECORDS\nEnrollment, grades,\nschedules", None, []),
+    ])
+
+    concepts = client.get(f"/api/modules/{module.id}").get_json()["concepts"]
+
+    assert concepts[0]["reading"] == stored
+    assert concepts[1]["reading"] == [
+        {"type": "heading", "level": 4, "text": "STUDENT RECORDS"},
+        {"type": "paragraph", "text": "Enrollment, grades, schedules"},
+    ]
+
+
+def test_the_separate_notes_page_is_gone(client):
+    module = make_module(client.user, [("Stacks", "A stack is a pile.", None, [])])
+
+    assert client.get(f"/library/{module.id}/notes").status_code == 404
+    assert "/notes" not in client.get(f"/library/{module.id}").get_data(as_text=True)

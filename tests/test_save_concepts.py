@@ -56,7 +56,9 @@ def test_saves_the_module_with_its_concepts_in_order(client):
     assert concepts[0]["key_terms"] == ["primary key"]
 
     module_id = response.get_json()["id"]
-    assert client.get(f"{MODULES_URL}/{module_id}").get_json()["concepts"] == concepts
+    shown = client.get(f"{MODULES_URL}/{module_id}").get_json()["concepts"]
+    # The module page also gets each concept's reading version, for its pop-up (DEC-041)
+    assert [{key: value for key, value in c.items() if key != "reading"} for c in shown] == concepts
 
 
 def test_titles_and_key_terms_are_trimmed(client):

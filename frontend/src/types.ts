@@ -48,6 +48,14 @@ export interface Account {
 }
 
 /** One concept of a saved module (`Concept.to_dict` in `bybe/models.py`). */
+/** One block of a concept's reading version (DEC-041, `bybe/importing/reading.py`). */
+export type ReadingBlock =
+  | { type: "heading"; level: number; text: string }
+  | { type: "label"; text: string }
+  | { type: "paragraph"; text: string }
+  | { type: "list"; items: { text: string; level: number }[] }
+  | { type: "code"; text: string };
+
 export interface Concept {
   id: number;
   position: number;
@@ -57,6 +65,8 @@ export interface Concept {
   key_terms: string[];
   /** Ticked: studied in the Active Pool. */
   included: boolean;
+  /** The same words arranged for reading (DEC-041), or null (shown as plain text). */
+  reading?: ReadingBlock[] | null;
 }
 
 /** A module as GET /api/modules lists it (`list_modules` in `bybe/routes/modules.py`). */
@@ -118,8 +128,8 @@ export interface PreviewConcept {
   content: string;
   key_terms: string[];
   pages: number[];
-  /** The same words arranged for the Notes reader (DEC-041), or null (shown as plain text). */
-  reading?: unknown[] | null;
+  /** The same words arranged for reading (DEC-041), or null (shown as plain text). */
+  reading?: ReadingBlock[] | null;
 }
 
 /** POST /api/modules/analyze: the import preview. Nothing is saved yet. */

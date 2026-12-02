@@ -73,7 +73,8 @@ def test_builds_the_preview_from_the_check_and_the_split():
             "content": "A primary key identifies each row.",
             "key_terms": ["primary key"],
             "pages": [2],
-            "reading": None,  # no line styles were given (DEC-041)
+            # Guessed from the text, as no line styles were given (DEC-041)
+            "reading": [{"type": "paragraph", "text": "A primary key identifies each row."}],
         }
     ]
     assert preview["skipped"] == [{"content": "Week 4 cover", "pages": [1]}]

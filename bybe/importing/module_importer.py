@@ -25,7 +25,8 @@ class StudyMaterial:
     filename: str | None
     pages: list[str]
     bookmarks: list[tuple[str, int]] = field(default_factory=list)
-    # How each PDF line looked, for the notes' reading version (DEC-041); empty for pasted text
+    # How each PDF line looked, for the notes' reading version (DEC-041); empty for pasted text,
+    # whose reading version is guessed from the text alone
     line_styles: dict = field(default_factory=dict)
 
     @property
@@ -67,11 +68,9 @@ class ModuleImporter:
                     "content": concept.content,
                     "key_terms": concept.key_terms,
                     "pages": concept.pages,
-                    # The same words arranged for the Notes reader (DEC-041), or None
-                    "reading": (
-                        reading_blocks(concept.content, material.line_styles)
-                        if material.line_styles
-                        else None
+                    # The same words arranged for reading in the concept pop-up (DEC-041), or None
+                    "reading": reading_blocks(
+                        concept.content, material.line_styles, material.text
                     ),
                 }
                 for position, concept in enumerate(result.concepts, start=1)

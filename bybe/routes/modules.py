@@ -7,7 +7,7 @@ from bybe.importing.exceptions import StudyMaterialError, UngroundedConceptExcep
 from bybe.importing.grounding import check_grounding
 from bybe.importing.module_importer import StudyMaterial
 from bybe.importing.pdf_extractor import PdfExtractor
-from bybe.importing.reading import clean_reading
+from bybe.importing.reading import clean_reading, reading_blocks
 from bybe.importing.subject_areas import GENERAL_COMPUTING, known_subject_area
 from bybe.importing.text_validator import validate_word_count
 from bybe.models import Concept, StudyModule
@@ -84,7 +84,7 @@ def read_concepts(raw_concepts, module_content):
             "content": raw["content"],
             "key_terms": [term.strip() for term in raw.get("key_terms", [])],
             # The preview's reading version, kept only if it holds exactly the content's words
-            # (DEC-041); otherwise the Notes reader shows the plain text
+            # (DEC-041); otherwise the concept pop-up shows the plain text
             "reading": clean_reading(raw.get("reading"), raw["content"]),
         }
         for raw in raw_concepts
@@ -138,6 +138,10 @@ def get_module(module_id):
 
     data = module.to_dict(include_concepts=True)
     data["in_pool"] = module.id in pool_module_ids(current_user.id)
+    # Each concept's notes arranged for reading in its pop-up (DEC-041): the stored reading
+    # version, or one guessed from the text for concepts saved before reading versions were kept
+    for concept, shown in zip(module.concepts, data["concepts"]):
+        shown["reading"] = concept.reading or reading_blocks(concept.content, None, module.content)
     return data
 
 
