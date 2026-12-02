@@ -16,7 +16,7 @@ GET /login                      Log in
 GET /signup                     Create an account
 """
 
-from datetime import UTC, date, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 
 import random
@@ -24,7 +24,7 @@ import random
 from flask import Blueprint, abort, current_app, redirect, render_template, request, session
 from flask_login import current_user, login_required
 
-from bybe.accounts import LINO_COLORS, LINO_NAME_MAX_LENGTH
+from bybe.accounts import LINO_NAME_MAX_LENGTH
 from bybe.extensions import db
 from bybe.importing.subject_areas import SUBJECT_AREAS
 from bybe.models import StudyModule, TeachingSession, utc_now
@@ -370,24 +370,45 @@ def profile():
         week=study_week(current_user, progress["streak"]["days"], today),
         growth=next_growth(progress, config),
         birthday=manila_day(current_user.created_at),
-        lino_colors=LINO_COLORS,
         lino_name_max=LINO_NAME_MAX_LENGTH,
     )
 
 
 def study_week(user, streak_days, today):
-    """This week, Monday to Sunday, with the days the current streak covers ticked. A streak of
-    N days ends on the last study day, so it covers the N days up to it."""
+    """This week, Monday to Sunday: each day the student finished a session is studied, and the
+    days the current streak covers are marked as the streak (a streak of N days ends on the last
+    study day, so it covers the N days up to it). Days studied earlier in the week, before the
+    streak broke, stay marked too, more faintly (the owner, 2026-12-02)."""
     monday = today - timedelta(days=today.weekday())
-    studied = set()
+    in_streak = set()
     if user.last_study_day is not None and streak_days > 0:
-        studied = {user.last_study_day - timedelta(days=back) for back in range(streak_days)}
-    days = [
-        {"day": monday + timedelta(days=offset), "studied": monday + timedelta(days=offset) in studied,
-         "today": monday + timedelta(days=offset) == today}
-        for offset in range(7)
-    ]
+        in_streak = {user.last_study_day - timedelta(days=back) for back in range(streak_days)}
+    studied = study_days(user.id, monday, monday + timedelta(days=6)) | in_streak
+    days = []
+    for offset in range(7):
+        day = monday + timedelta(days=offset)
+        days.append({
+            "day": day,
+            "studied": day in studied,
+            "in_streak": day in in_streak,
+            "today": day == today,
+        })
     return {"days": days, "studied": sum(1 for day in days if day["studied"])}
+
+
+def study_days(user_id, first, last):
+    """The Manila days from first to last (inclusive) on which the student finished a session."""
+    # Manila midnight is 16:00 UTC the day before; finished_at is stored in UTC
+    start = datetime.combine(first, time()) - MANILA.utcoffset(None)
+    end = datetime.combine(last + timedelta(days=1), time()) - MANILA.utcoffset(None)
+    finished = db.session.scalars(
+        db.select(TeachingSession.finished_at).where(
+            TeachingSession.user_id == user_id,
+            TeachingSession.finished_at >= start,
+            TeachingSession.finished_at < end,
+        )
+    )
+    return {manila_day(moment) for moment in finished}
 
 
 def next_growth(progress, config):

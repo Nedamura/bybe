@@ -10,6 +10,7 @@ import { get, post, type ApiError } from "./api.js";
 import { splitReply } from "./chat_text.js";
 import { el, fill, lino, staticUrl } from "./dom.js";
 import { required } from "./forms.js";
+import { showXpMoment } from "./moments.js";
 import type { LessonMessage, PlannedLesson, TeachingSession, TopicState } from "./types.js";
 
 const root = required<HTMLElement>("[data-session]");
@@ -18,6 +19,9 @@ const MIN_WORDS = Number(root.dataset.minWords);
 const REPLY_MIN_WORDS = Number(root.dataset.replyMinWords);
 const MAX_WORDS = Number(root.dataset.maxWords);
 const MAX_MESSAGES = Number(root.dataset.maxMessages);
+// Teaching XP (DEC-029): this much per concept taught, for the first few concepts of a session
+const XP_PER_LESSON = Number(root.dataset.xpPerLesson);
+const XP_LESSONS_COUNTED = Number(root.dataset.xpLessonsCounted);
 
 // The frame
 const conceptTitle = required<HTMLElement>("[data-concept-title]", root);
@@ -313,6 +317,8 @@ async function send(): Promise<void> {
   showTopics(lesson);
   updateComposer();
   if (!composer.hidden) messageBox.focus();
+  const repliesLeft = MAX_MESSAGES - messagesAbout(lesson).length;
+  if (linoGetsIt(lesson) || repliesLeft <= 0) void celebrate(lesson);
 }
 
 function showSendProblem(error: ApiError): void {
@@ -335,8 +341,53 @@ function showSendProblem(error: ApiError): void {
 // ------------------------------------------------------------------ next and finish
 
 nextButton.addEventListener("click", () => {
-  if (index < plan.length - 1) showLesson(index + 1);
+  if (index >= plan.length - 1) return;
+  const leaving = current();
+  showLesson(index + 1);
+  void celebrate(leaving);
 });
+
+// ------------------------------------------------------------------ the "+10 XP" moment
+
+/** The "+10 XP" moment when a concept's lesson ends (DEC-042 item 6): once per concept, and only
+ * for the concepts that earn teaching XP (the first XP_LESSONS_COUNTED taught in the session).
+ * The XP itself is added when the session is finished; this shows it as it is earned. */
+async function celebrate(lesson: PlannedLesson): Promise<void> {
+  const shown = shownMoments();
+  if (shown.includes(lesson.concept_id) || !earnsTeachingXp(lesson)) return;
+  saveShownMoments([...shown, lesson.concept_id]);
+  await showXpMoment(XP_PER_LESSON, lesson.concept_title);
+}
+
+/** Is this concept one of the first XP_LESSONS_COUNTED taught in the session (by its first
+ * message)? */
+function earnsTeachingXp(lesson: PlannedLesson): boolean {
+  const firstMessage = (concept: number) => conversations.get(concept)?.[0]?.id ?? Infinity;
+  const taught = [...conversations.keys()]
+    .filter((concept) => (conversations.get(concept)?.length ?? 0) > 0)
+    .sort((a, b) => firstMessage(a) - firstMessage(b));
+  const place = taught.indexOf(lesson.concept_id);
+  return place !== -1 && place < XP_LESSONS_COUNTED;
+}
+
+const MOMENTS_KEY = `bybe.xp-moments.${sessionId}`;
+
+function shownMoments(): number[] {
+  try {
+    const saved: unknown = JSON.parse(sessionStorage.getItem(MOMENTS_KEY) ?? "[]");
+    return Array.isArray(saved) ? saved.filter((item): item is number => typeof item === "number") : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveShownMoments(concepts: number[]): void {
+  try {
+    sessionStorage.setItem(MOMENTS_KEY, JSON.stringify(concepts));
+  } catch {
+    // Storage can be blocked; the moment may then show again after a reload
+  }
+}
 
 finishButton.addEventListener("click", () => {
   const taught = plan.filter((lesson) => messagesAbout(lesson).length > 0).length;

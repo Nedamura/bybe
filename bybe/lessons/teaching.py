@@ -18,8 +18,10 @@ from bybe.lessons.grading import grade_session
 from bybe.lessons.listening import listen_to_explanation, still_believed
 from bybe.models import TeachingAttempt, TeachingSession, User, utc_now
 from bybe.progress.awards import award_session, mastery_at_finish
+from bybe.progress.mastery import points_by_concept
 from bybe.progress.memory import remember_session
 from bybe.progress.pool import is_active, pool_module_ids
+from bybe.progress.rules import manila_day
 
 LESSON_TYPES = ("feynman",)  # the other lesson types come in Phase 6 (DEC-027)
 
@@ -181,11 +183,32 @@ def finish_session(teaching_session, services, config):
 
     teaching_session.results = results
     teaching_session.finished_at = utc_now()
+    today = manila_day(teaching_session.finished_at)
+    concept_ids = [concept["concept_id"] for concept in results["concepts"]]
+    owner = teaching_session.user_id
+    points_before = points_by_concept(owner, concept_ids, today, config) if owner else {}
     # XP, streak, and Lino's growth (DEC-029), in the same commit as the results
     award = award_session(teaching_session, results, config, teaching_session.finished_at)
     # Lino's memory per concept (the review ladder). After award_session, which reads the
     # last scores it replaces
     remember_session(teaching_session, results, config, teaching_session.finished_at)
+    if owner:
+        # Each concept's Mastery Points before and after, for its "+MP" on the Report Card
+        # (DEC-042 item 6). A new dict, so the change is saved
+        points_after = points_by_concept(owner, concept_ids, today, config)
+        teaching_session.results = {
+            **results,
+            "concepts": [
+                {
+                    **concept,
+                    "mastery_points": {
+                        "before": points_before[concept["concept_id"]],
+                        "after": points_after[concept["concept_id"]],
+                    },
+                }
+                for concept in results["concepts"]
+            ],
+        }
     # The rank and titles, from the Mastery Points after the ladder moved (step 5.5)
     mastery_at_finish(award, config, teaching_session.finished_at)
     db.session.commit()

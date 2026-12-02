@@ -120,7 +120,12 @@
             </dl>
             <dl class="report__column">
               {% for concept in concepts %}
-                <div class="report__row"><dt>{{ concept.title }}</dt><dd class="report__value--gold">{{ concept.correct }} / {{ concept.out_of }}</dd></div>
+                {# "+MP": what this concept's Mastery Points changed by (DEC-042 item 6), once graded #}
+                {% set points = concept.get("mastery_points") %}
+                {% set gained = points.after - points.before if points else none %}
+                <div class="report__row"><dt>{{ concept.title }}</dt><dd class="report__value--gold">{{ concept.correct }} / {{ concept.out_of }}</dd>
+                  {%- if gained is not none %}<dd class="report__mp{% if gained < 0 %} report__mp--down{% endif %}" title="Mastery Points for {{ concept.title }}">{{ ("+" ~ gained) if gained >= 0 else ("−" ~ (gained | abs)) }} MP</dd>{% endif -%}
+                </div>
               {% endfor %}
               <div class="report__row"><dt>Mixed up</dt><dd class="{{ 'report__value--peach' if mixed_count else 'report__value--muted' }}">{{ mixed_count if mixed_count else "None" }}</dd></div>
             </dl>
@@ -166,48 +171,67 @@
             </div>
           {% endif %}
 
-          {# Lino's notes (the project owner, 2026-12-01): always shown, scrolling inside the panel so
-             the ticket keeps one size. First what Lino got mixed up (DEC-038, DEC-026 item 6 step 3:
-             no wrong idea leaves a session unmarked), then per concept what was taught, what he is
-             still wondering about, and the words he didn't get. #}
-          <section class="lino-notes" aria-labelledby="lino-notes-heading">
-            <h3 class="lino-notes__label" id="lino-notes-heading">{{ lino_name }}’s notes</h3>
-            <div class="lino-notes__scroll" tabindex="0" aria-label="{{ lino_name }}’s notes">
-              {% if mixed_up %}
-                <section class="mixed-up" aria-labelledby="mixed-up-heading">
-                  <h4 class="mixed-up__label" id="mixed-up-heading">{{ lino_name }} got mixed up</h4>
-                  <ul class="mixed-up__list">
-                    {% for concept in mixed_up %}
-                      {% for idea in concept.lino_believes %}
-                        <li class="mixed-up__item">
-                          <p class="mixed-up__concept">{{ concept.title }}</p>
-                          <p><strong>You taught:</strong> “{{ idea.student_quote }}”</p>
-                          <p><strong>Your notes say:</strong> “{{ idea.notes_quote }}”</p>
-                        </li>
-                      {% endfor %}
-                    {% endfor %}
-                  </ul>
-                  <p class="mixed-up__note">{{ lino_name }} will bring {{ "this" if mixed_count == 1 else "these" }} back soon so you can set him straight.</p>
-                </section>
-              {% endif %}
-              {% for note in lino_notes %}
-                <div class="lino-notes__concept">
-                  <p class="lino-notes__title">{{ note.title }}</p>
-                  {% if note.taught %}
-                    <p class="lino-notes__line lino-notes__line--taught"><span aria-hidden="true">✓</span> You taught me: {{ note.taught | join(", ") }}</p>
-                  {% endif %}
-                  {% if note.wondering %}
-                    <p class="lino-notes__line lino-notes__line--wondering"><span aria-hidden="true">?</span> I’m still wondering about: {{ note.wondering | join("; ") }}</p>
-                  {% endif %}
-                  {% if note.words %}
-                    <p class="lino-notes__line lino-notes__line--words"><span aria-hidden="true">✎</span> Words I didn’t get: {{ note.words | join(", ") }}</p>
-                  {% endif %}
-                </div>
-              {% endfor %}
-              {% if not mixed_up and not lino_notes %}
-                <p class="lino-notes__line">No notes this time. Teach me more and I’ll write some down!</p>
-              {% endif %}
+          {# Lino's notes (the project owner, 2026-12-01; flipped through as cards, 2026-12-02): one
+             card at a time, the same size, with arrows, dots, and the keyboard's arrow keys
+             (results.ts), so the ticket keeps one size and nothing scrolls. First a card for each
+             mistake Lino got mixed up about (DEC-038, DEC-026 item 6 step 3), then one per concept:
+             what was taught, what he is still wondering about, and the words he didn't get. #}
+          {% set mistakes = [] %}
+          {% for concept in mixed_up %}{% for idea in concept.lino_believes %}{% set _ = mistakes.append((concept.title, idea)) %}{% endfor %}{% endfor %}
+          {% set card_count = (mistakes | length) + (lino_notes | length) %}
+          <section class="lino-notes" aria-labelledby="lino-notes-heading" data-notes>
+            <div class="lino-notes__head">
+              <h3 class="lino-notes__label" id="lino-notes-heading">{{ lino_name }}’s notes</h3>
+              {% if card_count > 1 %}<p class="lino-notes__count" data-notes-count aria-hidden="true">1 / {{ card_count }}</p>{% endif %}
             </div>
+            <div class="lino-notes__viewport" tabindex="0" aria-roledescription="carousel"
+                 aria-label="{{ lino_name }}’s notes: use the arrow keys to flip through them">
+              <div class="lino-notes__track" data-notes-track>
+                {% for title, idea in mistakes %}
+                  <article class="lino-notes__card mixed-up" data-note
+                           aria-roledescription="note" aria-label="{{ loop.index }} of {{ card_count }}">
+                    <h4 class="mixed-up__label">{{ lino_name }} got mixed up</h4>
+                    <p class="mixed-up__concept">{{ title }}</p>
+                    <p class="mixed-up__line"><strong>You taught:</strong> “{{ idea.student_quote }}”</p>
+                    <p class="mixed-up__line mixed-up__line--notes"><strong>Your notes say:</strong> “{{ idea.notes_quote }}”</p>
+                    <p class="mixed-up__note">{{ lino_name }} will bring this back soon so you can set him straight.</p>
+                  </article>
+                {% endfor %}
+                {% for note in lino_notes %}
+                  <article class="lino-notes__card lino-notes__concept" data-note
+                           aria-roledescription="note" aria-label="{{ (mistakes | length) + loop.index }} of {{ card_count }}">
+                    <p class="lino-notes__title">{{ note.title }}</p>
+                    {% if note.taught %}
+                      <p class="lino-notes__line lino-notes__line--taught"><span aria-hidden="true">✓</span> You taught me: {{ note.taught | join(", ") }}</p>
+                    {% endif %}
+                    {% if note.wondering %}
+                      <p class="lino-notes__line lino-notes__line--wondering"><span aria-hidden="true">?</span> I’m still wondering about: {{ note.wondering | join("; ") }}</p>
+                    {% endif %}
+                    {% if note.words %}
+                      <p class="lino-notes__line lino-notes__line--words"><span aria-hidden="true">✎</span> Words I didn’t get: {{ note.words | join(", ") }}</p>
+                    {% endif %}
+                  </article>
+                {% endfor %}
+                {% if card_count == 0 %}
+                  <article class="lino-notes__card" data-note>
+                    <p class="lino-notes__line">No notes this time. Teach me more and I’ll write some down!</p>
+                  </article>
+                {% endif %}
+              </div>
+            </div>
+            {% if card_count > 1 %}
+              <div class="lino-notes__nav" data-notes-nav>
+                <button class="lino-notes__arrow" type="button" data-notes-prev aria-label="Previous note">‹</button>
+                <div class="lino-notes__dots">
+                  {% for n in range(card_count) %}
+                    <button class="lino-notes__dot{% if loop.first %} lino-notes__dot--on{% endif %}" type="button"
+                            data-notes-dot="{{ loop.index0 }}" aria-label="Note {{ loop.index }} of {{ card_count }}"
+                            {% if loop.first %}aria-current="true"{% endif %}></button>
+                  {% endfor %}
+                </div>
+                <button class="lino-notes__arrow" type="button" data-notes-next aria-label="Next note">›</button>
+              </div>
+            {% endif %}
           </section>
         </div>
       </div>
@@ -250,19 +274,28 @@
 
     {% if progress.level.leveled_up %}
       {% set level = milestones.level %}
+      {# Figma "SESSION — Level Up": the hand-lettered title with its sparkles, Lino on the printed
+         sunburst with the level's medallion, and the details card #}
       <article class="milestone milestone--level" data-moment>
-        <h2 class="milestone__shout">Level up</h2>
+        <div class="milestone__headline">
+          <img class="milestone__ornaments" src="{{ url_for('static', filename='milestones/level-ornaments.svg') }}" width="760" height="48" alt="">
+          <h2 class="milestone__title"><img src="{{ url_for('static', filename='milestones/level-title.svg') }}" width="502" height="154" alt="Level up"></h2>
+        </div>
         <div class="milestone__panels">
           <div class="milestone__art">
-            <img src="{{ url_for('static', filename='lino/happy.svg') }}" width="119" height="161" alt="">
-            <span class="milestone__badge">{{ progress.level.after }}</span>
+            <img class="milestone__sunburst" src="{{ url_for('static', filename='milestones/level-sunburst.svg') }}" width="480" height="416" alt="">
+            <img class="milestone__lino" src="{{ url_for('static', filename='lino/happy.svg') }}" width="119" height="161" alt="">
+            <span class="milestone__medal" aria-hidden="true">
+              <img src="{{ url_for('static', filename='milestones/level-medallion.svg') }}" width="182" height="188" alt="">
+              <span class="milestone__medal-text">{{ progress.level.after }}</span>
+            </span>
           </div>
           <div class="milestone__card">
-            <p class="label">Account level</p>
+            <p class="milestone__category">Account level</p>
             <p class="milestone__before">Previously Level {{ progress.level.before }}</p>
-            <p class="label">New level</p>
+            <p class="milestone__label">New level</p>
             <p class="milestone__value">Level {{ progress.level.after }}</p>
-            <p class="milestone__chip"><span>+{{ progress.xp.awarded }} XP</span><span>{{ progress.total_xp }} lifetime XP</span></p>
+            <p class="milestone__ticket"><span>+{{ progress.xp.awarded }} XP</span><span>{{ progress.total_xp }} lifetime XP</span></p>
             <div class="milestone__bar" aria-hidden="true">
               <span style="width: {{ (100 * level.xp_into_level / level.xp_for_next_level) | round | int if level.xp_for_next_level else 0 }}%"></span>
             </div>
@@ -274,20 +307,39 @@
 
     {% if progress.rank.ranked_up %}
       {% set mastery = milestones.mastery %}
+      {# Mastery Points gained this session: the concepts' changes once graded (DEC-042 item 6) #}
+      {% set mp_gained = namespace(total=0) %}
+      {% for concept in concepts %}{% if concept.get("mastery_points") %}{% set mp_gained.total = mp_gained.total + concept.mastery_points.after - concept.mastery_points.before %}{% endif %}{% endfor %}
+      {# Figma "SESSION — Rank Up": like Level Up, in blue, with the rank's tier on the medallion #}
       <article class="milestone milestone--rank" data-moment>
-        <h2 class="milestone__shout">Rank up</h2>
+        <div class="milestone__headline">
+          <img class="milestone__ornaments" src="{{ url_for('static', filename='milestones/rank-ornaments.svg') }}" width="760" height="48" alt="">
+          <h2 class="milestone__title"><img src="{{ url_for('static', filename='milestones/rank-title.svg') }}" width="483" height="154" alt="Rank up"></h2>
+        </div>
         <div class="milestone__panels">
           <div class="milestone__art">
-            <img src="{{ url_for('static', filename='lino/happy.svg') }}" width="119" height="161" alt="">
-            <span class="milestone__badge milestone__badge--rank">{{ mastery.rank.tier }}</span>
+            <img class="milestone__sunburst" src="{{ url_for('static', filename='milestones/rank-sunburst.svg') }}" width="480" height="416" alt="">
+            <img class="milestone__lino" src="{{ url_for('static', filename='lino/happy.svg') }}" width="119" height="161" alt="">
+            <span class="milestone__medal" aria-hidden="true">
+              <img src="{{ url_for('static', filename='milestones/rank-medallion.svg') }}" width="182" height="188" alt="">
+              {# The rank's own numeral ("III" for Junior High School III), as in Figma, or its first
+                 letter for a rank without one #}
+              {% set last_word = progress.rank.after.split()[-1] %}
+              <span class="milestone__medal-text">{{ last_word if last_word in ["I", "II", "III", "IV", "V"] else progress.rank.after[:1] }}</span>
+            </span>
           </div>
           <div class="milestone__card">
-            <p class="label">Mastery points</p>
+            <p class="milestone__category">Mastery points</p>
             <p class="milestone__before">Previously {{ progress.rank.before }}</p>
-            <p class="label">New mastery rank</p>
-            <p class="milestone__value">{{ progress.rank.after }}</p>
-            <p class="milestone__chip"><span>{{ mastery.mastery_points }} total MP</span></p>
+            <p class="milestone__label">New mastery rank</p>
+            <p class="milestone__value milestone__value--long">{{ progress.rank.after }}</p>
+            <p class="milestone__ticket"><span>{{ "+" if mp_gained.total >= 0 }}{{ mp_gained.total }} MP</span><span>{{ mastery.mastery_points }} total MP</span></p>
             {% if mastery.next_rank %}
+              {% set span = mastery.next_rank.points_needed - mastery.rank.points_needed %}
+              {% set gained = [mastery.mastery_points - mastery.rank.points_needed, 0] | max %}
+              <div class="milestone__bar" aria-hidden="true">
+                <span style="width: {{ [(100 * gained / span) | round | int, 100] | min if span else 100 }}%"></span>
+              </div>
               <p class="milestone__note">{{ mastery.next_rank.points_needed - mastery.mastery_points }} MP to {{ mastery.next_rank.name }}</p>
             {% else %}
               <p class="milestone__note">The top rank. Well done!</p>
@@ -319,7 +371,11 @@
 
     {% if progress.streak.counted_today %}
       {% set days = progress.streak.days %}
+      {# Figma "SESSION — Daily Streak Up": the cheer, the streak's number (red, outlined), the
+         stamped study calendar with its rings, and Lino beside it. The calendar keeps the whole
+         week, Monday to Sunday, the same week as on the Profile (2026-12-02). #}
       <article class="milestone milestone--streak" data-moment>
+        <img class="milestone__flourishes" src="{{ url_for('static', filename='milestones/streak-flourishes.svg') }}" width="840" height="476" alt="">
         <p class="milestone__cheer">LETSGOOOOOOOOOOO!</p>
         {# The number rolls upward from yesterday's (days - 1, so 0 on day one) to today's, digit
            by digit like a mechanical counter (frontend/src/results.ts starts the roll). Screen
@@ -328,7 +384,7 @@
         {% set old_digits = (days - 1) | string %}
         {% set old_digits = (" " * (new_digits | length - old_digits | length)) ~ old_digits %}
         <h2 class="milestone__big" aria-label="{{ days }} {{ 'day' if days == 1 else 'days' }}">
-          <span class="odometer" data-odometer aria-hidden="true">
+          <span class="odometer milestone__streak-number" data-odometer aria-hidden="true">
             {%- for position in range(new_digits | length) -%}
               <span class="odometer__digit"><span class="odometer__strip">
                 <span>{{ old_digits[position] if old_digits[position] != " " else "" }}</span>
@@ -343,19 +399,28 @@
           {%- elif progress.streak.best > 1 %}A new streak starts today. Your best is still {{ progress.streak.best }} days.
           {%- else %}Day 1 of your streak. Teach {{ lino_name }} again tomorrow to make it 2.{% endif -%}
         </p>
-        {# The week, Monday to Sunday: always 7 equal days, the same week as on the Profile #}
         {% set week = milestones.week %}
-        <div class="calendar" aria-label="This week">
-          <p class="calendar__head label">This week</p>
-          <ol class="calendar__days">
-            {% for entry in week.days %}
-              <li class="calendar__day{% if entry.studied %} calendar__day--studied{% endif %}{% if entry.today %} calendar__day--today{% endif %}">
-                <span class="label">{{ entry.day.strftime("%a") }}</span>
-                <span class="calendar__tick" aria-label="{{ 'studied' if entry.studied else 'not studied' }}">{{ "✓" if entry.studied else "·" }}</span>
-              </li>
-            {% endfor %}
-          </ol>
-          <p class="calendar__foot label">{{ week.studied }} of 7 days studied</p>
+        <div class="calendar-scene">
+          <div class="calendar" aria-label="This week">
+            <span class="calendar__ring calendar__ring--1" aria-hidden="true"></span>
+            <span class="calendar__ring calendar__ring--2" aria-hidden="true"></span>
+            <span class="calendar__ring calendar__ring--3" aria-hidden="true"></span>
+            <p class="calendar__head">Study calendar</p>
+            <ol class="calendar__days">
+              {% for entry in week.days %}
+                <li class="calendar__day{% if entry.studied %} calendar__day--studied{% if not entry.in_streak %} calendar__day--earlier{% endif %}{% endif %}{% if entry.today %} calendar__day--today{% endif %}">
+                  <span class="calendar__name">{{ entry.day.strftime("%a") }}</span>
+                  {% if entry.studied %}
+                    <img class="calendar__stamp" src="{{ url_for('static', filename='milestones/streak-stamp-today.svg' if entry.today else 'milestones/streak-stamp.svg') }}" width="58" height="58" alt="studied">
+                  {% else %}
+                    <span class="calendar__empty" aria-label="not studied">·</span>
+                  {% endif %}
+                </li>
+              {% endfor %}
+            </ol>
+            <p class="calendar__foot">{% for entry in week.days if entry.today %}{{ entry.day.strftime("%a") | upper }} · STUDIED TODAY{% else %}{{ week.studied }} OF 7 DAYS STUDIED{% endfor %}</p>
+          </div>
+          <img class="calendar-scene__lino" src="{{ url_for('static', filename='lino/happy.svg') }}" width="119" height="161" alt="">
         </div>
       </article>
     {% endif %}

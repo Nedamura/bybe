@@ -45,6 +45,19 @@ def total_points(user_id, today, config):
     return sum(concept_points(memory, today, config) for memory in memories)
 
 
+def points_by_concept(user_id, concept_ids, today, config):
+    """{concept id: Mastery Points today} for the given concepts (0 for one never taught)."""
+    if not concept_ids:
+        return {}
+    memories = db.session.scalars(
+        db.select(ConceptProgress).where(
+            ConceptProgress.user_id == user_id, ConceptProgress.concept_id.in_(concept_ids)
+        )
+    )
+    found = {memory.concept_id: concept_points(memory, today, config) for memory in memories}
+    return {concept_id: found.get(concept_id, 0) for concept_id in concept_ids}
+
+
 def memory_summary(user_id, today, config):
     """What Lino remembers, for the Profile's "Lino's memory" box (2026-12-02):
     - learned: every concept he has learned (studied now or set aside);

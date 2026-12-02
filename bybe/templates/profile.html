@@ -5,7 +5,6 @@
    it from the same summary as GET /api/me; frontend/src/profile.ts runs the two dialogs. #}
 
 {% set STAGES = {"egg": "Egg", "duckling": "Duckling", "young_duck": "Young Duck", "adult_duck": "Adult Duck"} %}
-{% set COLOR_NAMES = {"yellow": "Yellow", "white": "White", "brown": "Brown", "grey": "Grey", "blue": "Blue", "pink": "Pink"} %}
 {% set level = progress.level %}
 {% set mastery = progress.mastery %}
 {% set titles = progress.titles %}
@@ -44,7 +43,7 @@
       </div>
       {# A long name (a name saved before the 10-character limit, or wide letters) gets a smaller size #}
       <h2 class="pupil__name{% if current_user.lino_name | length > 8 %} pupil__name--long{% endif %}" id="lino-name">{{ current_user.lino_name }}</h2>
-      <p class="pupil__stage">{{ STAGES.get(progress.lino_stage, progress.lino_stage) }} · {{ COLOR_NAMES.get(current_user.lino_color, current_user.lino_color) }}</p>
+      <p class="pupil__stage">{{ STAGES.get(progress.lino_stage, progress.lino_stage) }}</p>
       <p class="pupil__birthday">Birthday · {{ birthday.strftime("%b") }} {{ birthday.day }}, {{ birthday.year }}</p>
       <p class="pupil__growth">
         {%- if growth is none -%}{{ current_user.lino_name }} is all grown up!
@@ -112,7 +111,7 @@
             </div>
             <ol class="week" aria-label="This week">
               {% for entry in week.days %}
-                <li class="week__day{% if entry.studied %} week__day--studied{% endif %}{% if entry.today %} week__day--today{% endif %}">
+                <li class="week__day{% if entry.studied %} week__day--studied {{ 'week__day--streak' if entry.in_streak else 'week__day--earlier' }}{% endif %}{% if entry.today %} week__day--today{% endif %}">
                   <span class="label">{{ entry.day.strftime("%a") }}</span>
                   <span class="week__mark" aria-label="{{ 'studied' if entry.studied else 'not studied' }}">{{ "★" if entry.studied else "·" }}</span>
                 </li>
@@ -159,20 +158,6 @@
         <p class="field__help" id="lino-name-help" data-field-problem data-name-count
            data-help="{{ current_user.lino_name | length }} / {{ lino_name_max }} characters">{{ current_user.lino_name | length }} / {{ lino_name_max }} characters</p>
       </div>
-      <fieldset class="feathers" data-field="lino_color">
-        <legend class="label">Feather colour</legend>
-        <div class="feathers__options">
-          {% for color in lino_colors %}
-            <label class="feather">
-              <input type="radio" name="lino_color" value="{{ color }}"{% if color == current_user.lino_color %} checked{% endif %}>
-              <span class="feather__swatch" style="background: var(--feather-{{ color }})"></span>
-              <span>{{ COLOR_NAMES.get(color, color) }}</span>
-            </label>
-          {% endfor %}
-        </div>
-        <p class="field__help" data-field-problem data-color-chosen
-           data-help="Selected: {{ COLOR_NAMES.get(current_user.lino_color) }}">Selected: {{ COLOR_NAMES.get(current_user.lino_color) }}</p>
-      </fieldset>
       <div class="dialog__actions">
         <button class="button button--secondary" type="button" data-dialog-close>Cancel</button>
         <button class="button" type="submit" data-busy-text="Saving…">Save changes</button>

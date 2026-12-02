@@ -4,7 +4,7 @@ TypeScript build is pointed out."""
 
 import json
 import re
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 import pytest
 from markupsafe import escape
@@ -768,7 +768,20 @@ def test_the_streak_screen_shows_this_week(client, fake_lino):
     assert ">Mon</span>" in page and ">Sun</span>" in page
     assert page.count("calendar__day--studied") == 1
     assert page.count("calendar__day--today") == 1
-    assert "1 of 7 days studied" in page
+    assert page.count("milestones/streak-stamp-today.svg") == 1  # today's stamp (Figma)
+    assert " · STUDIED TODAY</p>" in page
+    assert 'class="odometer milestone__streak-number"' in page  # the red, outlined number
+
+
+def test_level_up_uses_the_figma_artwork(client, fake_lino):
+    client.user.total_xp = 245  # 5 XP short of Level 2: this session levels up
+    db.session.commit()
+    finished = finished_session(client)
+
+    page = client.get(f"/session/{finished['id']}").get_data(as_text=True)
+
+    assert 'milestones/level-title.svg" width="502" height="154" alt="Level up"' in page
+    assert "milestones/level-medallion.svg" in page and "milestones/level-sunburst.svg" in page
 
 
 def odometer_strips(page):
@@ -818,7 +831,7 @@ def test_profile_shows_lino_and_the_progress(client):
 
     assert 'class="nav-item nav-item--active" href="/profile"' in page
     assert '<h2 class="pupil__name" id="lino-name">Quackers</h2>' in page
-    assert "Egg · Blue" in page
+    assert '<p class="pupil__stage">Egg</p>' in page  # no colour named: there is no choice now
     assert "Finish your first session to hatch him." in page
     assert "--lino-tint: var(--tint-blue)" in page
     assert "Level 1</h2>" in page and "0 / 250 XP toward Level 2" in page
@@ -865,13 +878,11 @@ def test_home_shows_linos_memory_beside_next_up(client):
     assert "2 concepts reviewed every 1 day" in page
 
 
-def test_profile_edit_dialog_has_the_name_and_six_colours(client):
+def test_profile_edit_dialog_has_the_name_only(client):
     page = client.get("/profile").get_data(as_text=True)
 
     assert 'name="lino_name"' in page and 'maxlength="10"' in page
-    assert page.count('type="radio" name="lino_color"') == 6
-    assert 'value="yellow" checked' in page  # the new account's colour
-    assert "Selected: Yellow" in page
+    assert 'name="lino_color"' not in page  # the colour choice was removed (2026-12-02)
 
 
 def test_profile_marks_today_in_this_weeks_streak(client):
@@ -882,9 +893,29 @@ def test_profile_marks_today_in_this_weeks_streak(client):
 
     page = client.get("/profile").get_data(as_text=True)
 
-    assert "week__day--studied week__day--today" in page
+    assert "week__day--studied week__day--streak week__day--today" in page
     assert "1 of 7 days studied" in page
     assert "1 day</h2>" in page and "Best: 4 days" in page
+
+
+def test_profile_week_keeps_earlier_study_days_fainter(client):
+    today = manila_day(utc_now())
+    monday = today - timedelta(days=today.weekday())
+    if today == monday:
+        return  # nothing earlier in the week to show on a Monday
+    # A session finished on Monday, then the streak broke; today is a new 1-day streak
+    db.session.add(TeachingSession(
+        user_id=client.user.id, plan={}, finished_at=datetime.combine(monday, time(4, 0)),
+    ))
+    client.user.streak = 1
+    client.user.last_study_day = today
+    db.session.commit()
+
+    page = client.get("/profile").get_data(as_text=True)
+
+    if today - monday >= timedelta(days=2):  # a gap: Monday is not part of today's streak
+        assert "week__day--studied week__day--earlier" in page
+        assert "2 of 7 days studied" in page
 
 
 def test_profile_shows_a_rusty_title_with_a_hint(client):
@@ -1048,3 +1079,32 @@ def test_server_messages_use_the_ducks_name(client):
     response = client.post(f"/api/sessions/{started['id']}/finish")
 
     assert response.get_json()["error"] == "Teach Boisonius at least one concept before finishing."
+
+
+# ---------------------------------------------------------------- points moments (DEC-042 item 6)
+
+
+def test_each_concept_keeps_its_mastery_points_before_and_after_grading(client, fake_lino):
+    finished = finished_session(client)
+
+    (concept,) = finished["results"]["concepts"]
+    # A first-time concept: no points before; Lino believes a wrong idea, so it starts on the
+    # ladder's first step (1 MP)
+    assert concept["mastery_points"] == {"before": 0, "after": 1}
+
+
+def test_the_report_card_shows_each_concepts_mastery_points(client, fake_lino):
+    finished = finished_session(client)
+
+    page = client.get(f"/session/{finished['id']}").get_data(as_text=True)
+
+    assert '<dd class="report__mp" title="Mastery Points for Stacks">+1 MP</dd>' in page
+
+
+def test_the_session_page_knows_the_teaching_xp_for_its_moments(client):
+    pool_module(client.user, "Databases 101", ["Primary keys"])
+    started = start_session(client)
+
+    page = client.get(f"/session/{started['id']}").get_data(as_text=True)
+
+    assert 'data-xp-per-lesson="10"' in page and 'data-xp-lessons-counted="3"' in page

@@ -69,6 +69,8 @@ function showReport(): void {
 // or any key skips to the end. Without motion (or on a later visit) it simply shows.
 
 const report = required<HTMLElement>(".report", root);
+const notesSection = report.querySelector<HTMLElement>("[data-notes]");
+if (notesSection) setUpNotes(notesSection);
 const skipHint = root.querySelector<HTMLElement>("[data-skip-hint]");
 let skipping = false;
 const pendingWaits: Array<() => void> = [];
@@ -208,6 +210,15 @@ async function playRow(row: HTMLElement): Promise<void> {
   if (name) void run(name, [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 135, easing: "ease-out" });
   void run(row, [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 160, delay: LINE_AT, easing: "ease-out", pseudoElement: "::before" });
   if (value) popValue(value, VALUE_AT, 800, 2.2);
+  // A concept's "+MP" (DEC-042 item 6) pops in just after its score settles
+  const points = row.querySelector<HTMLElement>(".report__mp");
+  if (points) {
+    void run(points, [
+      { opacity: 0, transform: "scale(0.3) rotate(-8deg)" },
+      { opacity: 1, transform: "scale(1.25) rotate(3deg)", offset: 0.6 },
+      { opacity: 1, transform: "scale(1) rotate(0deg)" },
+    ], { duration: 360, delay: VALUE_AT + 520, easing: "ease-out" });
+  }
   delete row.dataset.pending;
   await wait(VALUE_AT);
   if (value) void roll(value, 500);
@@ -287,55 +298,118 @@ async function popGain(gain: HTMLElement, tickets: HTMLElement | null, shown: nu
   await run(gain, [{ transform: "scale(1.06)" }, { transform: "none" }], { duration: 180, easing: "ease-out" });
 }
 
-/** Lino's notes: the heading slides in, then what he got mixed up (stamped), then each concept's
- * notes, one after another. */
+/** Lino's notes: the heading slides in, then the first card: a mistake is stamped in, a
+ * concept's notes rise in line by line. The other cards wait until the student flips to them. */
 async function playNotes(section: HTMLElement): Promise<void> {
   const label = section.querySelector<HTMLElement>(".lino-notes__label");
-  const mixedUp = section.querySelector<HTMLElement>(".mixed-up");
-  const parts = [...section.querySelectorAll<HTMLElement>(".lino-notes__concept, .lino-notes__scroll > .lino-notes__line")];
-  for (const part of [mixedUp, ...parts]) if (part) void run(part, [{ opacity: 0 }, { opacity: 0 }], { duration: 1 });
+  const first = section.querySelector<HTMLElement>("[data-note]");
+  const nav = section.querySelector<HTMLElement>("[data-notes-nav]");
+  for (const part of [first, nav]) if (part) void run(part, [{ opacity: 0 }, { opacity: 0 }], { duration: 1 });
   if (label) void run(label, [{ opacity: 0, transform: "translateX(-14px)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: "ease-out" });
   delete section.dataset.pending;
   await wait(320);
-  if (mixedUp) {
-    void run(mixedUp, [{ opacity: 1 }, { opacity: 1 }], { duration: 1 });
-    await playMixedUp(mixedUp);
+  if (first) {
+    void run(first, [{ opacity: 1 }, { opacity: 1 }], { duration: 1 });
+    if (first.classList.contains("mixed-up")) await playMixedUp(first);
+    else await playNoteLines(first);
   }
-  for (const part of parts) {
-    await run(part, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 280, easing: "ease-out" });
-    await wait(120);
+  if (nav) await run(nav, [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "ease-out" });
+}
+
+/** A concept's notes: each line rises in, one after another. */
+async function playNoteLines(card: HTMLElement): Promise<void> {
+  const lines = [...card.children] as HTMLElement[];
+  for (const line of lines) void run(line, [{ opacity: 0 }, { opacity: 0 }], { duration: 1 });
+  for (const line of lines) {
+    await run(line, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "ease-out" });
+    await wait(90);
   }
 }
 
-/** "Lino got mixed up": the heading stamps down like a rubber stamp, then each mistake slides in,
+/** "Lino got mixed up": the heading stamps down like a rubber stamp, then the mistake slides in,
  * its "Your notes say" line flashing, and the closing note fades in. */
-async function playMixedUp(section: HTMLElement): Promise<void> {
-  const label = section.querySelector<HTMLElement>(".mixed-up__label");
-  const items = [...section.querySelectorAll<HTMLElement>(".mixed-up__item")];
-  const note = section.querySelector<HTMLElement>(".mixed-up__note");
-  for (const part of [...items, note]) if (part) void run(part, [{ opacity: 0 }, { opacity: 0 }], { duration: 1 });
-  delete section.dataset.pending;
+async function playMixedUp(card: HTMLElement): Promise<void> {
+  const label = card.querySelector<HTMLElement>(".mixed-up__label");
+  const lines = [...card.querySelectorAll<HTMLElement>(".mixed-up__concept, .mixed-up__line")];
+  const note = card.querySelector<HTMLElement>(".mixed-up__note");
+  for (const part of [...lines, note]) if (part) void run(part, [{ opacity: 0 }, { opacity: 0 }], { duration: 1 });
   if (label) {
     await run(label, [
       { opacity: 0, transform: "scale(2.6) rotate(-8deg)" },
       { opacity: 1, transform: "scale(0.94) rotate(-2deg)", offset: 0.65 },
       { opacity: 1, transform: "scale(1) rotate(0deg)" },
     ], { duration: 380, easing: "ease-in" });
-    void run(section, [{ transform: "translateY(2px)" }, { transform: "none" }], { duration: 160 }); // the thud
+    void run(card, [{ transform: "translateY(2px)" }, { transform: "none" }], { duration: 160 }); // the thud
   }
-  for (const item of items) {
-    await run(item, [{ opacity: 0, transform: "translateX(-18px)" }, { opacity: 1, transform: "none" }], { duration: 280, easing: "ease-out" });
-    const notes = item.querySelector<HTMLElement>("p:last-child");
-    if (notes) {
-      void run(notes, [
-        { backgroundColor: "rgba(255, 220, 189, 0)" },
-        { backgroundColor: "rgba(255, 220, 189, 0.28)", offset: 0.3 },
-        { backgroundColor: "rgba(255, 220, 189, 0)" },
-      ], { duration: 700, easing: "ease-out" });
-    }
-    await wait(260);
+  for (const line of lines) {
+    await run(line, [{ opacity: 0, transform: "translateX(-18px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "ease-out" });
+  }
+  const notesLine = card.querySelector<HTMLElement>(".mixed-up__line--notes");
+  if (notesLine) {
+    void run(notesLine, [
+      { backgroundColor: "rgba(255, 220, 189, 0)" },
+      { backgroundColor: "rgba(255, 220, 189, 0.28)", offset: 0.3 },
+      { backgroundColor: "rgba(255, 220, 189, 0)" },
+    ], { duration: 700, easing: "ease-out" });
   }
   if (note) await run(note, [{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
+}
+
+// ------------------------------------------------------------------ flipping through Lino's notes
+
+/** Lino's notes as cards (2026-12-02): one at a time, moved with the arrows, the dots, the
+ * keyboard's arrow keys, or a swipe. The track slides; every card is the same size. */
+function setUpNotes(section: HTMLElement): void {
+  const track = section.querySelector<HTMLElement>("[data-notes-track]");
+  const viewport = section.querySelector<HTMLElement>(".lino-notes__viewport");
+  const cards = [...section.querySelectorAll<HTMLElement>("[data-note]")];
+  const dots = [...section.querySelectorAll<HTMLButtonElement>("[data-notes-dot]")];
+  const count = section.querySelector<HTMLElement>("[data-notes-count]");
+  if (!track || !viewport || cards.length < 2) return;
+  let shown = 0;
+  const seen = new Set<number>([0]);
+
+  const show = (position: number) => {
+    shown = (position + cards.length) % cards.length; // past the last card comes the first
+    track.style.transform = `translateX(-${shown * 100}%)`;
+    cards.forEach((card, place) => {
+      card.toggleAttribute("inert", place !== shown); // only the card shown can be reached
+      card.setAttribute("aria-hidden", String(place !== shown));
+    });
+    dots.forEach((dot, place) => {
+      dot.classList.toggle("lino-notes__dot--on", place === shown);
+      if (place === shown) dot.setAttribute("aria-current", "true");
+      else dot.removeAttribute("aria-current");
+    });
+    if (count) count.textContent = `${shown + 1} / ${cards.length}`;
+    const card = cards[shown];
+    if (card && !seen.has(shown)) {
+      seen.add(shown); // a mistake is stamped the first time it is shown
+      if (card.classList.contains("mixed-up")) void playMixedUp(card);
+    }
+  };
+
+  section.querySelector("[data-notes-prev]")?.addEventListener("click", () => show(shown - 1));
+  section.querySelector("[data-notes-next]")?.addEventListener("click", () => show(shown + 1));
+  dots.forEach((dot, place) => dot.addEventListener("click", () => show(place)));
+  viewport.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowRight") show(shown + 1);
+    else if (event.key === "ArrowLeft") show(shown - 1);
+    else return;
+    event.preventDefault();
+  });
+  // A swipe on a touchpad or touch screen: far enough sideways flips the card
+  let startX: number | null = null;
+  viewport.addEventListener("pointerdown", (event) => {
+    startX = event.clientX;
+  });
+  viewport.addEventListener("pointerup", (event) => {
+    if (startX === null) return;
+    const moved = event.clientX - startX;
+    startX = null;
+    if (Math.abs(moved) > 40) show(shown + (moved < 0 ? 1 : -1));
+  });
+  show(0);
 }
 
 required<HTMLButtonElement>("[data-replay]", root).addEventListener("click", startReveal);

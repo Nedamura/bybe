@@ -100,23 +100,29 @@ function showStats(progress: Progress): void {
 
   fill(
     strip,
+    // Each stat in its own colour (the owner, 2026-12-02): the streak red, the rank light blue
+    // (like Mastery everywhere), the level yellow (like XP)
     el(
       "span",
       { class: "stat" },
-      el("span", { text: "🔥", attrs: { "aria-hidden": "true" } }),
-      el("strong", { text: streak.days > 0 ? `${streak.days}-day streak` : "No streak yet" }),
+      el(
+        "span",
+        { class: "pill pill--streak" },
+        el("span", { text: "🔥 ", attrs: { "aria-hidden": "true" } }),
+        streak.days > 0 ? `${streak.days}-day streak` : "No streak yet",
+      ),
     ),
     el(
       "span",
       { class: "stat" },
       el("span", { class: "stat__label", text: "Rank" }),
-      el("span", { class: "pill pill--square", text: mastery.rank.name }),
+      el("span", { class: "pill pill--square pill--rank", text: mastery.rank.name }),
     ),
     el(
       "span",
       { class: "stat" },
       el("span", { class: "stat__label", text: "Level" }),
-      el("span", { class: "pill pill--orange", text: `Lvl ${level.level}` }),
+      el("span", { class: "pill pill--level", text: `Lvl ${level.level}` }),
     ),
     el(
       "span",
