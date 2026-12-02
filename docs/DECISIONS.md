@@ -2284,6 +2284,41 @@ If Gemini is unavailable, slow, or gives an unusable question (empty, not a ques
 
 ---
 
+### DEC-041 — Readable Notes: a Reading Version From the PDF's Structure, and a Notes Reader
+
+**Classification:** Working decision
+
+**Decision status:** Accepted
+
+**Approval source:** Project owner, 2026-12-02: "lets do B", choosing option B of Claude Code's proposal (keep the PDF's structure at import) over A (format the plain text when shown) and C (Gemini rewrites the notes).
+
+**Implementation status:** Not Started
+
+**Proposal source:** The project owner, 2026-12-02: "for the importing of modules and splitting to concepts, can we make it so that the content found within is structured and stored better and not just some text, because i kind of want it to also be a place where users can study their notes, so readability matters. while still preserving the imported material".
+
+**Decision:**
+
+1. **Plain text stays the source of truth:** a concept's `content` is still the exact text cut from the material (DEC-021); grading, Lino's listening, and every quote check keep using only it.
+2. **A reading version from the PDF's structure:** when a PDF is read, each line's look is kept: a heading (a font bigger than the body text, ranked by size into levels, or a short bold line standing alone), a bullet (a bullet symbol, including icon-font ones, a dash, or "1."), code (a monospace font, keeping its indentation), or text, and where each PDF text block starts. At import, each concept gets a reading version built from its exact text and those styles: headings, paragraphs (lines the PDF wrapped joined back together), lists (with nesting), and code blocks.
+3. **The same words, always:** the reading version is kept only if it holds exactly the content's words in the same order (spaces, case, bullet symbols, and hyphens aside), both when it is built and when the browser sends it back on save; otherwise the concept has none. It is stored in a new column, `concept.reading` (JSON, empty for pasted text and for concepts saved before it).
+4. **A Notes reader:** each module has a Notes page (from "Read the notes" on the module page): a contents list beside the concepts in order, each with its topics, its reading version (or its plain text, split at blank lines), and its topics marked where they appear. Nothing on it is sent to Gemini.
+
+**Rationale:** students can study their own notes in Bybe, in a readable form, without any risk to the material: the structure comes from the PDF itself, never from Gemini, and a code check guarantees the words are unchanged.
+
+**Alternatives considered:** formatting the plain text when shown (A: no database change and works for old modules, but it guesses, since the PDF's fonts are gone); Gemini rewriting each concept as formatted text (C: the best-looking, but it could change or drop the material, and costs a large request per import).
+
+**Gemini cost:** none.
+
+**Consequences:**
+
+- **A database migration** (`b41c7e2d9a10`, adds `concept.reading`); `flask db upgrade` must be run on the development database.
+- Modules imported before this, and pasted text, show their plain text in the reader; re-importing a PDF gives it a reading version.
+- Code lines written with spaces for indentation now keep those spaces in `content` too (the words are unchanged).
+
+**Paper differences:** the research paper has no notes reader; covered by the "Concepts" row under "Paper Revisions Needed" (updated below).
+
+---
+
 ## 4. Proposed Architectural Changes
 
 ## 5. Unresolved Decisions
@@ -2298,7 +2333,7 @@ Differences between the built application's design and research paper Draft v0.7
 | PDF page limit | 20 pages | 100 pages | DEC-020 (Accepted) |
 | PDF library | pypdf (given as an example in Operation 4; listed in the tools table) | pymupdf | DEC-001 (Not recorded) |
 | PDF processing pipeline | Extract text, validate, Tier-2 domain check, create module | Adds grounded concept segmentation (labelled sections marked by line numbers; content is exact source text) and an analyse → preview/edit → save flow | DEC-004, DEC-021 (Accepted; amended 2026-11-23) |
-| Concepts | Not described | `Concept` entity per module; no fixed concepts-per-module cap (safety limit 30; above it, the smallest neighbouring concepts are merged); only parts that explain something become concepts (icebreakers, discussion prompts, and similar are skipped, with a per-concept check), and the student can leave concepts out at review | DEC-021 (Accepted; amended 2026-11-23), DEC-034 (Accepted 2026-11-30) |
+| Concepts | Not described | `Concept` entity per module; no fixed concepts-per-module cap (safety limit 30; above it, the smallest neighbouring concepts are merged); only parts that explain something become concepts (icebreakers, discussion prompts, and similar are skipped, with a per-concept check), and the student can leave concepts out at review; each concept also keeps a reading version built from the PDF's structure (headings, paragraphs, lists, code; exactly the same words), shown in a Notes reader | DEC-021 (Accepted; amended 2026-11-23), DEC-034 (Accepted 2026-11-30), DEC-041 (Accepted 2026-12-02) |
 | Gemini models | "Gemini Flash" | A model setting per task: Flash-Lite for the CS/IT check; `gemini-3.6-flash` with a Flash-Lite backup for segmentation | DEC-023 (Accepted) |
 | Caching AI answers | Not described | Recent successful Gemini splitting answers kept in memory (up to 50), keyed by a fingerprint of the prompt and material | DEC-024 (Accepted) |
 | Gemini failures | HTTP 429, connection timeout, or network failure routes straight to the local offline engine (circuit breaker) | After 503 or 429, the next model in the task's list is tried first. Timeouts, connection failures, and other errors go straight to the offline fallback | DEC-023 (Accepted) |

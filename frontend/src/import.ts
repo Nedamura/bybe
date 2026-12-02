@@ -259,7 +259,8 @@ async function save(): Promise<void> {
     title: titleInput.value.trim(),
     content: preview.text,
     subject_area: areaSelect.value,
-    concepts: kept.map(({ title, content, key_terms }) => ({ title, content, key_terms })),
+    // The reading version goes back as it came; the server keeps it only if its words match
+    concepts: kept.map(({ title, content, key_terms, reading }) => ({ title, content, key_terms, reading })),
   });
   if (!result.ok) {
     saveProblem.textContent = result.error.message;

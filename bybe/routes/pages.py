@@ -16,11 +16,13 @@ GET /login                      Log in
 GET /signup                     Create an account
 """
 
+import re
 from datetime import date, timedelta
 from pathlib import Path
 
 from flask import Blueprint, abort, current_app, redirect, render_template, request
 from flask_login import current_user, login_required
+from markupsafe import Markup, escape
 
 from bybe.accounts import LINO_COLORS, LINO_NAME_MAX_LENGTH
 from bybe.extensions import db
@@ -142,6 +144,42 @@ def module_details(module_id):
         subject_areas=SUBJECT_AREAS,
         just_saved=request.args.get("saved") == "1",
     )
+
+
+@bp.get("/library/<int:module_id>/notes")
+@login_required
+def module_notes(module_id):
+    """The Notes reader (DEC-041): the module's concepts in order, for studying. A concept with
+    a reading version shows it (headings, paragraphs, lists, code); one without shows its plain
+    text."""
+    module = db.session.get(StudyModule, module_id)
+    if module is None or module.user_id != current_user.id:
+        abort(404)
+    return render_template("notes.html", active_page="library", module=module)
+
+
+@bp.app_template_filter("highlight_terms")
+def highlight_terms(text, terms):
+    """The text, escaped, with the concept's topics marked (case does not matter; the longest
+    topic wins where two overlap)."""
+    words = sorted({term.strip() for term in terms or [] if term.strip()}, key=len, reverse=True)
+    if not words:
+        return escape(text)
+    # From the start of a word ("key" isn't marked inside "monkey"; "stack" is in "stacks")
+    pattern = re.compile(r"\b(?:" + "|".join(re.escape(word) for word in words) + ")", re.IGNORECASE)
+    parts, last = [], 0
+    for match in pattern.finditer(text):
+        parts.append(escape(text[last:match.start()]))
+        parts.append(Markup('<mark class="topic-mark">') + escape(match.group()) + Markup("</mark>"))
+        last = match.end()
+    parts.append(escape(text[last:]))
+    return Markup("").join(parts)
+
+
+@bp.app_template_filter("plain_paragraphs")
+def plain_paragraphs(text):
+    """Plain notes (no reading version) as paragraphs: split at blank lines."""
+    return [part.strip() for part in re.split(r"\n\s*\n", text or "") if part.strip()]
 
 
 @bp.get("/teach")

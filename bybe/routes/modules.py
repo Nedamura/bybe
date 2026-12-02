@@ -7,6 +7,7 @@ from bybe.importing.exceptions import StudyMaterialError, UngroundedConceptExcep
 from bybe.importing.grounding import check_grounding
 from bybe.importing.module_importer import StudyMaterial
 from bybe.importing.pdf_extractor import PdfExtractor
+from bybe.importing.reading import clean_reading
 from bybe.importing.subject_areas import GENERAL_COMPUTING, known_subject_area
 from bybe.importing.text_validator import validate_word_count
 from bybe.models import Concept, StudyModule
@@ -82,6 +83,9 @@ def read_concepts(raw_concepts, module_content):
             "title": raw["title"].strip(),
             "content": raw["content"],
             "key_terms": [term.strip() for term in raw.get("key_terms", [])],
+            # The preview's reading version, kept only if it holds exactly the content's words
+            # (DEC-041); otherwise the Notes reader shows the plain text
+            "reading": clean_reading(raw.get("reading"), raw["content"]),
         }
         for raw in raw_concepts
     ]
@@ -249,7 +253,9 @@ def read_material():
     if "file" in request.files:
         upload = request.files["file"]
         result = make_extractor().extract(upload.read())
-        return StudyMaterial("pdf", upload.filename, result.pages, result.bookmarks)
+        return StudyMaterial(
+            "pdf", upload.filename, result.pages, result.bookmarks, result.line_styles
+        )
 
     text = pasted_text(request.get_json(silent=True) or {})
     return StudyMaterial("text", None, [text])

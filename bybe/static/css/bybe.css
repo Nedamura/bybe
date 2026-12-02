@@ -4244,3 +4244,170 @@ a.choice:hover {
   border-bottom: 2px solid var(--bybe-ink);
   font-size: 0.875rem;
 }
+
+/* ---------------------------------------------------------------- the Notes reader (DEC-041) */
+
+.module-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.module-top .back-link {
+  margin-top: 0;
+}
+
+.notes {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+  margin-top: 12px;
+}
+
+/* The contents stay in view while the notes scroll */
+.notes__contents {
+  position: sticky;
+  top: 24px;
+  padding: 14px 16px;
+  border: 2px solid var(--bybe-ink);
+  border-radius: var(--radius-m);
+  background: var(--bybe-cream);
+  box-shadow: var(--press-shadow-s);
+}
+
+.notes__contents .label {
+  margin: 0 0 8px;
+}
+
+.notes__contents ol {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.8125rem;
+}
+
+.notes__contents a {
+  color: var(--bybe-text);
+  text-decoration: none;
+}
+
+.notes__contents a:hover {
+  text-decoration: underline;
+}
+
+.notes__body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.note {
+  padding: 24px 28px;
+  border: 2px solid var(--bybe-ink);
+  border-radius: var(--radius-l);
+  background: var(--bybe-surface);
+  box-shadow: var(--press-shadow-m);
+  scroll-margin-top: 24px; /* a contents link doesn't hide the title at the top edge */
+}
+
+.note__number {
+  margin: 0;
+  color: var(--bybe-highlight);
+}
+
+.note__title {
+  margin: 4px 0 10px;
+  font: 400 2rem/1.15 var(--font-display);
+}
+
+.note__topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.note__topics li {
+  padding: 3px 10px;
+  border: 1px solid #e6c46e;
+  border-radius: var(--radius-round);
+  background: var(--tint-yellow);
+  font: 700 0.6875rem/1.4 var(--font-label);
+}
+
+/* Reading text: a comfortable size and line length */
+.note__text {
+  max-width: 68ch;
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.note__text p {
+  margin: 0 0 12px;
+}
+
+.note__plain {
+  white-space: pre-line; /* plain notes keep their line breaks */
+}
+
+.note__heading {
+  margin: 22px 0 8px;
+  line-height: 1.25;
+}
+
+.note__heading--2 {
+  font: 400 1.5rem/1.2 var(--font-display);
+}
+
+.note__heading--3 {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.note__heading--4 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.note__text > :first-child {
+  margin-top: 0;
+}
+
+.note__list {
+  margin: 0 0 12px;
+  padding-left: 22px;
+}
+
+.note__item {
+  margin: 4px 0;
+}
+
+.note__item--nested {
+  margin-left: 22px;
+  list-style-type: circle;
+}
+
+.note__code {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  border-radius: var(--radius-m);
+  background: #2b2b28;
+  color: #f6f2e6;
+  font: 0.875rem/1.5 var(--font-label);
+  white-space: pre;
+}
+
+/* A topic marked in the notes: a soft highlighter stroke, like Lino's questions in the chat */
+.topic-mark {
+  padding: 0 1px;
+  background: linear-gradient(transparent 55%, rgba(245, 200, 92, 0.55) 55%);
+  color: inherit;
+}

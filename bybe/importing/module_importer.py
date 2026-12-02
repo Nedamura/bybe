@@ -12,6 +12,7 @@ from bybe.importing.domain_classifier import (
     check_domain,
 )
 from bybe.importing.offline_draft import FallbackSegmenter
+from bybe.importing.reading import reading_blocks
 from bybe.importing.segmentation import TITLE_MAX_LENGTH, join_pages
 from bybe.importing.text_validator import count_words
 
@@ -24,6 +25,8 @@ class StudyMaterial:
     filename: str | None
     pages: list[str]
     bookmarks: list[tuple[str, int]] = field(default_factory=list)
+    # How each PDF line looked, for the notes' reading version (DEC-041); empty for pasted text
+    line_styles: dict = field(default_factory=dict)
 
     @property
     def text(self):
@@ -64,6 +67,12 @@ class ModuleImporter:
                     "content": concept.content,
                     "key_terms": concept.key_terms,
                     "pages": concept.pages,
+                    # The same words arranged for the Notes reader (DEC-041), or None
+                    "reading": (
+                        reading_blocks(concept.content, material.line_styles)
+                        if material.line_styles
+                        else None
+                    ),
                 }
                 for position, concept in enumerate(result.concepts, start=1)
             ],

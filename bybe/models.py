@@ -102,6 +102,9 @@ class Concept(db.Model):
     title: Mapped[str] = mapped_column(String(200))
     content: Mapped[str] = mapped_column(LONG_TEXT)
     key_terms: Mapped[list[str]] = mapped_column(JSON, default=list)
+    # The same words arranged for the Notes reader (DEC-041): headings, paragraphs, lists, and
+    # code. None for pasted text and modules imported before it (shown as plain text).
+    reading: Mapped[list[dict] | None] = mapped_column(JSON)
     # Lino's seatwork questions, written once from the concept's text (DEC-028); None until then.
     # Not part of to_dict(), because each question carries its answer.
     seatwork_questions: Mapped[list[dict] | None] = mapped_column(JSON)

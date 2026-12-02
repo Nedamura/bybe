@@ -118,6 +118,8 @@ export interface PreviewConcept {
   content: string;
   key_terms: string[];
   pages: number[];
+  /** The same words arranged for the Notes reader (DEC-041), or null (shown as plain text). */
+  reading?: unknown[] | null;
 }
 
 /** POST /api/modules/analyze: the import preview. Nothing is saved yet. */

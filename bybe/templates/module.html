@@ -10,7 +10,11 @@
 {% block main %}
   <header class="stage-header"><p class="label">Library / Module details</p></header>
 
-  <a class="back-link" href="{{ url_for('pages.library') }}">← Back to Library</a>
+  <div class="module-top">
+    <a class="back-link" href="{{ url_for('pages.library') }}">← Back to Library</a>
+    {# The Notes reader (DEC-041): the module's notes, arranged for studying #}
+    <a class="button button--secondary button--small" href="{{ url_for('pages.module_notes', module_id=module.id) }}">Read the notes</a>
+  </div>
 
   {% if just_saved %}
     <p class="notice" role="status">
