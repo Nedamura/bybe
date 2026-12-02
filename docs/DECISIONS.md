@@ -2228,7 +2228,7 @@ Open question 2 (whether the rotation can use Lino's memory dates or needs a new
 
 **Approval source:** Project owner, 2026-12-02: "approve then implement", replying to Claude Code's suggested `APPROVE: fair seatwork 1–4`. Approved scope: items 1 to 4 below.
 
-**Implementation status:** Not Started
+**Implementation status:** Implemented — step 7.9g, commit `182abfd`, verified 2026-12-02 (`pytest` 830 passed, 9 deselected; `tsc --noEmit` with no errors; `flask db current` at `b41c7e2d9a10 (head)`, `flask db check` with no new operations; browser checks with headless Edge against throwaway servers when the step was built).
 
 **Proposal source:** The project owner, 2026-12-02: "you could basically be knee deep and correct about deep dives into a specific topic you know, but if you didnt hit the guide keywords at the top there is a big chance you will fail the seatwork ... it feels unfair". Claude Code read session 23 in the development database (read only): six seatwork answers, all "not taught", for good teaching about classes and objects. Three causes: a correct answer given while teaching another concept did not count (grading looked only at the concept's own conversation); a correct answer in different words ("a blueprint" and "an instance", both in the notes) was compared only with the one passage the question was written from ("type" and "value"); and the questions were picked from the notes regardless of what was taught, so detailed teaching of other parts earned nothing.
 
@@ -2262,7 +2262,7 @@ Open question 2 (whether the rotation can use Lino's memory dates or needs a new
 
 **Approval source:** Project owner, 2026-12-02: "yes but remember for reviews it should also consider what lino only knows for now", replying to Claude Code's revised proposal ("the opening question should be related to the context of the title not just the title itself as well as the concepts"). Approved scope: items 1 to 3 below, with the owner's condition that a review's question uses only what Lino knows.
 
-**Implementation status:** Not Started
+**Implementation status:** Implemented — step 7.9h, commit `54b11f4`, verified 2026-12-02 (`pytest` 830 passed, 9 deselected; `tsc --noEmit` with no errors; `flask db current` at `b41c7e2d9a10 (head)`, `flask db check` with no new operations; browser checks with headless Edge against throwaway servers when the step was built).
 
 **Proposal source:** The project owner, 2026-12-02: "linos first message is always just what is (title of concept), sometimes the title is lowkey not good for a question ... lino should ask questions that guide toward covering topics that the concepts we have contain". The opening line was a fixed sentence with the title inserted ("I think I remember Introduction to Database Systems... can you remind me?"), and DEC-035's honesty rule kept Lino's later replies from pointing at topics the student had not covered.
 
@@ -2298,7 +2298,7 @@ If Gemini is unavailable, slow, or gives an unusable question (empty, not a ques
 
 **Approval source:** Project owner, 2026-12-02: "lets do B", choosing option B of Claude Code's proposal (keep the PDF's structure at import) over A (format the plain text when shown) and C (Gemini rewrites the notes).
 
-**Implementation status:** Not Started
+**Implementation status:** Implemented — step 7.9i, commits `4b39bc5` and `2ab4c9a` (the amendment: guessing from the text, and the study sheet in the concept pop-up in place of the Notes page), verified 2026-12-02 (`pytest` 830 passed, 9 deselected; `tsc --noEmit` with no errors; `flask db current` at `b41c7e2d9a10 (head)`, `flask db check` with no new operations; browser checks with headless Edge against throwaway servers when the step was built).
 
 **Proposal source:** The project owner, 2026-12-02: "for the importing of modules and splitting to concepts, can we make it so that the content found within is structured and stored better and not just some text, because i kind of want it to also be a place where users can study their notes, so readability matters. while still preserving the imported material".
 
@@ -2338,7 +2338,7 @@ If Gemini is unavailable, slow, or gives an unusable question (empty, not a ques
 
 **Approval source:** Project owner, 2026-12-02: "record then approve", after `PROPOSE: Phase 6` the same day. Approved scope: the whole decision below, with Claude Code's recommendations for the open questions (section "Settled open questions") and the build plan (item 9).
 
-**Implementation status:** Not Started
+**Implementation status:** In Progress — item 6 (step 6.5) implemented in commit `500e2aa`, verified 2026-12-02 (`pytest` 830 passed, 9 deselected; `tsc --noEmit` with no errors; `flask db current` at `b41c7e2d9a10 (head)`, `flask db check` with no new operations; browser checks with headless Edge against throwaway servers when the step was built). Remaining: steps 6.1–6.4.
 
 **Proposal source:** The project owner, 2026-12-02: "the lesson types should be decided depending on linos state, if hes confident he could try it himself, if he doesnt understand a jargon then jargon buster, if he wants more clarification then analogy, but main core is the back and forth still", and earlier: "make sure their design fits the ones assigned in figma, and then lets also add the seperate +xp and +mp for every concept explained or topic". Claude Code reviewed the Figma sections "Session — Jargon Buster", "Session — Analogy Craft", "Session — Mind Trace · Spot the mistake", "Session — Knowledge Check", and the frames "SESSION — XP gained" and "SESSION — XP and MP gained", and proposed this in `PROPOSE: Phase 6`.
 
@@ -2382,7 +2382,7 @@ If Gemini is unavailable, slow, or gives an unusable question (empty, not a ques
    4. **6.4** Lino Tries It.
    5. **6.5** The "+10 XP" moment and per-concept "+MP" on the Report Card.
 
-   Before the demo (2026-12-05): 6.5, 6.1, and 6.2, then Phase 7 step 7.11. After the demo: 6.3 and 6.4.
+   Before the demo (2026-12-05): 6.5, 6.1, and 6.2, then Phase 7 step 7.11. After the demo: 6.3 and 6.4. *(Replaced by the amendment below.)*
 
 **Settled open questions:**
 
@@ -2410,6 +2410,18 @@ If Gemini is unavailable, slow, or gives an unusable question (empty, not a ques
 - **Settles DEC-027** open questions 1 to 4.
 - A migration for follow-up activity and the Knowledge Check.
 - `PROJECT_CONTEXT.md` §4 describes the lesson types and needs updating (with the project owner's approval).
+
+**Amendment (2026-12-02, the project owner: "we are gonna do all the other lesson types alright, regardless of demo date"):**
+
+- **Build order (item 9):** all of Phase 6 is built in the order 6.1, 6.2, 6.3, 6.4, whatever the demo date; step 7.11 is no longer placed between them. A type not built by the demo is simply not offered (item 3), so the demo is not at risk.
+
+**Implementation notes (step 6.1, 2026-12-02), within the approved scope:**
+
+- **No migration yet (item 8):** a Jargon Buster message is a `TeachingAttempt` with `lesson_type` `"jargon"`; its word, whether Lino understood it, and "What Lino understood" are kept in the existing `needs` column. The migration for Lino Tries It's attempt and the Knowledge Check comes with steps 6.2 and 6.4.
+- **When the back-and-forth ends (item 3):** Lino offers his follow-up when the conversation ends by itself ("Lino gets it", or no messages left), or, once per concept, when the student presses "Next concept" or "Finish session" first; the offer's second button then carries on ("Next concept →", "Finish session", or "Not now"). A declined offer is not repeated in that session.
+- **Which word:** a word stays "not understood" from the message that flagged it until a later message uses it again without it being flagged, or a Jargon Buster busts it; the most recent is offered. Words left in Lino's memory (`open_needs`) are offered at the next session on that concept unless that session's messages use them (item 3).
+- **Limits:** a Jargon Buster explanation has 3 to 80 words and up to 3 tries (`JARGON_MAX_WORDS`, `JARGON_MAX_MESSAGES`); its messages don't count towards Teach Lino's message limit. Lino understands the word (the card splits) only when Gemini says the explanation says what the word is or does, code finds no verified wrong idea, and "What Lino understood" is one usable sentence. Everything after the latest Teach Lino message (the topic guide, missing points, "Lino gets it") still comes from that message; a busted word is left out of Lino's memory and the Report Card's notes.
+- **The card (Figma "Session · Jargon Buster"):** Figma's two card halves are cut for "foreign | key?", so the card is drawn in code with the same outline, shadow, zig-zag crack, and green busted colours, split between the word's words (or in the middle of a one-word term). The Figma fragment and sparkle assets are used as they are. The term uses the subheading font.
 
 **Paper differences:** the paper's learning modes are chosen by the student; here Lino's state chooses a follow-up after the core back-and-forth, and Mind Trace is the challenge after confidence. Updates the "Learning modes" row under "Paper Revisions Needed".
 

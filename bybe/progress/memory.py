@@ -5,6 +5,7 @@ reads each concept's last score from this memory to count improvements).
 """
 
 from bybe.extensions import db
+from bybe.lessons.lesson_kinds import busted_terms, latest_teach_needs
 from bybe.models import ConceptProgress
 from bybe.progress.pool import is_active, pool_module_ids
 from bybe.progress.rules import manila_day, next_ladder_step
@@ -35,13 +36,18 @@ def last_correct(user_id, concept_ids):
 
 
 def open_needs(concept_result, attempts):
-    """What Lino still needs about a concept after this session."""
+    """What Lino still needs about a concept after this session: from the latest Teach Lino
+    message, without the words a Jargon Buster busted (DEC-042)."""
     concept_id = concept_result["concept_id"]
     lessons = [attempt for attempt in attempts if attempt.concept_id == concept_id]
-    last_needs = lessons[-1].needs if lessons else {}
+    last_needs = latest_teach_needs(lessons)
     needs = {"wrong_ideas": concept_result["lino_believes"]}
     for name in CARRIED_NEEDS:
-        needs[name] = last_needs.get(name, [])
+        needs[name] = list(last_needs.get(name, []))
+    busted = busted_terms(lessons)
+    needs["unexplained_terms"] = [
+        term for term in needs["unexplained_terms"] if term.casefold() not in busted
+    ]
     return needs
 
 

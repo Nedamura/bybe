@@ -11,7 +11,8 @@ import { splitReply } from "./chat_text.js";
 import { el, fill, lino, staticUrl } from "./dom.js";
 import { required } from "./forms.js";
 import { showXpMoment } from "./moments.js";
-import type { LessonMessage, PlannedLesson, TeachingSession, TopicState } from "./types.js";
+import { termCard, type TermCard } from "./term_card.js";
+import type { FollowUp, JargonNeeds, LessonMessage, PlannedLesson, TeachingSession, TopicState } from "./types.js";
 
 const root = required<HTMLElement>("[data-session]");
 const sessionId = Number(root.dataset.sessionId);
@@ -22,6 +23,7 @@ const MAX_MESSAGES = Number(root.dataset.maxMessages);
 // Teaching XP (DEC-029): this much per concept taught, for the first few concepts of a session
 const XP_PER_LESSON = Number(root.dataset.xpPerLesson);
 const XP_LESSONS_COUNTED = Number(root.dataset.xpLessonsCounted);
+const JARGON_MAX_WORDS = Number(root.dataset.jargonMaxWords);
 
 // The frame
 const conceptTitle = required<HTMLElement>("[data-concept-title]", root);
@@ -44,13 +46,17 @@ const sendButton = required<HTMLButtonElement>("[data-send]", root);
 const conversationDone = required<HTMLElement>("[data-conversation-done]", root);
 const gotIt = required<HTMLElement>("[data-got-it]", root);
 const gotItText = required<HTMLElement>("[data-got-it-text]", root);
+const teachAreas = root.querySelectorAll<HTMLElement>("[data-teach-area]");
 // Finishing
 const finishAsk = required<HTMLElement>("[data-finish-ask]", root);
 
 let plan: PlannedLesson[] = [];
 let index = 0;
-const conversations = new Map<number, LessonMessage[]>(); // concept id -> messages, oldest first
+// concept id -> messages, oldest first: the Teach Lino conversation and any follow-up's messages
+const conversations = new Map<number, LessonMessage[]>();
 const drafts = new Map<number, string>(); // concept id -> what the student was typing
+// concept id -> the follow-up Lino offers for it now (DEC-042), as the server chose it
+const followUps = new Map<number, FollowUp | null>();
 let sending = false;
 
 void load();
@@ -71,6 +77,9 @@ async function load(): Promise<void> {
     messages.push(message);
     conversations.set(message.concept_id, messages);
   }
+  for (const [concept, followUp] of Object.entries(result.data.follow_ups ?? {})) {
+    followUps.set(Number(concept), followUp);
+  }
   begin.disabled = false;
   begin.addEventListener("click", () => {
     // Continue at the last concept taught, or start at the first
@@ -89,6 +98,16 @@ function showStage(stage: "plan" | "teach" | "finishing"): void {
 
 function messagesAbout(lesson: PlannedLesson): LessonMessage[] {
   return conversations.get(lesson.concept_id) ?? [];
+}
+
+/** The Teach Lino messages about a concept (a follow-up's messages left out): they set the
+ * topic guide, "Lino gets it", and the message limit. */
+function teachMessages(lesson: PlannedLesson): LessonMessage[] {
+  return messagesAbout(lesson).filter((message) => message.lesson_type === "feynman");
+}
+
+function jargonMessages(lesson: PlannedLesson): LessonMessage[] {
+  return messagesAbout(lesson).filter((message) => message.lesson_type === "jargon");
 }
 
 function current(): PlannedLesson {
@@ -120,6 +139,7 @@ function showLesson(position: number): void {
   nap.hidden = true;
   messageProblem.hidden = true;
   messageBox.value = drafts.get(lesson.concept_id) ?? "";
+  showTeachArea();
   showChat(lesson);
   showTopics(lesson);
   updateComposer();
@@ -158,10 +178,24 @@ function thinkingBubble(): HTMLLIElement {
 function showChat(lesson: PlannedLesson): void {
   const messages = messagesAbout(lesson);
   // Lino opens with his line for this lesson, such as "Ooh, Primary keys! Can you teach me that one?"
-  const entries = [linoBubble(lesson.lino_line)];
+  const entries: HTMLLIElement[] = [linoBubble(lesson.lino_line)];
+  let jargonShown = false;
   for (const message of messages) {
+    if (message.lesson_type === "jargon" && !jargonShown) {
+      // A Jargon Buster's messages follow a small heading with the word (DEC-042)
+      jargonShown = true;
+      const term = (message.needs as unknown as JargonNeeds).term;
+      entries.push(el("li", { class: "chat__divider", text: `Jargon Buster · ${term}` }));
+    }
     entries.push(studentBubble(message.explanation), linoBubble(message.lino_reaction));
+    const needs = message.needs as unknown as JargonNeeds;
+    if (message.lesson_type === "jargon" && needs.understood) {
+      entries.push(el("li", { class: "chat__understood" }, understoodCard(needs)));
+    }
   }
+  // An offer Lino made that the student hasn't answered yet stays at the end
+  const offer = followUps.get(lesson.concept_id);
+  if (offer && offerState(lesson) === "offered") entries.push(offerBubble(lesson, offer, null));
   fill(chat, ...entries);
   setLino(messages.length > 0 ? "happy" : "curious");
 }
@@ -179,7 +213,7 @@ const TOPIC_WORDS: Record<TopicState, string> = {
 /** The concept's topics, coloured by how far the conversation has taught each one. The states
  * come from Lino's latest reply about this concept; before any, every topic is "not yet". */
 function showTopics(lesson: PlannedLesson): void {
-  const states = messagesAbout(lesson).at(-1)?.needs.topics ?? {};
+  const states = teachMessages(lesson).at(-1)?.needs.topics ?? {};
   const topics = lesson.key_terms ?? Object.keys(states);
   topicGuide.hidden = topics.length === 0;
   fill(
@@ -206,14 +240,14 @@ function minimumNow(): number {
   return messagesAbout(current()).length > 0 ? REPLY_MIN_WORDS : MIN_WORDS;
 }
 
-/** True when Lino said he gets the concept after the latest message about it. The server
- * decides this (all topics explained, no wrong idea); the page only shows it. */
+/** True when Lino said he gets the concept after the latest Teach Lino message about it. The
+ * server decides this (all topics explained, no wrong idea); the page only shows it. */
 function linoGetsIt(lesson: PlannedLesson): boolean {
-  return messagesAbout(lesson).at(-1)?.needs.lino_gets_it === true;
+  return teachMessages(lesson).at(-1)?.needs.lino_gets_it === true;
 }
 
 function updateComposer(): void {
-  const sent = messagesAbout(current()).length;
+  const sent = teachMessages(current()).length;
   const left = MAX_MESSAGES - sent;
   const getsIt = linoGetsIt(current());
   const lastConcept = index >= plan.length - 1;
@@ -237,7 +271,7 @@ function updateComposer(): void {
 function updateWordCount(): void {
   const words = countWords(messageBox.value);
   const minimum = minimumNow();
-  const sent = messagesAbout(current()).length;
+  const sent = teachMessages(current()).length;
   const left = MAX_MESSAGES - sent;
   // Counters only when they help (DEC-037 item 6): while the text is too short or too long, and
   // on the last reply. The limit never reads like a quota to fill
@@ -317,8 +351,13 @@ async function send(): Promise<void> {
   showTopics(lesson);
   updateComposer();
   if (!composer.hidden) messageBox.focus();
-  const repliesLeft = MAX_MESSAGES - messagesAbout(lesson).length;
-  if (linoGetsIt(lesson) || repliesLeft <= 0) void celebrate(lesson);
+  followUps.set(lesson.concept_id, message.follow_up ?? null);
+  const repliesLeft = MAX_MESSAGES - teachMessages(lesson).length;
+  if (linoGetsIt(lesson) || repliesLeft <= 0) {
+    // The conversation has ended: Lino may offer his follow-up (DEC-042 item 3)
+    offerIfPending(lesson, null);
+    void celebrate(lesson);
+  }
 }
 
 function showSendProblem(error: ApiError): void {
@@ -342,10 +381,78 @@ function showSendProblem(error: ApiError): void {
 
 nextButton.addEventListener("click", () => {
   if (index >= plan.length - 1) return;
+  // Moving on ends the conversation: Lino offers his follow-up first, once (DEC-042 item 3)
+  if (offerIfPending(current(), "next")) return;
+  goToNext();
+});
+
+function goToNext(): void {
+  if (index >= plan.length - 1) return;
   const leaving = current();
   showLesson(index + 1);
   void celebrate(leaving);
-});
+}
+
+// ------------------------------------------------------------------ Lino's follow-up (DEC-042)
+
+type OfferState = "offered" | "declined";
+const OFFERS_KEY = `bybe.follow-ups.${sessionId}`;
+
+/** What happened to Lino's offer for a concept in this session, kept in the tab's storage. */
+function offerStates(): Record<string, OfferState> {
+  try {
+    const saved: unknown = JSON.parse(sessionStorage.getItem(OFFERS_KEY) ?? "{}");
+    return saved && typeof saved === "object" ? (saved as Record<string, OfferState>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function offerState(lesson: PlannedLesson): OfferState | undefined {
+  return offerStates()[String(lesson.concept_id)];
+}
+
+function saveOfferState(lesson: PlannedLesson, state: OfferState): void {
+  try {
+    sessionStorage.setItem(OFFERS_KEY, JSON.stringify({ ...offerStates(), [lesson.concept_id]: state }));
+  } catch {
+    // Storage can be blocked; Lino may then offer again after a reload
+  }
+}
+
+/** Lino offers his follow-up in the chat if he has one he hasn't offered yet. `then` is what the
+ * student was doing ("next", "finish", or null when the conversation ended by itself), which the
+ * second button then does. Returns true if he offered. Only built types reach the page. */
+function offerIfPending(lesson: PlannedLesson, then: "next" | "finish" | null): boolean {
+  const offer = followUps.get(lesson.concept_id);
+  if (!offer || offer.kind !== "jargon" || offerState(lesson) !== undefined) return false;
+  saveOfferState(lesson, "offered");
+  const bubble = offerBubble(lesson, offer, then);
+  chat.append(bubble);
+  setLino("curious");
+  bubble.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  return true;
+}
+
+/** Lino's offer: his line, with "Let's do it" and a way to carry on without it. */
+function offerBubble(lesson: PlannedLesson, offer: FollowUp, then: "next" | "finish" | null): HTMLLIElement {
+  const accept = el("button", { class: "button button--small", text: "Let's do it", attrs: { type: "button" } });
+  const laterText = then === "next" ? "Next concept →" : then === "finish" ? "Finish session" : "Not now";
+  const later = el("button", { class: "button button--small button--secondary", text: laterText, attrs: { type: "button" } });
+  const bubble = el("li", { class: "chat__entry chat__entry--lino chat__entry--offer" },
+    el("span", { class: "chat__who", text: lino() }),
+    el("div", {},
+      el("p", { class: "chat__text" }, el("span", { class: "chat__question", text: offer.line })),
+      el("div", { class: "chat__choices" }, accept, later)));
+  accept.addEventListener("click", () => openJargon(lesson));
+  later.addEventListener("click", () => {
+    saveOfferState(lesson, "declined");
+    bubble.querySelector(".chat__choices")?.remove();
+    if (then === "next") goToNext();
+    else if (then === "finish") askToFinish();
+  });
+  return bubble;
+}
 
 // ------------------------------------------------------------------ the "+10 XP" moment
 
@@ -390,6 +497,11 @@ function saveShownMoments(concepts: number[]): void {
 }
 
 finishButton.addEventListener("click", () => {
+  if (offerIfPending(current(), "finish")) return;
+  askToFinish();
+});
+
+function askToFinish(): void {
   const taught = plan.filter((lesson) => messagesAbout(lesson).length > 0).length;
   const finishText = required<HTMLElement>("[data-finish-text]", root);
   const confirm = required<HTMLButtonElement>("[data-finish-confirm]", root);
@@ -405,7 +517,7 @@ finishButton.addEventListener("click", () => {
   }
   finishAsk.hidden = false;
   finishAsk.scrollIntoView({ block: "nearest", behavior: "smooth" });
-});
+}
 
 required<HTMLButtonElement>("[data-finish-cancel]", root).addEventListener("click", () => {
   finishAsk.hidden = true;
@@ -430,4 +542,191 @@ async function finish(): Promise<void> {
       : result.error.message;
   lessonProblem.hidden = false;
   if (result.error.code === "LINO_UNAVAILABLE") setLino("sleepy");
+}
+
+// ------------------------------------------------------------------ Jargon Buster (DEC-042)
+// Lino holds up the word he didn't understand; the student explains it in a sentence or two.
+// The server chose the word and checks the explanation; the card cracks while Lino reads it and
+// splits when he gets it, with "What Lino understood" under it (Figma "Session · Jargon Buster").
+
+const jargonArea = required<HTMLElement>("[data-jargon]", root);
+const jargonLino = required<HTMLImageElement>("[data-jargon-lino]", root);
+const jargonCardSlot = required<HTMLElement>("[data-jargon-card]", root);
+const jargonExchange = required<HTMLOListElement>("[data-jargon-exchange]", root);
+const jargonUnderstood = required<HTMLElement>("[data-jargon-understood]", root);
+const jargonForm = required<HTMLFormElement>("[data-jargon-form]", root);
+const jargonAsk = required<HTMLElement>("[data-jargon-ask]", root);
+const jargonBox = required<HTMLTextAreaElement>("[data-jargon-message]", root);
+const jargonProblem = required<HTMLElement>("[data-jargon-problem]", root);
+const jargonCount = required<HTMLElement>("[data-jargon-count]", root);
+const jargonSend = required<HTMLButtonElement>("[data-jargon-send]", root);
+const jargonDone = required<HTMLElement>("[data-jargon-done]", root);
+let card: TermCard | null = null;
+
+/** Back to the Teach Lino chat (showLesson then fills it). */
+function showTeachArea(): void {
+  jargonArea.hidden = true;
+  for (const area of teachAreas) area.hidden = false;
+  linoImage.hidden = false;
+}
+
+function setJargonLino(mood: "curious" | "happy" | "thinking" | "sleepy" | "confused"): void {
+  jargonLino.src = staticUrl(`lino/${mood}.svg`);
+}
+
+function capitalised(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** The "What Lino understood" card (Figma): Lino, the word, and his one-sentence meaning. */
+function understoodCard(needs: JargonNeeds): HTMLElement {
+  return el("div", { class: "understood" },
+    el("span", { class: "understood__lino", attrs: { "aria-hidden": "true" } },
+      el("img", { attrs: { src: staticUrl("lino/happy.svg"), width: "119", height: "161", alt: "" } })),
+    el("div", { class: "understood__text" },
+      el("p", { class: "understood__label", text: `What ${lino()} understood` }),
+      el("p", { class: "understood__term", text: capitalised(needs.term) }),
+      el("p", { class: "understood__meaning", text: needs.what_lino_understood })));
+}
+
+function bustedMessage(lesson: PlannedLesson): LessonMessage | undefined {
+  return jargonMessages(lesson).find((message) => (message.needs as unknown as JargonNeeds).understood);
+}
+
+function openJargon(lesson: PlannedLesson): void {
+  const tried = jargonMessages(lesson);
+  const offer = followUps.get(lesson.concept_id);
+  const term = offer?.term ?? (tried[0]?.needs as unknown as JargonNeeds | undefined)?.term;
+  if (!term) return;
+  saveDraft();
+  for (const area of teachAreas) area.hidden = true;
+  nap.hidden = true;
+  topicGuide.hidden = true;
+  linoImage.hidden = true;
+  jargonArea.hidden = false;
+  jargonProblem.hidden = true;
+
+  card = termCard(term);
+  fill(jargonCardSlot, card.element);
+  card.layout(); // now that it is on the page, with its font
+  const busted = bustedMessage(lesson);
+  card.setState(busted ? "busted" : tried.length > 0 ? "cracked" : "whole", false);
+  fill(jargonExchange, ...tried.flatMap((message) => [studentBubble(message.explanation), linoBubble(message.lino_reaction)]));
+  fill(jargonUnderstood, busted ? understoodCard(busted.needs as unknown as JargonNeeds) : null);
+  setJargonLino(busted ? "happy" : "curious");
+  updateJargonForm(lesson);
+  conceptTitle.scrollIntoView({ block: "start", behavior: "smooth" });
+  if (!jargonForm.hidden) jargonBox.focus({ preventScroll: true });
+}
+
+function updateJargonForm(lesson: PlannedLesson): void {
+  const tried = jargonMessages(lesson).length;
+  const busted = bustedMessage(lesson) !== undefined;
+  const canTry = !busted && followUps.get(lesson.concept_id)?.kind === "jargon";
+  jargonForm.hidden = !canTry;
+  jargonAsk.textContent = tried > 0 ? `Try explaining it to ${lino()} another way.` : `Explain it to ${lino()} in a sentence or two.`;
+  jargonDone.hidden = busted || canTry;
+  jargonDone.textContent = `${lino()} will keep wondering about that word for now. Let's move on!`;
+  const lastConcept = index >= plan.length - 1;
+  nextButton.classList.toggle("button--ready", busted && !lastConcept);
+  finishButton.classList.toggle("button--ready", busted && lastConcept);
+  updateJargonCount();
+}
+
+function updateJargonCount(): void {
+  const words = countWords(jargonBox.value);
+  const counted = `${words} ${words === 1 ? "word" : "words"}`;
+  jargonCount.textContent =
+    words > 0 && words < REPLY_MIN_WORDS ? `${counted} · at least ${REPLY_MIN_WORDS}`
+      : words > JARGON_MAX_WORDS ? `${counted} · at most ${JARGON_MAX_WORDS}`
+        : "";
+  jargonSend.disabled = sending || words < REPLY_MIN_WORDS || words > JARGON_MAX_WORDS;
+}
+
+jargonBox.addEventListener("input", () => {
+  jargonProblem.hidden = true;
+  updateJargonCount();
+});
+
+jargonBox.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+    event.preventDefault();
+    jargonForm.requestSubmit();
+  }
+});
+
+jargonForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!jargonSend.disabled) void sendJargon();
+});
+
+required<HTMLButtonElement>("[data-jargon-back]", root).addEventListener("click", () => showLesson(index));
+
+async function sendJargon(): Promise<void> {
+  const lesson = current();
+  const text = jargonBox.value;
+  const before = card?.element.dataset.state === "cracked" ? "cracked" : "whole";
+  sending = true;
+  jargonBox.disabled = true;
+  updateJargonCount();
+  jargonProblem.hidden = true;
+  nap.hidden = true;
+
+  // The explanation shows at once; the card cracks while Lino reads it
+  const mine = studentBubble(text.trim());
+  const thinking = thinkingBubble();
+  jargonExchange.append(mine, thinking);
+  card?.setState("cracked");
+  setJargonLino("thinking");
+  thinking.scrollIntoView({ block: "nearest", behavior: "smooth" });
+
+  const result = await post<LessonMessage>(`/api/sessions/${sessionId}/lessons`, {
+    concept_id: lesson.concept_id,
+    lesson_type: "jargon",
+    explanation: text,
+  });
+
+  sending = false;
+  jargonBox.disabled = false;
+  if (!result.ok) {
+    mine.remove();
+    thinking.remove();
+    card?.setState(before, false);
+    showJargonProblem(result.error);
+    updateJargonCount();
+    return;
+  }
+
+  const message = result.data;
+  conversations.set(lesson.concept_id, [...messagesAbout(lesson), message]);
+  followUps.set(lesson.concept_id, message.follow_up ?? null);
+  mine.replaceWith(studentBubble(message.explanation));
+  thinking.replaceWith(linoBubble(message.lino_reaction));
+  jargonBox.value = "";
+  const needs = message.needs as unknown as JargonNeeds;
+  if (needs.understood) {
+    card?.setState("busted"); // the card splits
+    setJargonLino("happy");
+    fill(jargonUnderstood, understoodCard(needs));
+  } else {
+    setJargonLino("confused");
+  }
+  updateJargonForm(lesson);
+  if (!jargonForm.hidden) jargonBox.focus();
+}
+
+function showJargonProblem(error: ApiError): void {
+  if (error.code === "LINO_UNAVAILABLE") {
+    nap.hidden = false; // the explanation stays in the box, so the student can send it again
+    setJargonLino("sleepy");
+    return;
+  }
+  setJargonLino("curious");
+  jargonProblem.textContent = error.message; // every refusal is a friendly sentence
+  jargonProblem.hidden = false;
+  if (error.code === "NO_FOLLOW_UP") {
+    followUps.set(current().concept_id, null);
+    updateJargonForm(current());
+  }
+  jargonBox.focus();
 }

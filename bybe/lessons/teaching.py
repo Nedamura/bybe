@@ -8,13 +8,17 @@ from dataclasses import dataclass
 from sqlalchemy import func
 
 from bybe.ai.exceptions import AIServiceUnavailable
+from bybe.ai.gemini_jargon import create_jargon_buster
 from bybe.ai.gemini_listener import create_lino_listener
 from bybe.ai.gemini_opener import create_opener
 from bybe.ai.gemini_seatwork import create_grader, create_question_writer
 from bybe.extensions import db
 from bybe.lessons.exceptions import LessonError
+from bybe.lessons.follow_ups import follow_up_for
 from bybe.lessons.free_checks import check_explanation
 from bybe.lessons.grading import grade_session
+from bybe.lessons.jargon import listen_to_jargon
+from bybe.lessons.lesson_kinds import TEACH_LINO, latest_teach_needs, teach_lino_messages
 from bybe.lessons.listening import listen_to_explanation, still_believed
 from bybe.models import TeachingAttempt, TeachingSession, User, utc_now
 from bybe.progress.awards import award_session, mastery_at_finish
@@ -23,7 +27,8 @@ from bybe.progress.memory import remember_session
 from bybe.progress.pool import is_active, pool_module_ids
 from bybe.progress.rules import manila_day
 
-LESSON_TYPES = ("feynman",)  # the other lesson types come in Phase 6 (DEC-027)
+# Teach Lino ("feynman") and the follow-ups built so far (DEC-042; Phase 6 adds the others)
+LESSON_TYPES = (TEACH_LINO, "jargon")
 
 
 class SessionFinished(LessonError):
@@ -42,6 +47,10 @@ class NotInPool(LessonError):
     """The concept is unticked or its module is not in the Active Pool, so it can't be taught."""
 
 
+class NoFollowUp(LessonError):
+    """Lino isn't offering this follow-up for the concept now (DEC-042 item 2)."""
+
+
 @dataclass
 class LessonServices:
     """The Gemini helpers lessons need, built once when the app starts."""
@@ -50,6 +59,7 @@ class LessonServices:
     question_writer: object  # GeminiQuestionWriter
     grader: object  # GeminiGrader
     opener: object = None  # GeminiOpener (DEC-040); None keeps the fixed opening lines
+    jargon_buster: object = None  # GeminiJargonBuster (DEC-042)
 
 
 def create_lesson_services(config):
@@ -58,6 +68,7 @@ def create_lesson_services(config):
         question_writer=create_question_writer(config),
         grader=create_grader(config),
         opener=create_opener(config),
+        jargon_buster=create_jargon_buster(config),
     )
 
 
@@ -69,13 +80,14 @@ def duck_name(teaching_session):
 
 def earlier_messages(teaching_session, concept):
     """The session's earlier messages about this concept, oldest first: the Teach Lino
-    conversation so far (DEC-033 item 4)."""
+    conversation so far (DEC-033 item 4), with any follow-up's messages (DEC-042)."""
     return [attempt for attempt in teaching_session.attempts if attempt.concept_id == concept.id]
 
 
 def messages_left(teaching_session, concept, config):
-    """How many more messages the student can send about this concept in this session."""
-    sent = len(earlier_messages(teaching_session, concept))
+    """How many more Teach Lino messages the student can send about this concept in this
+    session (a follow-up's messages have their own limit)."""
+    sent = len(teach_lino_messages(earlier_messages(teaching_session, concept)))
     return max(config["LESSON_MAX_MESSAGES"] - sent, 0)
 
 
@@ -84,7 +96,9 @@ def teach_lesson(teaching_session, concept, explanation, services, config):
 
     Each saved TeachingAttempt is one message. The first message about a concept in a session is
     the explanation; later ones are replies in the same Teach Lino conversation, which Lino hears
-    together with the earlier turns, and which have a lower minimum (DEC-033 item 4).
+    together with the earlier turns, and which have a lower minimum (DEC-033 item 4). A
+    follow-up's messages (Jargon Buster) are part of the conversation Lino hears, but don't count
+    towards LESSON_MAX_MESSAGES.
 
     Raises ExplanationRejected (nothing saved), SessionFinished, SessionFull, ConversationFull,
     NotInPool, or AIServiceUnavailable (nothing saved; the student can try again).
@@ -96,27 +110,15 @@ def teach_lesson(teaching_session, concept, explanation, services, config):
             f"This session is already finished. Start a new session to keep teaching {name}.",
         )
     earlier = earlier_messages(teaching_session, concept)
-    taught = {attempt.concept_id for attempt in teaching_session.attempts}
-    limit = config["SESSION_MAX_LESSONS"]
-    if not earlier and len(taught) >= limit:
-        raise SessionFull(
-            "SESSION_FULL",
-            f"This session already has {limit} concepts. Finish it to see how {name} does!",
-        )
+    sent = len(teach_lino_messages(earlier))
     max_messages = config["LESSON_MAX_MESSAGES"]
-    if len(earlier) >= max_messages:
+    if sent >= max_messages:
         raise ConversationFull(
             "CONVERSATION_FULL",
             f"You've sent {name} {max_messages} messages about {concept.title} in this session. "
             "Move on to the next concept, or finish the session!",
         )
-    # All teaching happens in the Active Pool (DEC-029, "simpler Library and Active Pool")
-    if not is_active(concept, pool_module_ids(teaching_session.user_id)):
-        raise NotInPool(
-            "NOT_IN_POOL",
-            f"{name} can only learn concepts from Studying Now. Add this module (with the "
-            "concept ticked) to Studying Now to teach it.",
-        )
+    check_can_teach(teaching_session, concept, name, config)
 
     checked = check_explanation(explanation, concept.content, config, reply=bool(earlier))
     heard = listen_to_explanation(
@@ -124,8 +126,8 @@ def teach_lesson(teaching_session, concept, explanation, services, config):
         concept,
         checked.text,
         earlier_turns=[(attempt.explanation, attempt.lino_reaction) for attempt in earlier],
-        last=len(earlier) + 1 >= max_messages,
-        earlier_topics=earlier[-1].needs.get("topics", {}) if earlier else None,
+        last=sent + 1 >= max_messages,
+        earlier_topics=latest_teach_needs(earlier).get("topics", {}) if sent else None,
         earlier_wrong_ideas=still_believed(attempt.needs for attempt in earlier),
         notes_checked_before=[
             quote for attempt in earlier for quote in attempt.needs.get("notes_checked", [])
@@ -135,11 +137,71 @@ def teach_lesson(teaching_session, concept, explanation, services, config):
     attempt = TeachingAttempt(
         teaching_session=teaching_session,
         concept=concept,
-        lesson_type="feynman",
+        lesson_type=TEACH_LINO,
         explanation=checked.text,
         lino_reaction=heard.reaction,
         needs=heard.needs,
         simplicity=heard.simplicity,
+    )
+    db.session.add(attempt)
+    db.session.commit()
+    return attempt
+
+
+def check_can_teach(teaching_session, concept, name, config):
+    """Raise SessionFinished, SessionFull (a new concept in a full session), or NotInPool."""
+    if teaching_session.is_finished:
+        raise SessionFinished(
+            "SESSION_FINISHED",
+            f"This session is already finished. Start a new session to keep teaching {name}.",
+        )
+    taught = {attempt.concept_id for attempt in teaching_session.attempts}
+    limit = config["SESSION_MAX_LESSONS"]
+    if concept.id not in taught and len(taught) >= limit:
+        raise SessionFull(
+            "SESSION_FULL",
+            f"This session already has {limit} concepts. Finish it to see how {name} does!",
+        )
+    # All teaching happens in the Active Pool (DEC-029, "simpler Library and Active Pool")
+    if not is_active(concept, pool_module_ids(teaching_session.user_id)):
+        raise NotInPool(
+            "NOT_IN_POOL",
+            f"{name} can only learn concepts from Studying Now. Add this module (with the "
+            "concept ticked) to Studying Now to teach it.",
+        )
+
+
+def bust_jargon(teaching_session, concept, explanation, services, config):
+    """Jargon Buster (DEC-042 item 4): the student explains the one word Lino is offering it
+    for, in a sentence or two. Returns the saved TeachingAttempt (lesson type "jargon").
+
+    The word is the one code chose (follow_ups.follow_up_for), never one sent by the browser.
+    Everything the student explains counts as teaching for seatwork (DEC-042 item 5).
+    Raises NoFollowUp when Lino isn't offering Jargon Buster for this concept (none chosen,
+    already busted, or out of tries), and the same errors as teach_lesson.
+    """
+    name = duck_name(teaching_session)
+    check_can_teach(teaching_session, concept, name, config)
+    offer = follow_up_for(teaching_session, concept, config)
+    if offer is None or offer["kind"] != "jargon":
+        raise NoFollowUp(
+            "NO_FOLLOW_UP",
+            f"{name} isn't stuck on a word in {concept.title} right now. "
+            "Keep teaching, or move on to the next concept!",
+        )
+
+    checked = check_explanation(
+        explanation, concept.content, config, reply=True, max_words=config["JARGON_MAX_WORDS"]
+    )
+    heard = listen_to_jargon(services.jargon_buster, concept, offer["term"], checked.text)
+    attempt = TeachingAttempt(
+        teaching_session=teaching_session,
+        concept=concept,
+        lesson_type="jargon",
+        explanation=checked.text,
+        lino_reaction=heard.reaction,
+        needs=heard.needs,
+        simplicity=None,
     )
     db.session.add(attempt)
     db.session.commit()

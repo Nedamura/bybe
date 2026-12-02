@@ -214,6 +214,28 @@ export interface LessonMessage {
   created_at: string;
   /** Only in the reply to POST /api/sessions/<id>/lessons: replies still allowed. */
   messages_left?: number;
+  /** Only in that reply too: the follow-up Lino offers now for this concept, if any. */
+  follow_up?: FollowUp | null;
+}
+
+/** A Jargon Buster message's needs (`bybe/lessons/jargon.py`). */
+export interface JargonNeeds {
+  term: string;
+  understood: boolean;
+  /** One sentence, shown on the "What Lino understood" card; empty unless understood. */
+  what_lino_understood: string;
+}
+
+/** The follow-up Lino offers for a concept (`follow_up_for` in `bybe/lessons/follow_ups.py`,
+ * DEC-042): chosen by code from his state, never forced. */
+export interface FollowUp {
+  kind: "jargon" | "analogy" | "tries_it";
+  /** Jargon Buster's word; null for the other kinds. */
+  term: string | null;
+  /** What Lino says when he offers it. */
+  line: string;
+  /** Jargon Buster: tries left at explaining the word. */
+  tries_left: number | null;
 }
 
 /** A teaching session as POST /api/sessions and GET /api/sessions/<id> return it. The results
@@ -225,6 +247,9 @@ export interface TeachingSession {
   plan: Plan;
   lessons: LessonMessage[];
   results: unknown;
+  /** Open sessions only: {concept id: the follow-up Lino offers, or null} for each concept
+   * taught (DEC-042). */
+  follow_ups?: Record<string, FollowUp | null>;
 }
 
 /** The session builder's situations (`bybe/progress/planner.py`). */

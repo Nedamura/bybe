@@ -13,7 +13,8 @@
      plan       the lessons saved with the session (Flask renders them, so a refresh never
                 changes them and they show at once)
      teach      the frame (progress, the concept's title, Lino, Next and Finish) around the
-                lesson type's own area; for Teach Lino, a chat (DEC-031, DEC-033)
+                lesson type's own area: for Teach Lino, a chat (DEC-031, DEC-033); for the
+                follow-up Lino offers at its end, that follow-up's area (DEC-042)
      finishing  Lino does his seatwork (POST /api/sessions/<id>/finish), then the page reloads
    A finished session shows its results instead (templates/_results.html). #}
 
@@ -29,6 +30,7 @@
        data-reply-min-words="{{ config.LESSON_REPLY_MIN_WORDS }}"
        data-max-words="{{ config.LESSON_MAX_WORDS }}"
        data-max-messages="{{ config.LESSON_MAX_MESSAGES }}"
+       data-jargon-max-words="{{ config.JARGON_MAX_WORDS }}"
        data-xp-per-lesson="{{ config.XP_PER_LESSON }}"
        data-xp-lessons-counted="{{ config.XP_LESSONS_COUNTED }}">
 
@@ -105,9 +107,11 @@
              width="119" height="161" alt="{{ lino_name }}">
       </header>
 
-      {# The lesson type's own area. Teach Lino is a chat; Phase 6 adds other types here. #}
+      {# The lesson type's own area: the Teach Lino chat, or the follow-up Lino offered #}
       <div class="lesson__area" data-lesson-area>
+        <div data-teach-area>
         <ol class="chat" data-chat aria-live="polite" aria-label="Your conversation with {{ lino_name }}"></ol>
+        </div>
 
         <div class="nap" data-nap hidden role="alert">
           <img src="{{ url_for('static', filename='lino/sleepy.svg') }}" width="119" height="161" alt="">
@@ -116,6 +120,8 @@
             <p class="nap__text">He can't listen right now. Your message is still here, so try again in a few minutes.</p>
           </div>
         </div>
+
+        <div data-teach-area>
 
         {# Lino ends the conversation himself when he gets it (DEC-035 amendment) #}
         <p class="got-it" data-got-it role="status" hidden>
@@ -136,6 +142,37 @@
         <p class="notice" data-conversation-done hidden>
           That's all the messages for this concept in this session. Move on to the next one, or finish the session.
         </p>
+        </div>
+
+        {# Jargon Buster (DEC-042, Figma "Session · Jargon Buster"): Lino holds up the word he
+           didn't understand, and the student explains it in a sentence or two #}
+        <section class="jargon" data-jargon hidden aria-labelledby="jargon-ask">
+          <div class="jargon__stage">
+            <img class="jargon__lino" data-jargon-lino src="{{ url_for('static', filename='lino/curious.svg') }}"
+                 width="119" height="161" alt="">
+            <div class="jargon__card" data-jargon-card></div>
+          </div>
+
+          <ol class="chat jargon__exchange" data-jargon-exchange aria-live="polite"
+              aria-label="Your explanation of the word, and {{ lino_name }}'s reply"></ol>
+
+          {# "What Lino understood", when he gets the word (session.ts understoodCard) #}
+          <div data-jargon-understood role="status"></div>
+
+          <form class="jargon__form" data-jargon-form novalidate>
+            <label class="jargon__ask" id="jargon-ask" for="jargon-message" data-jargon-ask>Explain it to {{ lino_name }} in a sentence or two.</label>
+            <textarea class="field__input jargon__box" id="jargon-message" rows="3" data-jargon-message
+                      placeholder="Explain the term in plain language…"></textarea>
+            <p class="composer__problem" data-jargon-problem role="alert" hidden></p>
+            <div class="composer__foot">
+              <span class="composer__count" data-jargon-count aria-live="polite"></span>
+              <button class="button" type="submit" data-jargon-send>Send to {{ lino_name }} →</button>
+            </div>
+          </form>
+          <p class="notice" data-jargon-done hidden></p>
+
+          <button class="jargon__back" type="button" data-jargon-back>← Back to the conversation</button>
+        </section>
       </div>
 
       <div class="lesson__actions">

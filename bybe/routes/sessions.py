@@ -5,7 +5,8 @@ POST /api/sessions                 start a session, saving its plan with it (Lin
                                    student's chosen concepts of one pool module)
 GET  /api/sessions/<id>            the session, its lessons, and its results
 POST /api/sessions/<id>/lessons    teach Lino a concept: the first explanation, or a reply in the
-                                   same Teach Lino conversation (DEC-033 item 4)
+                                   same Teach Lino conversation (DEC-033 item 4); with
+                                   {"lesson_type": "jargon"}, a Jargon Buster explanation (DEC-042)
 POST /api/sessions/<id>/finish     Lino's seatwork and grading
 """
 
@@ -15,13 +16,16 @@ from flask_login import current_user, login_required
 from bybe.ai.exceptions import AIServiceUnavailable
 from bybe.extensions import db
 from bybe.lessons.exceptions import LessonError
+from bybe.lessons.follow_ups import follow_up_for
 from bybe.lessons.opening import add_opening_questions
 from bybe.lessons.teaching import (
     LESSON_TYPES,
     ConversationFull,
+    NoFollowUp,
     NotInPool,
     SessionFinished,
     SessionFull,
+    bust_jargon,
     finish_session,
     messages_left,
     teach_lesson,
@@ -131,7 +135,7 @@ def start_session():
     teaching_session = TeachingSession(user_id=current_user.id, plan=plan)
     db.session.add(teaching_session)
     db.session.commit()
-    return teaching_session.to_dict(), 201
+    return session_data(teaching_session), 201
 
 
 @bp.get("/<int:session_id>")
@@ -140,7 +144,25 @@ def get_session(session_id):
     teaching_session = own_session(session_id)
     if teaching_session is None:
         return session_not_found()
-    return teaching_session.to_dict()
+    return session_data(teaching_session)
+
+
+def session_data(teaching_session):
+    """The session as JSON; an open session also has its follow_ups."""
+    data = teaching_session.to_dict()
+    if not teaching_session.is_finished:
+        data["follow_ups"] = follow_ups(teaching_session)
+    return data
+
+
+def follow_ups(teaching_session):
+    """{concept id (as text): the follow-up Lino offers for it, or None} for each concept taught
+    in the open session (DEC-042), so a reopened session can offer it again."""
+    concepts = {attempt.concept_id: attempt.concept for attempt in teaching_session.attempts}
+    return {
+        str(concept_id): follow_up_for(teaching_session, concept, current_app.config)
+        for concept_id, concept in concepts.items()
+    }
 
 
 @bp.post("/<int:session_id>/lessons")
@@ -168,9 +190,11 @@ def add_lesson(session_id):
         return error("CONCEPT_NOT_FOUND", "Concept not found.", 404)
 
     services = current_app.extensions["lesson_services"]
+    config = current_app.config
+    teach = bust_jargon if lesson_type == "jargon" else teach_lesson
     try:
-        attempt = teach_lesson(teaching_session, concept, explanation, services, current_app.config)
-    except (SessionFinished, SessionFull, ConversationFull, NotInPool) as problem:
+        attempt = teach(teaching_session, concept, explanation, services, config)
+    except (SessionFinished, SessionFull, ConversationFull, NotInPool, NoFollowUp) as problem:
         return error(problem.error_code, problem.message, 409)
     except LessonError as problem:
         return error(problem.error_code, problem.message, 400)
@@ -179,7 +203,10 @@ def add_lesson(session_id):
 
     data = attempt.to_dict()
     # How many more replies the student can send about this concept (DEC-033 item 4)
-    data["messages_left"] = messages_left(teaching_session, concept, current_app.config)
+    data["messages_left"] = messages_left(teaching_session, concept, config)
+    # The follow-up Lino offers now, if any (DEC-042): chosen by code, shown by the page when the
+    # conversation ends; after a Jargon Buster message, the same word while tries are left
+    data["follow_up"] = follow_up_for(teaching_session, concept, config)
     return data, 201
 
 

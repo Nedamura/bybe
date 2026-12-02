@@ -4956,3 +4956,319 @@ a.choice:hover {
 .module-card[data-area] {
   border-top: 6px solid var(--area-edge);
 }
+
+/* ---------------------------------------------------------------- Lino's follow-up (DEC-042) */
+
+/* Lino's offer in the chat ("can you bust that jargon for me?"), with two choices */
+.chat__entry--offer {
+  box-shadow: inset 0 0 0 2px var(--bybe-action);
+}
+
+.chat__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* A follow-up's messages in the chat start under a small heading with the word */
+.chat__divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 6px 0 0;
+  color: #88520c;
+  font: 700 0.6875rem/1.4 var(--font-label);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.chat__divider::before,
+.chat__divider::after {
+  content: "";
+  flex: 1;
+  border-top: 1px dashed rgba(136, 82, 12, 0.4);
+}
+
+/* ---- Jargon Buster (Figma "Session · Jargon Buster") */
+
+.jargon {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.jargon__stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px; /* breathing room between Lino and the card, also once it splits */
+  min-height: 172px;
+  margin: 0 0 22px;
+}
+
+.jargon__lino {
+  width: 112px;
+  height: auto;
+  flex: none;
+}
+
+.jargon__card {
+  flex: none;
+  /* room for the card's tilt, the sparkle, and the busted halves, which tilt and move outwards
+     (the left half towards Lino) */
+  padding: 18px 22px 18px 24px;
+}
+
+.jargon__exchange {
+  margin: 0;
+}
+
+.jargon__exchange:empty {
+  display: none;
+}
+
+.jargon__form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.jargon__ask {
+  font: 400 1.625rem/1.2 var(--font-subhead);
+}
+
+.jargon__box {
+  min-height: 116px;
+  padding: 16px 20px;
+  border-radius: 8px;
+  resize: vertical;
+}
+
+.jargon__back {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bybe-text-secondary);
+  font: 700 0.75rem/1.4 var(--font-label);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.jargon__back:hover {
+  color: var(--bybe-ink);
+}
+
+/* The term card: Lino holds it up, a little tilted (Figma: -4°). Drawn by term_card.ts */
+.term-card {
+  --term-face: var(--bybe-cream);
+  --term-ink: #88520c;
+  position: relative;
+  display: inline-block;
+  transform: rotate(-4deg);
+}
+
+.term-card[data-state="busted"] {
+  --term-face: #d7ebdd; /* Figma: the busted halves turn mint green */
+  --term-ink: #24533d;
+}
+
+.term-card__svg {
+  display: block;
+  overflow: visible;
+}
+
+.term-card__shadow {
+  fill: var(--bybe-ink);
+}
+
+.term-card__face {
+  fill: var(--term-face);
+  stroke: var(--bybe-ink);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  transition: fill 300ms ease;
+}
+
+.term-card__text {
+  fill: var(--term-ink);
+  font: 400 44px var(--font-subhead);
+  transition: fill 300ms ease;
+}
+
+/* Whole, it is one card; cracked or busted, it is two halves along the zig-zag crack */
+.term-card[data-state="whole"] .term-card__half,
+.term-card:not([data-state="whole"]) .term-card__whole {
+  visibility: hidden;
+}
+
+.term-card__half {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 560ms cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+
+.term-card[data-state="cracked"] .term-card__svg {
+  animation: term-crack 420ms ease-out;
+}
+
+.term-card[data-state="busted"] .term-card__half--left {
+  transform: translate(-16px, -16px) rotate(-13deg);
+}
+
+.term-card[data-state="busted"] .term-card__half--right {
+  transform: translate(24px, 18px) rotate(16deg);
+}
+
+@keyframes term-crack {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translateX(-4px) rotate(-1deg);
+  }
+  45% {
+    transform: translateX(4px) rotate(1deg);
+  }
+  70% {
+    transform: translateX(-2px);
+  }
+}
+
+/* The little fragments wait in the crack and fly out when the card splits (Figma assets) */
+.term-card__fragment {
+  position: absolute;
+  top: 48px;
+  left: calc(var(--crack-x) + 14px);
+  opacity: 0;
+  transition: transform 560ms cubic-bezier(0.2, 1.4, 0.4, 1), opacity 200ms ease;
+  pointer-events: none;
+}
+
+.term-card[data-state="busted"] .term-card__fragment {
+  opacity: 1;
+}
+
+.term-card[data-state="busted"] .term-card__fragment--top-left {
+  transform: translate(-38px, -80px) rotate(24deg);
+}
+
+.term-card[data-state="busted"] .term-card__fragment--top-right {
+  transform: translate(46px, -79px) rotate(-18deg);
+}
+
+.term-card[data-state="busted"] .term-card__fragment--low {
+  transform: translate(12px, 62px) rotate(-23deg);
+}
+
+.term-card[data-state="busted"] .term-card__fragment--center {
+  transform: translate(22px, 18px) rotate(10deg);
+}
+
+.term-card__sparkle {
+  position: absolute;
+  top: -10px;
+  right: -16px;
+  animation: term-twinkle 2.4s ease-in-out infinite;
+}
+
+@keyframes term-twinkle {
+  50% {
+    transform: scale(0.75) rotate(20deg);
+    opacity: 0.7;
+  }
+}
+
+/* A card shown in its state at once (reopening the page): no animation */
+.term-card--still .term-card__svg,
+.term-card--still .term-card__half,
+.term-card--still .term-card__fragment,
+.term-card--still .term-card__face,
+.term-card--still .term-card__text {
+  animation: none;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .term-card__svg,
+  .term-card__half,
+  .term-card__fragment,
+  .term-card__sparkle,
+  .term-card__face,
+  .term-card__text {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* "What Lino understood" (Figma): a white card with a thick yellow edge */
+.understood {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-top: 16px;
+  padding: 17px 22px 19px;
+  border: 4px solid var(--bybe-action);
+  border-radius: 12px;
+  background: var(--bybe-surface);
+  animation: understood-in 420ms 260ms ease-out both;
+}
+
+.understood__lino {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex: none;
+  width: 54px;
+  height: 54px;
+  overflow: hidden;
+  border-radius: var(--radius-round);
+  background: var(--bybe-cream);
+}
+
+.understood__lino img {
+  width: 44px;
+  height: auto;
+  margin-bottom: -14px;
+}
+
+.understood__label {
+  margin: 0 0 5px;
+  color: #88520c;
+  font: 700 0.75rem/1.3 var(--font-label);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.understood__term {
+  margin: 0 0 5px;
+  font: 400 1.8rem/1.1 var(--font-subhead);
+}
+
+.understood__meaning {
+  margin: 0;
+  line-height: 1.42;
+}
+
+.chat__understood .understood {
+  margin-top: 0;
+  animation: none;
+}
+
+@keyframes understood-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .understood {
+    animation: none;
+  }
+}

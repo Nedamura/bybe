@@ -27,6 +27,7 @@ from flask_login import current_user, login_required
 from bybe.accounts import LINO_NAME_MAX_LENGTH
 from bybe.extensions import db
 from bybe.importing.subject_areas import SUBJECT_AREAS, area_slug
+from bybe.lessons.lesson_kinds import busted_terms, latest_teach_needs
 from bybe.models import StudyModule, TeachingSession, utc_now
 from bybe.progress.awards import progress_summary
 from bybe.progress.mastery import memory_summary, rank_summary, total_points
@@ -326,10 +327,11 @@ def lino_notes(teaching_session):
         attempts = by_concept.get(concept["concept_id"], [])
         if not attempts:
             continue
-        latest = attempts[-1].needs or {}  # the topics and missing points cover the conversation
+        # The topics and missing points of the latest Teach Lino message cover the conversation
+        latest = latest_teach_needs(attempts)
         topics = latest.get("topics") or {}
         taught = [topic for topic, state in topics.items() if state == "explained"]
-        words, seen = [], set()
+        words, seen = [], set(busted_terms(attempts))  # a busted word is understood (DEC-042)
         for attempt in attempts:  # unexplained words come from each message
             for word in (attempt.needs or {}).get("unexplained_terms", []):
                 if word.casefold() not in seen:
