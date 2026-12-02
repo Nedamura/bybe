@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,700;1,9..40,400&family=DM+Serif+Display:ital@0;1&family=Space+Mono:wght@400;700&family=Epilogue:wght@700;900&family=JetBrains+Mono:wght@500;700&family=Newsreader:opsz@6..72&display=swap">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/bybe.css') }}">
+  {% block head %}{% endblock %}
   {# Edge and Chrome fetch a page in the background while the pointer rests on its link, so the
      click opens it almost at once. Only "prefetch" (the HTML), never "prerender": prerendering
      would run a page's scripts before the student clicks, and a page may start something (such

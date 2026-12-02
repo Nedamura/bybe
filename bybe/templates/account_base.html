@@ -4,9 +4,27 @@
    panel on the other. `account_theme` picks the colours: "dark" puts the form on ink (Log in),
    "light" puts it on paper (Sign up). #}
 
+{# Switching between Log in and Sign up (frontend/src/account_switch.ts): the other page opens at
+   once, looking like the page just left, then plays the switch. This runs before the page is
+   drawn, so its first frame is already in that "switching" state; it lifts itself after 2 seconds
+   in case the page script never runs. #}
+{% block head %}
+  <script>
+    try {
+      if (sessionStorage.getItem("bybe.account-switch") === "1"
+          && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.documentElement.classList.add("account-arriving");
+        setTimeout(function () { document.documentElement.classList.remove("account-arriving"); }, 2000);
+      }
+    } catch (error) {}
+  </script>
+{% endblock %}
+
 {% block content %}
   <main class="account account--{{ account_theme }}">
     <div class="account__card">
+      {# The page just left's colours, shown while switching, then faded away #}
+      <div class="account__card-next" aria-hidden="true"></div>
       <section class="account__form-side" aria-labelledby="account-heading">
         <p class="account__logo" aria-hidden="true">bybe.</p>
         <h1 id="account-heading" class="account__heading">{% block heading %}{% endblock %}</h1>
@@ -23,6 +41,7 @@
         {# Lino's illustration goes here in step 7.10 (placeholder SVG art, DEC-033 item 5). #}
         <p class="account__panel-logo">bybe.</p>
         <div class="account__rays"></div>
+        <div class="account__panel-next"></div>
         <p class="account__panel-title">{% block panel_title %}{% endblock %}</p>
         <p class="account__panel-text">{% block panel_text %}{% endblock %}</p>
       </aside>

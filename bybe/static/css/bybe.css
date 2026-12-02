@@ -393,7 +393,7 @@ h1, h2, h3 {
 }
 
 .account__card {
-  position: relative; /* for the colour wipe when switching to the other page */
+  position: relative; /* for the colour fade when switching to the other page */
   width: min(1104px, 100%);
   min-height: 640px;
   display: grid;
@@ -413,7 +413,7 @@ h1, h2, h3 {
 
 .account__form-side {
   position: relative;
-  z-index: 1; /* above the colour wipe */
+  z-index: 1; /* above the colour fade */
   align-self: center;
   width: min(424px, 100%);
   justify-self: center;
@@ -505,7 +505,7 @@ h1, h2, h3 {
 
 .account__panel {
   position: relative;
-  z-index: 1; /* above the card's colour wipe */
+  z-index: 1; /* above the card's colour fade */
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -520,12 +520,38 @@ h1, h2, h3 {
 
 /* Switching to the other page (account_switch.ts): the other page's colours wipe in over the card
    and inside the moving panel */
+/* Switching between Log in and Sign up (account_switch.ts): the other page opens at once and
+   starts looking like the page just left (html.account-arriving, set before the page is drawn):
+   that page's colours on top (the "-next" layers, named for the other page), the art panel on that
+   page's side, and the form and the panel's words hidden. The script then plays the switch. */
 .account__card-next {
   position: absolute;
   inset: -1px;
   z-index: 0;
   border-radius: 32px;
   pointer-events: none;
+  opacity: 0;
+}
+
+.account-arriving .account__card-next,
+.account-arriving .account__panel-next {
+  opacity: 1;
+}
+
+.account-arriving .account__form-side,
+.account-arriving .account__panel-logo,
+.account-arriving .account__panel-title,
+.account-arriving .account__panel-text {
+  opacity: 0;
+}
+
+/* The two columns are equal, so the other side is one panel width and the gap (11px) away */
+.account-arriving .account--light .account__panel {
+  transform: translateX(calc(100% + 11px));
+}
+
+.account-arriving .account--dark .account__panel {
+  transform: translateX(calc(-100% - 11px));
 }
 
 .account--dark .account__card-next {
@@ -545,6 +571,7 @@ h1, h2, h3 {
   inset: 0;
   z-index: 2;
   pointer-events: none;
+  opacity: 0;
 }
 
 .account--dark .account__panel-next {
