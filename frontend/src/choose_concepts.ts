@@ -3,7 +3,7 @@
 // student ticks 1 to the session's limit, then starts: POST /api/sessions {module_id, concept_ids}.
 
 import { get, post } from "./api.js";
-import { el, fill } from "./dom.js";
+import { el, fill, lino } from "./dom.js";
 import { required, whileBusy } from "./forms.js";
 import { goTo } from "./navigation.js";
 import type { ConceptStatus, PoolConcept, PoolConcepts, TeachingSession } from "./types.js";
@@ -17,7 +17,7 @@ const startButton = required<HTMLButtonElement>("[data-start]", root);
 const pageProblem = required<HTMLElement>("[data-page-problem]", root);
 
 const GROUPS: { status: ConceptStatus; title: string; hint: string; tag: string }[] = [
-  { status: "needs_fixing", title: "Needs fixing", hint: "Lino has a wrong idea about these.", tag: "tag--fix" },
+  { status: "needs_fixing", title: "Needs fixing", hint: `${lino()} has a wrong idea about these.`, tag: "tag--fix" },
   { status: "due", title: "Due", hint: "Time to review these.", tag: "tag--due" },
   { status: "new", title: "New", hint: "You haven't taught these yet.", tag: "tag--new" },
   { status: "practice", title: "Practice", hint: "Not due yet. Extra practice is fine.", tag: "tag--practice" },

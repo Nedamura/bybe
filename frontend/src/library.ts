@@ -3,7 +3,7 @@
 
 import { get, patch, post } from "./api.js";
 import { startAppFrame } from "./app_frame.js";
-import { el, fill, staticUrl } from "./dom.js";
+import { el, fill, lino, staticUrl } from "./dom.js";
 import { required } from "./forms.js";
 import { setUpPoolDialog } from "./pool_dialog.js";
 import { subjectAreaSelect } from "./subject_areas.js";
@@ -49,7 +49,7 @@ function emptyLibrary(): HTMLLIElement {
     { class: "empty-state" },
     el("img", { attrs: { src: staticUrl("lino/curious.svg"), width: "119", height: "161", alt: "" } }),
     el("h2", { class: "empty-state__title", text: "No modules yet" }),
-    el("p", { text: "Import your notes as a PDF or pasted text, and Lino will help you study them." }),
+    el("p", { text: `Import your notes as a PDF or pasted text, and ${lino()} will help you study them.` }),
     el("a", { class: "button", attrs: { href: "/library/import" }, text: "Import your first notes" }),
   );
 }

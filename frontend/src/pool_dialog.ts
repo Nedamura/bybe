@@ -6,13 +6,13 @@
 
 import { del, get } from "./api.js";
 import { setUpDialog } from "./dialogs.js";
-import { el, fill, staticUrl } from "./dom.js";
+import { el, fill, lino, staticUrl } from "./dom.js";
 import { required } from "./forms.js";
 import type { PoolModule, PoolSummary } from "./types.js";
 
 const FULL_INTRO = "All your slots are in use. Remove a module to make room in Studying Now.";
 const OPEN_INTRO =
-  "The modules you're studying right now. Every session Lino plans comes from these.";
+  `The modules you're studying right now. Every session ${lino()} plans comes from these.`;
 
 export interface PoolDialog {
   /** Open the dialog. `message` (for example why a module couldn't be added) is shown on top. */
@@ -48,7 +48,7 @@ export function setUpPoolDialog(): PoolDialog {
       const confirm = el("button", { class: "button", text: "Remove", attrs: { type: "button" } });
       fill(
         actions,
-        el("span", { class: "pool-manage__ask", text: "Remove it? Lino will remember what you taught him." }),
+        el("span", { class: "pool-manage__ask", text: `Remove it? ${lino()} will remember what you taught him.` }),
         keep,
         confirm,
       );

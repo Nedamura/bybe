@@ -15,7 +15,7 @@ from bybe.lessons.exceptions import LessonError
 from bybe.lessons.free_checks import check_explanation
 from bybe.lessons.grading import grade_session
 from bybe.lessons.listening import listen_to_explanation, still_believed
-from bybe.models import TeachingAttempt, TeachingSession, utc_now
+from bybe.models import TeachingAttempt, TeachingSession, User, utc_now
 from bybe.progress.awards import award_session, mastery_at_finish
 from bybe.progress.memory import remember_session
 from bybe.progress.pool import is_active, pool_module_ids
@@ -56,6 +56,12 @@ def create_lesson_services(config):
     )
 
 
+def duck_name(teaching_session):
+    """What the student named their duck, for messages ("Lino" for sessions without an owner)."""
+    owner = db.session.get(User, teaching_session.user_id) if teaching_session.user_id else None
+    return owner.lino_name if owner else "Lino"
+
+
 def earlier_messages(teaching_session, concept):
     """The session's earlier messages about this concept, oldest first: the Teach Lino
     conversation so far (DEC-033 item 4)."""
@@ -78,10 +84,11 @@ def teach_lesson(teaching_session, concept, explanation, services, config):
     Raises ExplanationRejected (nothing saved), SessionFinished, SessionFull, ConversationFull,
     NotInPool, or AIServiceUnavailable (nothing saved; the student can try again).
     """
+    name = duck_name(teaching_session)  # the student's name for their duck, in the messages
     if teaching_session.is_finished:
         raise SessionFinished(
             "SESSION_FINISHED",
-            "This session is already finished. Start a new session to keep teaching Lino.",
+            f"This session is already finished. Start a new session to keep teaching {name}.",
         )
     earlier = earlier_messages(teaching_session, concept)
     taught = {attempt.concept_id for attempt in teaching_session.attempts}
@@ -89,20 +96,20 @@ def teach_lesson(teaching_session, concept, explanation, services, config):
     if not earlier and len(taught) >= limit:
         raise SessionFull(
             "SESSION_FULL",
-            f"This session already has {limit} concepts. Finish it to see how Lino does!",
+            f"This session already has {limit} concepts. Finish it to see how {name} does!",
         )
     max_messages = config["LESSON_MAX_MESSAGES"]
     if len(earlier) >= max_messages:
         raise ConversationFull(
             "CONVERSATION_FULL",
-            f"You've sent Lino {max_messages} messages about {concept.title} in this session. "
+            f"You've sent {name} {max_messages} messages about {concept.title} in this session. "
             "Move on to the next concept, or finish the session!",
         )
     # All teaching happens in the Active Pool (DEC-029, "simpler Library and Active Pool")
     if not is_active(concept, pool_module_ids(teaching_session.user_id)):
         raise NotInPool(
             "NOT_IN_POOL",
-            "Lino can only learn concepts from Studying Now. Add this module (with the "
+            f"{name} can only learn concepts from Studying Now. Add this module (with the "
             "concept ticked) to Studying Now to teach it.",
         )
 
@@ -155,7 +162,8 @@ def finish_session(teaching_session, services, config):
         db.session.commit()
         return teaching_session
     if not teaching_session.attempts:
-        raise LessonError("NO_LESSONS", "Teach Lino at least one concept before finishing.")
+        name = duck_name(teaching_session)
+        raise LessonError("NO_LESSONS", f"Teach {name} at least one concept before finishing.")
 
     try:
         results = grade_session(

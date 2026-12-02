@@ -16,8 +16,8 @@
            width="119" height="161" alt="">
       <p class="speech" data-lino-line>&nbsp;</p>
     </div>
-    <h1 class="page-title teach-hero__title">What shall we teach <em>Lino</em> today?</h1>
-    <p class="page-intro">Pick a module you're studying. Lino plans the session from it.</p>
+    <h1 class="page-title teach-hero__title">What shall we teach <em>{{ lino_name }}</em> today?</h1>
+    <p class="page-intro">Pick a module you're studying. {{ lino_name }} plans the session from it.</p>
   </section>
 
   <p class="page-problem" data-page-problem role="alert" hidden></p>
@@ -25,7 +25,7 @@
   {# Shown by teach.ts only when the unfinished session's module has no card (it left Studying Now) #}
   {% if open_session %}
     <p class="notice notice--action" data-open-notice hidden>
-      <span>You have a session you haven't finished. Lino is waiting to hear more.</span>
+      <span>You have a session you haven't finished. {{ lino_name }} is waiting to hear more.</span>
       <a class="button button--small" href="{{ url_for('pages.teaching_session', session_id=open_session.id) }}">Continue your session</a>
     </p>
   {% endif %}

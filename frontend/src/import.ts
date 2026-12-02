@@ -5,7 +5,7 @@
 import { post, type ApiError } from "./api.js";
 import { startAppFrame } from "./app_frame.js";
 import { setUpDialog, showConcept } from "./dialogs.js";
-import { el, excerpt, fill } from "./dom.js";
+import { el, excerpt, fill, lino } from "./dom.js";
 import { required, whileBusy } from "./forms.js";
 import { goTo } from "./navigation.js";
 import type { ImportPreview, ModuleDetails } from "./types.js";
@@ -130,7 +130,7 @@ async function checkNotes(): Promise<void> {
 
 /** Titles for the problems that get their own screen (screen brief 3a). */
 const PROBLEM_TITLES: Record<string, string> = {
-  IMAGE_ONLY_PDF: "Lino can't read this PDF",
+  IMAGE_ONLY_PDF: `${lino()} can't read this PDF`,
   OFF_TOPIC: "This isn't about computer science or IT",
   NOT_A_PDF: "This file isn't a PDF",
   ENCRYPTED_PDF: "This PDF is locked",
@@ -139,12 +139,12 @@ const PROBLEM_TITLES: Record<string, string> = {
   TOO_MANY_PAGES: "This PDF has too many pages",
   TOO_FEW_WORDS: "These notes are too short",
   TOO_MANY_WORDS: "These notes are too long",
-  NOTHING_TO_TEACH: "Lino couldn't find anything to learn here",
+  NOTHING_TO_TEACH: `${lino()} couldn't find anything to learn here`,
 };
 
 function showImportProblem(error: ApiError): void {
   required<HTMLElement>("[data-problem-title]").textContent =
-    (error.code && PROBLEM_TITLES[error.code]) || "Lino couldn't use these notes";
+    (error.code && PROBLEM_TITLES[error.code]) || `${lino()} couldn't use these notes`;
   required<HTMLElement>("[data-problem-text]").textContent = error.message;
   // A scanned PDF's text can't be read, but the student can often copy and paste it
   required<HTMLElement>("[data-paste-instead]").hidden =

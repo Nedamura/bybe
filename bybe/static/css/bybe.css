@@ -2529,6 +2529,22 @@ a.choice:hover {
   font: 400 1.1875rem/1.45 var(--font-display);
 }
 
+/* Lino's reply in two parts: what he repeats back in his own words (softer), then his new
+   question on its own line, in full ink with a soft orange highlighter stroke behind it */
+.chat__recap {
+  display: block; /* the question starts on its own line */
+  margin-bottom: 6px;
+  color: var(--bybe-text-secondary);
+}
+
+.chat__question {
+  color: var(--bybe-ink);
+  /* inline, so the highlighter stroke covers only the words, line by line */
+  background: linear-gradient(transparent 58%, rgba(235, 165, 91, 0.4) 58%, rgba(235, 165, 91, 0.4) 92%, transparent 92%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
 .dots {
   display: inline-flex;
   gap: 4px;
@@ -2947,7 +2963,7 @@ a.choice:hover {
 }
 
 .calendar {
-  width: min(360px, 100%);
+  width: min(420px, 100%);
   border: 2px solid var(--bybe-ink);
   border-radius: var(--radius-m);
   background: #fff6e8;
@@ -2962,9 +2978,11 @@ a.choice:hover {
   background: #f3b27a;
 }
 
+/* Always the whole week, Monday to Sunday, in 7 equal columns (the same week as on the Profile) */
 .calendar__days {
-  display: flex;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
   margin: 0;
   padding: 14px;
   list-style: none;
@@ -2972,13 +2990,16 @@ a.choice:hover {
 
 .calendar__day {
   display: flex;
-  flex: 1;
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  padding: 8px 4px;
+  padding: 8px 2px;
   border: 1px solid #e0b48c;
   border-radius: 6px;
+  background: #fffaf2;
+}
+
+.calendar__day--studied {
   background: #fbe3cc;
 }
 
@@ -2995,6 +3016,11 @@ a.choice:hover {
   border: 1px solid #b36a3c;
   border-radius: 50%;
   font-weight: 700;
+}
+
+.calendar__day:not(.calendar__day--studied) .calendar__tick {
+  border-color: transparent;
+  color: rgba(119, 58, 32, 0.5);
 }
 
 .calendar__foot {
@@ -3843,6 +3869,11 @@ a.choice:hover {
 }
 
 .stat-card--streak {
+  /* Fills the rest of the column, so its bottom lines up with the pupil card beside it */
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
   background: #f8e6d2;
 }
 

@@ -702,14 +702,18 @@ def test_the_level_up_screen_shows_the_new_level_and_the_way_to_the_next(client,
     assert f"{total - 250} / 310 XP toward Level 3" in page
 
 
-def test_the_streak_screen_has_a_study_calendar_ending_today(client, fake_lino):
+def test_the_streak_screen_shows_this_week(client, fake_lino):
     finished = finished_session(client)
 
     page = client.get(f"/session/{finished['id']}").get_data(as_text=True)
 
-    assert page.count('<li class="calendar__day') == 1  # a 1-day streak shows one day
-    assert "calendar__day--today" in page
-    assert "studied today" in page
+    # Always the whole week, Monday to Sunday, the same as on the Profile: a 1-day streak doesn't
+    # stretch one day across the calendar
+    assert page.count('<li class="calendar__day') == 7
+    assert ">Mon</span>" in page and ">Sun</span>" in page
+    assert page.count("calendar__day--studied") == 1
+    assert page.count("calendar__day--today") == 1
+    assert "1 of 7 days studied" in page
 
 
 def odometer_strips(page):
@@ -766,7 +770,7 @@ def test_profile_shows_lino_and_the_progress(client):
     assert "Kindergarten" in page and "MP to Elementary I" in page
     assert "0 days</h2>" in page and "Best: 0 days" in page
     assert page.count('<li class="week__day') == 7
-    assert "Teach Lino a few concepts to start earning titles" in page
+    assert "Teach Quackers a few concepts to start earning titles" in page  # the duck's own name
     assert '<script type="module" src="/static/js/profile.js">' in page
 
 
@@ -922,3 +926,34 @@ def test_linos_notes_come_from_what_he_heard(client):
         "wondering": [],  # the latest message: peek was covered by then
         "words": ["LIFO", "stack frame"],  # from every message, without repeats
     }]  # Queues was never taught: no notes
+
+
+def test_the_ducks_own_name_is_used_across_the_app(client):
+    client.user.lino_name = "Boisonius"
+    db.session.commit()
+    pool_module(client.user, "Databases 101", ["Primary keys"])
+    started = start_session(client)
+
+    teach = client.get("/teach").get_data(as_text=True)
+    session = client.get(f"/session/{started['id']}").get_data(as_text=True)
+
+    assert 'data-duck-name="Boisonius"' in teach  # for the page scripts (dom.ts lino())
+    assert "What shall we teach <em>Boisonius</em> today?" in teach
+    assert "Boisonius is taking a nap" in session and "Boisonius gets it!" in session
+    assert "Lino" not in teach.replace("lino", "")  # no "Lino" left in what the student sees
+
+    # home.ts writes the name into the first [data-lino-name] it finds; if <body> carried that
+    # marker too, the whole Home page would be replaced by the name
+    home = client.get("/").get_data(as_text=True)
+    assert home.count("data-lino-name") == 1
+    assert '<p class="iris__name" data-lino-name>Boisonius</p>' in home
+
+
+def test_server_messages_use_the_ducks_name(client):
+    client.user.lino_name = "Boisonius"
+    db.session.commit()
+    started = start_session(client)
+
+    response = client.post(f"/api/sessions/{started['id']}/finish")
+
+    assert response.get_json()["error"] == "Teach Boisonius at least one concept before finishing."

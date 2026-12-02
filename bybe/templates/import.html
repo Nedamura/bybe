@@ -18,7 +18,7 @@
 
   {# ---------------------------------------------------------------- 1. choose #}
   <section data-stage="choose">
-    <p class="page-intro">Add notes for Lino to check and split into concepts.</p>
+    <p class="page-intro">Add notes for {{ lino_name }} to check and split into concepts.</p>
 
     <div class="tabs" role="tablist" aria-label="How to add your notes">
       <button class="tab tab--active" type="button" role="tab" aria-selected="true"
@@ -56,14 +56,14 @@
   {# ---------------------------------------------------------------- 2. checking #}
   <section class="checking" data-stage="checking" hidden aria-live="polite">
     <img src="{{ url_for('static', filename='lino/thinking.svg') }}" width="119" height="161" alt="">
-    <h2 class="checking__title">Lino is reading your notes…</h2>
+    <h2 class="checking__title">{{ lino_name }} is reading your notes…</h2>
     <p class="checking__text">He's checking that they're about computer science or IT, then splitting them into concepts. This can take up to a minute.</p>
   </section>
 
   {# ---------------------------------------------------------------- 3. problem #}
   <section class="problem-panel" data-stage="problem" hidden>
     <img src="{{ url_for('static', filename='lino/confused.svg') }}" width="123" height="165" alt="">
-    <h2 class="problem-panel__title" data-problem-title>Lino couldn't use these notes</h2>
+    <h2 class="problem-panel__title" data-problem-title>{{ lino_name }} couldn't use these notes</h2>
     <p class="problem-panel__text" data-problem-text></p>
     <div class="problem-panel__actions">
       <button class="button" type="button" data-try-again>Try different notes</button>
@@ -75,7 +75,7 @@
   <section data-stage="review" hidden>
     <p class="page-intro">Review the module and its concepts before saving.</p>
     <p class="notice" data-offline-note hidden>
-      Lino's helper was busy, so Bybe split your notes on its own. The split may be rougher than
+      {{ lino_name }}'s helper was busy, so Bybe split your notes on its own. The split may be rougher than
       usual: check the concepts, and leave out any that don't explain an idea.
     </p>
 

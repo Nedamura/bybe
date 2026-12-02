@@ -4,7 +4,7 @@
 
 import { get, post } from "./api.js";
 import { startAppFrame } from "./app_frame.js";
-import { el, fill, formatDay, staticUrl } from "./dom.js";
+import { el, fill, formatDay, lino, staticUrl } from "./dom.js";
 import { required } from "./forms.js";
 import { planRow } from "./lessons.js";
 import type { Account, Mastery, Plan, PlanSituation, Progress } from "./types.js";
@@ -124,7 +124,7 @@ function showActions(situation: PlanSituation): void {
   }
   fill(
     actions,
-    mainButton("Teach Lino now", "/teach"),
+    mainButton(`Teach ${lino()} now`, "/teach"),
     el("a", { class: "text-link", attrs: { href: "/library" }, text: "Open Library →" }),
   );
 }
@@ -152,11 +152,11 @@ function showNextUp(plan: Plan): void {
   switch (plan.situation) {
     case "empty_pool":
       fill(card, label, heading("Nothing in Studying Now yet"),
-        body("Add a module from your Library so you and Lino can study together."));
+        body(`Add a module from your Library so you and ${lino()} can study together.`));
       return;
     case "nothing_ticked":
       fill(card, label, heading("Nothing ticked yet"),
-        body("Tick some concepts of a module in your Library so Lino has something to learn."));
+        body(`Tick some concepts of a module in your Library so ${lino()} has something to learn.`));
       return;
     case "all_caught_up":
       fill(card, label, heading("You're all caught up"),
@@ -172,7 +172,7 @@ function showNextUp(plan: Plan): void {
         card,
         label,
         // The module Lino would plan from (DEC-037), with the lessons he'd pick
-        heading(plan.module ? plan.module.title : "Lino's plan"),
+        heading(plan.module ? plan.module.title : `${lino()}'s plan`),
         plan.situation === "catching_up" ? body("Reviews first today.") : null,
         el("ul", { class: "plan-list plan-list--compact" }, ...plan.lessons.map(planRow)),
         plan.overdue_count > 0

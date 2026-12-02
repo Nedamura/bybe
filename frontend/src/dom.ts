@@ -47,6 +47,11 @@ export function excerpt(text: string, length = 110): string {
 }
 
 /** The URL of a file in bybe/static/, for example staticUrl("lino/happy.svg"). */
+/** The student's name for their duck (the page carries it on <body>), or "Lino". */
+export function lino(): string {
+  return document.body.dataset.duckName || "Lino";
+}
+
 export function staticUrl(path: string): string {
   return `/static/${path}`;
 }

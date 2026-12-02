@@ -6,7 +6,7 @@
 //               daily streak), each with Continue; the last one goes Home
 // Coming back to a finished session goes straight to the Report Card.
 
-import { el } from "./dom.js";
+import { el, lino } from "./dom.js";
 import { required } from "./forms.js";
 import { goTo } from "./navigation.js";
 
@@ -31,7 +31,7 @@ function showStage(stage: "reveal" | "report" | "moments"): void {
 function startReveal(): void {
   shownAnswers = 0;
   for (const answer of answers) answer.hidden = true;
-  revealNext.textContent = answers.length > 0 ? "Show Lino's first answer" : "See the Report Card";
+  revealNext.textContent = answers.length > 0 ? `Show ${lino()}'s first answer` : "See the Report Card";
   showStage("reveal");
 }
 

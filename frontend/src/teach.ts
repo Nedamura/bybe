@@ -6,7 +6,7 @@
 
 import { get, post } from "./api.js";
 import { startAppFrame } from "./app_frame.js";
-import { el, fill, staticUrl } from "./dom.js";
+import { el, fill, lino, staticUrl } from "./dom.js";
 import { required, whileBusy } from "./forms.js";
 import { goTo } from "./navigation.js";
 import type { Plan, PlanSituation, PoolModule, PoolSummary, TeachingSession } from "./types.js";
@@ -58,7 +58,7 @@ function showCards(pool: PoolSummary): void {
       cards,
       el("li", { class: "empty-state" },
         el("h3", { class: "empty-state__title", text: "Nothing in Studying Now yet" }),
-        el("p", { text: "Add a module from your Library, and Lino will plan your sessions from it." }),
+        el("p", { text: `Add a module from your Library, and ${lino()} will plan your sessions from it.` }),
         el("a", { class: "button", attrs: { href: "/library" }, text: "Open Library" })),
     );
     return;

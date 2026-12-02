@@ -26,7 +26,7 @@
       <img class="lino-says__lino" src="{{ url_for('static', filename='lino/thinking.svg') }}" width="119" height="161" alt="">
       <p class="speech">Here's my seatwork! I answered using only what you taught me.</p>
     </div>
-    <h1 class="page-title session-plan__title">Lino's seatwork</h1>
+    <h1 class="page-title session-plan__title">{{ lino_name }}'s seatwork</h1>
 
     {# Each answer as a card (Figma "Answer Reveal"): the question, Lino's answer, and a verdict box #}
     {% set total = results.get("concepts", []) | map(attribute="seatwork") | map("length") | sum %}
@@ -40,7 +40,7 @@
             <p class="label answer__number">Question {{ count.n }} of {{ total }} · {{ concept.title }}</p>
             <p class="answer__question">{{ item.question }}</p>
             <div class="answer__lino">
-              <p class="label answer__label">Lino's answer</p>
+              <p class="label answer__label">{{ lino_name }}'s answer</p>
               <p class="answer__text">{{ item.lino_answer }}</p>
             </div>
             <div class="verdict verdict--{{ item.verdict }}">
@@ -48,9 +48,9 @@
               {% if item.verdict == "wrong" and item.notes_quote %}
                 <p><strong>Your notes say:</strong> “{{ item.notes_quote }}”</p>
               {% elif item.verdict == "correct" %}
-                <p>Lino answered from what you taught him.</p>
+                <p>{{ lino_name }} answered from what you taught him.</p>
               {% elif item.verdict == "not_taught" %}
-                <p>You didn't teach Lino this part yet.</p>
+                <p>You didn't teach {{ lino_name }} this part yet.</p>
               {% else %}
                 <p>This one couldn't be judged, so it doesn't count.</p>
               {% endif %}
@@ -62,7 +62,7 @@
 
     <div class="actions-end">
       <button class="button button--secondary" type="button" data-skip>Skip the answers</button>
-      <button class="button" type="button" data-reveal-next>Show Lino's first answer</button>
+      <button class="button" type="button" data-reveal-next>Show {{ lino_name }}'s first answer</button>
     </div>
   </section>
 
@@ -112,8 +112,8 @@
           <div class="report__rows">
             <dl class="report__column">
               <div class="report__row"><dt>Time spent</dt><dd class="report__value--gold">{{ time_spent or "—" }}</dd></div>
-              <div class="report__row"><dt>Lino’s seatwork</dt><dd class="report__value--peach">{{ score.get("correct", 0) }} / {{ score.get("out_of", 0) }}</dd></div>
-              <div class="report__row"><dt>Teach Lino clarity</dt><dd class="report__value--orange">
+              <div class="report__row"><dt>{{ lino_name }}’s seatwork</dt><dd class="report__value--peach">{{ score.get("correct", 0) }} / {{ score.get("out_of", 0) }}</dd></div>
+              <div class="report__row"><dt>Teach {{ lino_name }} clarity</dt><dd class="report__value--orange">
                 {%- if clarity is none %}—{% elif clarity >= 0.7 %}Clear{% elif clarity >= 0.4 %}Fairly clear{% else %}Hard to follow{% endif -%}
               </dd></div>
               <div class="report__row"><dt>Socratic depth</dt><dd class="report__value--gold">{{ turns }} {{ "turn" if turns == 1 else "turns" }}</dd></div>
@@ -127,7 +127,7 @@
           </div>
 
           <div class="report__stars">
-            <p class="report__stars-label">Lino’s score <span>{{ score.get("correct", 0) }} of {{ score.get("out_of", 0) }}</span></p>
+            <p class="report__stars-label">{{ lino_name }}’s score <span>{{ score.get("correct", 0) }} of {{ score.get("out_of", 0) }}</span></p>
             <span class="report__star-row" aria-hidden="true">
               {%- for n in range(score.get("out_of", 0)) -%}
                 <img src="{{ url_for('static', filename='report/star-filled.svg' if n < score.get('correct', 0) else 'report/star-empty.svg') }}" width="15" height="14" alt="">
@@ -171,11 +171,11 @@
              no wrong idea leaves a session unmarked), then per concept what was taught, what he is
              still wondering about, and the words he didn't get. #}
           <section class="lino-notes" aria-labelledby="lino-notes-heading">
-            <h3 class="lino-notes__label" id="lino-notes-heading">Lino’s notes</h3>
-            <div class="lino-notes__scroll" tabindex="0" aria-label="Lino’s notes">
+            <h3 class="lino-notes__label" id="lino-notes-heading">{{ lino_name }}’s notes</h3>
+            <div class="lino-notes__scroll" tabindex="0" aria-label="{{ lino_name }}’s notes">
               {% if mixed_up %}
                 <section class="mixed-up" aria-labelledby="mixed-up-heading">
-                  <h4 class="mixed-up__label" id="mixed-up-heading">Lino got mixed up</h4>
+                  <h4 class="mixed-up__label" id="mixed-up-heading">{{ lino_name }} got mixed up</h4>
                   <ul class="mixed-up__list">
                     {% for concept in mixed_up %}
                       {% for idea in concept.lino_believes %}
@@ -187,7 +187,7 @@
                       {% endfor %}
                     {% endfor %}
                   </ul>
-                  <p class="mixed-up__note">Lino will bring {{ "this" if mixed_count == 1 else "these" }} back soon so you can set him straight.</p>
+                  <p class="mixed-up__note">{{ lino_name }} will bring {{ "this" if mixed_count == 1 else "these" }} back soon so you can set him straight.</p>
                 </section>
               {% endif %}
               {% for note in lino_notes %}
@@ -232,13 +232,13 @@
   <section class="moments" data-stage="moments" hidden aria-live="polite">
     {% if progress.lino.grew %}
       <article class="milestone milestone--lino" data-moment>
-        <h2 class="milestone__shout">{{ "Lino hatched!" if progress.lino.before == "egg" else "Lino grew up!" }}</h2>
+        <h2 class="milestone__shout">{{ lino_name ~ (" hatched!" if progress.lino.before == "egg" else " grew up!") }}</h2>
         <div class="milestone__panels">
           <div class="milestone__art">
             <img src="{{ url_for('static', filename='lino/happy.svg') }}" width="119" height="161" alt="">
           </div>
           <div class="milestone__card">
-            <p class="label">Lino's growth</p>
+            <p class="label">{{ lino_name }}'s growth</p>
             <p class="milestone__before">Previously {{ STAGES.get(progress.lino.before, progress.lino.before) }}</p>
             <p class="label">Now</p>
             <p class="milestone__value">{{ STAGES.get(progress.lino.after, progress.lino.after) }}</p>
@@ -341,19 +341,21 @@
         <p class="milestone__subline">
           {%- if days > 1 %}You studied {{ days }} days in a row.
           {%- elif progress.streak.best > 1 %}A new streak starts today. Your best is still {{ progress.streak.best }} days.
-          {%- else %}Day 1 of your streak. Teach Lino again tomorrow to make it 2.{% endif -%}
+          {%- else %}Day 1 of your streak. Teach {{ lino_name }} again tomorrow to make it 2.{% endif -%}
         </p>
-        <div class="calendar" aria-label="Study calendar">
-          <p class="calendar__head label">Study calendar</p>
+        {# The week, Monday to Sunday: always 7 equal days, the same week as on the Profile #}
+        {% set week = milestones.week %}
+        <div class="calendar" aria-label="This week">
+          <p class="calendar__head label">This week</p>
           <ol class="calendar__days">
-            {% for day in milestones.calendar %}
-              <li class="calendar__day{% if loop.last %} calendar__day--today{% endif %}">
-                <span class="label">{{ day.strftime("%a") }}</span>
-                <span class="calendar__tick" aria-label="studied">✓</span>
+            {% for entry in week.days %}
+              <li class="calendar__day{% if entry.studied %} calendar__day--studied{% endif %}{% if entry.today %} calendar__day--today{% endif %}">
+                <span class="label">{{ entry.day.strftime("%a") }}</span>
+                <span class="calendar__tick" aria-label="{{ 'studied' if entry.studied else 'not studied' }}">{{ "✓" if entry.studied else "·" }}</span>
               </li>
             {% endfor %}
           </ol>
-          <p class="calendar__foot label">{{ milestones.calendar[-1].strftime("%a") }} · {{ "studied today" if milestones.finished_today else "studied" }}</p>
+          <p class="calendar__foot label">{{ week.studied }} of 7 days studied</p>
         </div>
       </article>
     {% endif %}

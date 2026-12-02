@@ -43,13 +43,20 @@ def template_helpers():
     active_pool(): the signed-in student's Active Pool, as GET /api/pool returns it. The sidebar
         calls it, so the pool is in the page from the start instead of appearing a moment later.
         It only reads; nothing is saved.
+    lino_name: what the signed-in student named their duck (the project owner, 2026-12-02: the
+        name is used everywhere the duck is named), or "Lino" for visitors.
     """
     built = (Path(current_app.static_folder) / "js" / "api.js").is_file()
 
     def active_pool():
         return pool_summary(current_user.id, current_app.config, manila_day(utc_now()))
 
-    return {"frontend_built": built, "active_pool": active_pool}
+    signed_in = current_user.is_authenticated
+    return {
+        "frontend_built": built,
+        "active_pool": active_pool,
+        "lino_name": current_user.lino_name if signed_in else "Lino",
+    }
 
 
 @bp.app_template_filter("as_date")
@@ -194,24 +201,21 @@ def teaching_session(session_id):
 
 def milestone_details(teaching_session, progress):
     """Numbers for the milestone screens after the Report Card (Figma "Session milestones"):
-    the level bar at the time, the rank's points now, and the streak's study calendar.
+    the level bar at the time, the rank's points now, and the streak's week.
     Only reads; nothing is saved. None for an unfinished or older session."""
     if progress is None:
         return None
     config = current_app.config
     today = manila_day(utc_now())
     finished_day = manila_day(teaching_session.finished_at)
-    shown_days = min(progress["streak"]["days"], 5)  # the calendar shows up to 5 days
     return {
         # Where the session left the student's level (from the XP saved with it)
         "level": level_progress(progress["total_xp"], config),
         # The rank's Mastery Points now (they are worked out from Lino's memory, never saved)
         "mastery": rank_summary(current_user, total_points(current_user.id, today, config), config),
-        # The streak's days, ending on the day the session was finished
-        "calendar": [
-            finished_day - timedelta(days=back) for back in range(shown_days - 1, -1, -1)
-        ],
-        "finished_today": finished_day == today,
+        # The week of the day the session was finished, Monday to Sunday, with the streak's days
+        # ticked: always 7 days, the same week as on the Profile
+        "week": study_week(current_user, progress["streak"]["days"], finished_day),
     }
 
 
@@ -259,7 +263,8 @@ def lino_notes(teaching_session):
         if not attempts:
             continue
         latest = attempts[-1].needs or {}  # the topics and missing points cover the conversation
-        taught = [topic for topic, state in (latest.get("topics") or {}).items() if state == "explained"]
+        topics = latest.get("topics") or {}
+        taught = [topic for topic, state in topics.items() if state == "explained"]
         words, seen = [], set()
         for attempt in attempts:  # unexplained words come from each message
             for word in (attempt.needs or {}).get("unexplained_terms", []):

@@ -32,13 +32,16 @@ from bybe.progress.rules import manila_day
 
 bp = Blueprint("sessions", __name__, url_prefix="/api/sessions")
 
-LINO_UNAVAILABLE = (
-    {
-        "error_code": "LINO_UNAVAILABLE",
-        "error": "Lino is taking a nap. Please try again in a few minutes.",
-    },
-    503,
-)
+def lino_unavailable():
+    """Gemini can't be reached: the duck is "taking a nap" (called by the student's name for it)."""
+    return (
+        {
+            "error_code": "LINO_UNAVAILABLE",
+            "error": f"{current_user.lino_name} is taking a nap. "
+            "Please try again in a few minutes.",
+        },
+        503,
+    )
 
 
 def error(error_code, message, status):
@@ -147,11 +150,12 @@ def add_lesson(session_id):
     explanation = data.get("explanation")
 
     if not isinstance(concept_id, int) or isinstance(concept_id, bool):
-        return error("NO_CONCEPT", "Choose a concept to teach Lino.", 400)
+        return error("NO_CONCEPT", f"Choose a concept to teach {current_user.lino_name}.", 400)
     if lesson_type not in LESSON_TYPES:
         return error("UNKNOWN_LESSON_TYPE", "That lesson type isn't available yet.", 400)
     if not isinstance(explanation, str) or not explanation.strip():
-        return error("NO_EXPLANATION", "Please write an explanation for Lino.", 400)
+        name = current_user.lino_name
+        return error("NO_EXPLANATION", f"Please write an explanation for {name}.", 400)
 
     concept = own_concept(concept_id)
     if concept is None:
@@ -165,7 +169,7 @@ def add_lesson(session_id):
     except LessonError as problem:
         return error(problem.error_code, problem.message, 400)
     except AIServiceUnavailable:
-        return LINO_UNAVAILABLE
+        return lino_unavailable()
 
     data = attempt.to_dict()
     # How many more replies the student can send about this concept (DEC-033 item 4)
@@ -186,6 +190,6 @@ def finish(session_id):
     except LessonError as problem:
         return error(problem.error_code, problem.message, 400)
     except AIServiceUnavailable:
-        return LINO_UNAVAILABLE
+        return lino_unavailable()
 
     return teaching_session.to_dict()

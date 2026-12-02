@@ -100,35 +100,35 @@
           </p>
         </div>
         <img class="lesson__lino" data-lesson-lino src="{{ url_for('static', filename='lino/curious.svg') }}"
-             width="119" height="161" alt="Lino">
+             width="119" height="161" alt="{{ lino_name }}">
       </header>
 
       {# The lesson type's own area. Teach Lino is a chat; Phase 6 adds other types here. #}
       <div class="lesson__area" data-lesson-area>
-        <ol class="chat" data-chat aria-live="polite" aria-label="Your conversation with Lino"></ol>
+        <ol class="chat" data-chat aria-live="polite" aria-label="Your conversation with {{ lino_name }}"></ol>
 
         <div class="nap" data-nap hidden role="alert">
           <img src="{{ url_for('static', filename='lino/sleepy.svg') }}" width="119" height="161" alt="">
           <div>
-            <p class="nap__title">Lino is taking a nap</p>
+            <p class="nap__title">{{ lino_name }} is taking a nap</p>
             <p class="nap__text">He can't listen right now. Your message is still here, so try again in a few minutes.</p>
           </div>
         </div>
 
         {# Lino ends the conversation himself when he gets it (DEC-035 amendment) #}
         <p class="got-it" data-got-it role="status" hidden>
-          <strong class="got-it__title">Lino gets it!</strong>
+          <strong class="got-it__title">{{ lino_name }} gets it!</strong>
           <span data-got-it-text></span>
         </p>
 
         <form class="composer" data-composer novalidate>
-          <label class="label composer__label" for="message" data-composer-label>Explain it to Lino</label>
+          <label class="label composer__label" for="message" data-composer-label>Explain it to {{ lino_name }}</label>
           <textarea class="field__input composer__box" id="message" rows="5" data-message
                     placeholder="Explain it in your own words…"></textarea>
           <p class="composer__problem" data-message-problem role="alert" hidden></p>
           <div class="composer__foot">
             <span class="composer__count" data-word-count aria-live="polite"></span>
-            <button class="button" type="submit" data-send>Send to Lino</button>
+            <button class="button" type="submit" data-send>Send to {{ lino_name }}</button>
           </div>
         </form>
         <p class="notice" data-conversation-done hidden>
@@ -144,7 +144,7 @@
         <p data-finish-text></p>
         <div class="finish-ask__buttons">
           <button class="button button--secondary" type="button" data-finish-cancel>Keep teaching</button>
-          <button class="button" type="button" data-finish-confirm>Finish and see Lino's seatwork</button>
+          <button class="button" type="button" data-finish-confirm>Finish and see {{ lino_name }}'s seatwork</button>
         </div>
       </div>
       <p class="page-problem" data-lesson-problem role="alert" hidden></p>
@@ -153,7 +153,7 @@
     {# ---------------------------------------------------------------- finishing #}
     <section class="checking" data-stage="finishing" hidden aria-live="polite">
       <img src="{{ url_for('static', filename='lino/thinking.svg') }}" width="119" height="161" alt="">
-      <h2 class="checking__title">Lino is doing his seatwork…</h2>
+      <h2 class="checking__title">{{ lino_name }} is doing his seatwork…</h2>
       <p class="checking__text">He's answering questions using only what you taught him. This can take up to a minute.</p>
     </section>
   </div>

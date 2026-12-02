@@ -18,7 +18,7 @@
         <img class="iris__lino" data-lino-image src="{{ url_for('static', filename='lino/happy.svg') }}"
              width="119" height="161" alt="">
       </div>
-      <p class="iris__name" data-lino-name>Lino</p>
+      <p class="iris__name" data-lino-name>{{ lino_name }}</p>
     </div>
     <h1 class="hero__title" id="greeting">Hi, {{ current_user.username }}!</h1>
     <p class="hero__line" data-lino-line>&nbsp;</p>
@@ -39,7 +39,7 @@
     </article>
   </div>
 
-  <p class="tip"><span aria-hidden="true">✦</span> Lino learns best when you explain concepts using simple, everyday analogies.</p>
+  <p class="tip"><span aria-hidden="true">✦</span> {{ lino_name }} learns best when you explain concepts using simple, everyday analogies.</p>
 {% endblock %}
 
 {% block scripts %}
