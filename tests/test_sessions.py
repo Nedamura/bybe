@@ -433,6 +433,19 @@ def test_a_long_copied_reply_is_still_rejected(client, services, concept_id):
     assert response.get_json()["error_code"] == "COPIED"
 
 
+def test_a_definition_that_names_the_concept_is_not_called_copied(client, services, concept_id):
+    """DEC-028 amendment (2026-12-03): "a stack is" is the concept's name, not copying. Counting
+    it, 4 of these 10 phrases are in the notes (0.40, rejected); without it, 2 of 8 (0.25)."""
+    session_id = start(client)
+    teach(client, session_id, concept_id)
+
+    response = teach(
+        client, session_id, concept_id, "A stack is a collection where you only ever touch the newest item"
+    )
+
+    assert response.status_code == 201
+
+
 def test_the_fourth_message_is_the_last_about_a_concept(client, services, concept_id):
     session_id = start(client)
     teach(client, session_id, concept_id)

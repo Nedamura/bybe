@@ -103,6 +103,12 @@ def messages_left(teaching_session, concept, config):
     return max(config["LESSON_MAX_MESSAGES"] - sent, 0)
 
 
+def concept_names(concept):
+    """The concept's title and key terms: words a student needs to explain it, which the copy
+    check doesn't count as copying (DEC-028 amendment, 2026-12-03)."""
+    return [concept.title, *(concept.key_terms or [])]
+
+
 def teach_lesson(teaching_session, concept, explanation, services, config, extra_turn=None):
     """Run the free checks, let Lino listen, and save the message. Returns the TeachingAttempt.
 
@@ -137,7 +143,11 @@ def teach_lesson(teaching_session, concept, explanation, services, config, extra
     check_can_teach(teaching_session, concept, name, config)
 
     checked = check_explanation(
-        explanation, concept.content, config, reply=bool(earlier) or extra_turn is not None
+        explanation,
+        concept.content,
+        config,
+        reply=bool(earlier) or extra_turn is not None,
+        names=concept_names(concept),
     )
     turns = [(attempt.explanation, attempt.lino_reaction) for attempt in earlier]
     heard = listen_to_explanation(
@@ -256,7 +266,12 @@ def craft_analogy(teaching_session, concept, analogy, explanation, services, con
         analogy = check_analogy_name(analogy, config)
         earlier = None
     checked = check_explanation(
-        explanation, concept.content, config, reply=True, max_words=config["ANALOGY_MAX_WORDS"]
+        explanation,
+        concept.content,
+        config,
+        reply=True,
+        max_words=config["ANALOGY_MAX_WORDS"],
+        names=concept_names(concept),
     )
     heard = read_analogy(
         services.analogy_reader,
@@ -290,7 +305,12 @@ def bust_jargon(teaching_session, concept, explanation, services, config):
         )
 
     checked = check_explanation(
-        explanation, concept.content, config, reply=True, max_words=config["JARGON_MAX_WORDS"]
+        explanation,
+        concept.content,
+        config,
+        reply=True,
+        max_words=config["JARGON_MAX_WORDS"],
+        names=concept_names(concept),
     )
     heard = listen_to_jargon(services.jargon_buster, concept, detour["term"], checked.text)
     return save_detour_message(teaching_session, concept, "jargon", checked.text, heard, detour)
