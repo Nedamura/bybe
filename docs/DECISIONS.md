@@ -2518,6 +2518,57 @@ If Gemini is unavailable, slow, or gives an unusable question (empty, not a ques
 
 ---
 
+### DEC-044 — Bite-Sized Sessions: One Concept, and a Bar of Lino's Understanding
+
+**Classification:** Working decision
+
+**Decision status:** Accepted
+
+**Approval source:** Project owner, 2026-12-03: "a, record and approve then implement", after Claude Code's proposal the same day (draft DEC-044, items 1 to 6) and its explanation of XP, choosing option A (the XP rules unchanged). Approved scope: items 1 to 6 below.
+
+**Implementation status:** Implemented — step 7.9j, verified 2026-12-03 (`pytest` 963 passed, 9 deselected; `tsc --noEmit` with no errors; a headless Edge browser check against a throwaway server with fake Gemini answers). See the implementation notes below.
+
+**Proposal source:** The project owner, 2026-12-03: "i want it so that a session is only one concept instead of three, currently, one whole lesson feels like just the right amount. The progress bar shouldnt start halfway, i want the progress bar to advance whenever Lino understood something, until it fills, it is a visualized version of Lino's understanding. A single session could be this bite sized yet still great session that involves differing lesson types (when necessary)", and: "some question highlighting on the ducks questions still repeat the whole previous topic without coloring it a grey", and: "the cards in the teach now section should probably focus on telling what the concept to be taught is, and its parent module".
+
+**Context:**
+
+- Sessions planned up to 3 concepts (`PLAN_MAX_LESSONS = 3`, DEC-029 and DEC-036/037), and "Choose what to teach" up to `SESSION_MAX_LESSONS` (6). With detours inside the chat (DEC-043), one concept already makes a full lesson.
+- The session screen's bar showed "Lesson 1 of 3", so it started a third or halfway full.
+- In Lino's replies, everything from the first sentence ending in "?" was highlighted as his question; 87 of 130 replies with a question in the development data (read 2026-12-03) were highlighted whole, because his recap is often a question ("So the switch uses...?").
+
+**Decision:**
+
+1. **One concept per session.** The session builder plans one concept from the module (`PLAN_MAX_LESSONS = 1`): a wrong idea to fix first, then the most overdue review, then the next new concept (DEC-037's order, unchanged). "Choose what to teach" chooses one concept. Detours (DEC-043) still happen inside that lesson whenever Lino's state calls for them. Sessions already started with several concepts keep working ("Next concept" shows only when a plan has more than one).
+2. **The bar is Lino's understanding.** The session screen no longer shows "Lesson x of y" or "Next concept" (for one-concept plans). Its bar starts empty and grows with the topic guide (DEC-035): an "explained" topic counts fully and a "mentioned" one half; it is full when Lino gets it. A concept without topics fills only when Lino gets it. Detours move it through the next Teach Lino reply, which judges the topics having heard them.
+3. **After teaching, unchanged:** the Knowledge Check (its concept tabs hidden when there is one concept) and seatwork (up to 3 questions for the concept).
+4. **XP unchanged (option A):** 10 teaching XP per concept, 10 per right seatwork answer, 5 per improvement, the day's first finished session doubled. A day of three one-concept sessions earns less than one three-concept session did (the double applies once), which favours a little every day over cramming.
+5. **The Teach page cards (and Home's "Next up") lead with the concept** the next session will teach: its title large, its parent module (in its subject colour) and why it is next ("New concept", "Review", "Needs fixing", "Practice") above it, the module's progress below, and Start or Continue.
+6. **Lino's question highlighting:** only his last question is highlighted; everything before it is grey, and anything after it plain (a fix, not a design change).
+
+**Rationale:** one concept with Lino's detours is a complete, short lesson; showing Lino's understanding instead of a lesson count makes the bar mean what the student is working towards; cards that name the concept tell the student what they are about to teach.
+
+**Alternatives considered:** keeping 3 concepts with a smaller plan when the student wants (more choices, less focus); doubling the first 3 sessions of each day (option B, keeps the old XP pace; not chosen); raising XP per concept (option C, changes every number levels were tuned on).
+
+**Consequences:**
+
+- **Amends DEC-029** (session size; the XP rules stay), **DEC-036/037** (session plans: one concept), and **DEC-033**'s session screen (the bar and "Next concept").
+- `XP_LESSONS_COUNTED` (3) and `SESSION_MAX_LESSONS` (6) stay as limits but no longer bind for new sessions.
+- Roadmap: Phase 7 step 7.9j, before 7.11.
+- No migration.
+
+**Paper differences:** no "Paper Revisions Needed" row covers session size; none added.
+
+**Implementation notes (step 7.9j, 2026-12-03), within the approved scope:**
+
+- `PLAN_MAX_LESSONS = 1` (`bybe/config.py`); the planner's message reads "Choose one ticked concept…" when the limit is 1. "Choose what to teach" shows radio buttons (`data-max` comes from the setting) and "Chosen: <concept>".
+- `GET /api/pool` gives each module its `next_lesson` (the same `plan_module` the session builder uses), so the Teach cards show the module's name, the concept as the title, and its tag (the existing "New" / "Review" / "Practice" / "Needs fixing" tags). With nothing due, the title reads "All caught up" or "No concepts ticked yet". The card keeps its subject-coloured edge and chip from 2026-12-02. Home's "Next up" uses the same layout for a one-concept plan.
+- Session screen: the bar is labelled "<Lino's name>'s understanding" (a `role="progressbar"` with `aria-valuenow`), starts at 0, counts the latest Teach Lino reply's topics (explained 1, mentioned ½, out of the concept's key terms), stops at 95% until Lino gets it, then shows 100% and turns green. It eases between values; with reduced motion it jumps. A plan with several concepts (started before this change, or a dev setting) still shows "Lesson x of y" and "Next concept".
+- Lino's replies: `splitReply` (`frontend/src/chat_text.ts`) takes his **last** question as the highlight; everything before it is grey and anything after it is plain.
+- Knowledge Check: with one concept the tabs are hidden and the concept's name is shown instead.
+- Tests: `tests/test_one_concept_sessions.py` (new, 7 tests); the planner tests keep a 3-concept limit through a fixture, and the page tests were updated. Verified 2026-12-03: `pytest` 963 passed, 9 deselected; `tsc --noEmit` with no errors. Browser checks used headless Edge against a throwaway server with fake Gemini answers. They covered the Home and Teach cards, the radio choice, a one-lesson plan, the bar at 0 → 25 → 50 → 100% and green, the grey recap with only the last question highlighted, and the Knowledge Check without tabs.
+
+---
+
 ## 4. Proposed Architectural Changes
 
 ## 5. Unresolved Decisions

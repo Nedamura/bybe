@@ -8,8 +8,9 @@ Lino plans for the "Next up" module (next_up_entry). Within that module:
    PLAN_NO_NEW_WHEN_OVERDUE or more of this module's reviews are overdue (catch-up per module).
 3. Any room left goes to more reviews.
 
-Or the student chooses one pool module and up to SESSION_MAX_LESSONS of its ticked concepts
-("Choose what to teach", plan_chosen).
+Or the student chooses one pool module and up to PLAN_MAX_LESSONS of its ticked concepts
+("Choose what to teach", plan_chosen). Since DEC-044 a session is one concept (PLAN_MAX_LESSONS
+is 1), with Lino's detours inside it.
 
 Lino's lines come from templates, so planning costs no Gemini requests. today is a Manila day.
 """
@@ -188,11 +189,11 @@ def plan_chosen(user_id, module, concept_ids, config, today):
     """Choose what to teach: the student's chosen concepts of one pool module, in module order.
 
     Raises PoolError if the module is not in the pool, or the choice is not 1 to
-    SESSION_MAX_LESSONS different ticked concepts of that module.
+    PLAN_MAX_LESSONS (one, DEC-044) different ticked concepts of that module.
     """
     if module.id not in pool_module_ids(user_id):
         raise PoolError("NOT_IN_POOL", "Add this module to Studying Now to teach it.")
-    limit = config["SESSION_MAX_LESSONS"]
+    limit = config["PLAN_MAX_LESSONS"]
     ticked = {concept.id: concept for concept in module.concepts if concept.included}
     if (
         not isinstance(concept_ids, list)
@@ -202,9 +203,8 @@ def plan_chosen(user_id, module, concept_ids, config, today):
             is_whole_number(concept_id) and concept_id in ticked for concept_id in concept_ids
         )
     ):
-        raise PoolError(
-            "BAD_CHOICE", f"Choose 1 to {limit} ticked concepts from this module to teach."
-        )
+        choose = "one ticked concept" if limit == 1 else f"1 to {limit} ticked concepts"
+        raise PoolError("BAD_CHOICE", f"Choose {choose} from this module to teach.")
 
     chosen = [concept for concept in module.concepts if concept.id in set(concept_ids)]
     memories = memories_of(user_id, chosen)

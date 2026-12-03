@@ -92,7 +92,11 @@ def test_a_new_student_has_an_empty_pool(client):
 def test_the_pool_shows_what_each_module_needs(client, clock, concept_ids):
     module_id = module_of(concept_ids)
 
-    assert client.get(POOL_URL).get_json()["modules"] == [
+    modules = client.get(POOL_URL).get_json()["modules"]
+    # The lesson the module's next session would teach (DEC-044): its first new concept
+    next_lesson = modules[0].pop("next_lesson")
+    assert (next_lesson["concept_id"], next_lesson["reason"]) == (concept_ids[0], "new")
+    assert modules == [
         {
             "id": module_id,
             "title": "Data structures",

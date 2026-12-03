@@ -1,6 +1,7 @@
 // Choose what to teach, step 2 (step 7.5, screen brief 4): the module's ticked concepts in groups,
 // most important first (needs fixing, due, new, practice), each with its Mastery Points. The
-// student ticks 1 to the session's limit, then starts: POST /api/sessions {module_id, concept_ids}.
+// student picks up to the session's limit, then starts: POST /api/sessions {module_id, concept_ids}.
+// Since DEC-044 a session is one concept, so the choice is one of them (radio buttons).
 
 import { get, post } from "./api.js";
 import { el, fill, lino } from "./dom.js";
@@ -64,7 +65,12 @@ function showProblem(message: string): void {
 }
 
 function pickRow(concept: PoolConcept, tag: string, tagText: string): HTMLLIElement {
-  const box = el("input", { class: "tick", attrs: { type: "checkbox", value: String(concept.concept_id) } });
+  const box = el("input", {
+    class: "tick",
+    attrs: max === 1
+      ? { type: "radio", name: "concept", value: String(concept.concept_id) }
+      : { type: "checkbox", value: String(concept.concept_id) },
+  });
   box.addEventListener("change", updateSelection);
   const overdue =
     concept.days_overdue > 0
@@ -91,9 +97,17 @@ function chosenIds(): number[] {
   return [...groupsPlace.querySelectorAll<HTMLInputElement>(".tick:checked")].map((box) => Number(box.value));
 }
 
-/** Show "2 / 6 selected", allow starting with 1 or more, and stop at the limit. */
+/** Show what is chosen, allow starting with 1 or more, and stop at the limit. */
 function updateSelection(): void {
   const chosen = chosenIds().length;
+  if (max === 1) {
+    // One concept per session (DEC-044): picking another one simply switches
+    const picked = groupsPlace.querySelector<HTMLInputElement>(".tick:checked");
+    const title = picked?.closest(".pick")?.querySelector(".pick__title")?.textContent ?? "";
+    selectedCount.textContent = picked ? `Chosen: ${title}` : "None chosen yet";
+    startButton.disabled = chosen === 0;
+    return;
+  }
   selectedCount.textContent = `${chosen} / ${max} selected`;
   startButton.disabled = chosen === 0;
   for (const box of groupsPlace.querySelectorAll<HTMLInputElement>(".tick")) {

@@ -6,21 +6,21 @@
 
 {# Choose what to teach, step 2 (Figma "TEACH — Databases 101 — Choose concepts", screen brief 4):
    the module's ticked concepts in groups, most important first, each with its Mastery Points.
-   The student ticks 1 to SESSION_MAX_LESSONS of them and starts. frontend/src/choose_concepts.ts
+   The student picks one (PLAN_MAX_LESSONS, DEC-044: a session is one concept) and starts. frontend/src/choose_concepts.ts
    fills it in from GET /api/pool/<module_id>/concepts. #}
 
 {% block title %}{{ module.title }} · Choose what to teach · Bybe{% endblock %}
 
 {% block main %}
-  <div data-choose data-module-id="{{ module.id }}" data-max="{{ config.SESSION_MAX_LESSONS }}">
+  <div data-choose data-module-id="{{ module.id }}" data-max="{{ config.PLAN_MAX_LESSONS }}">
     <h1 class="page-title">{{ module.title }}</h1>
-    <p class="page-intro">Choose 1–{{ config.SESSION_MAX_LESSONS }} concepts to teach in this session.</p>
+    <p class="page-intro">{% if config.PLAN_MAX_LESSONS == 1 %}Choose the concept to teach in this session.{% else %}Choose 1–{{ config.PLAN_MAX_LESSONS }} concepts to teach in this session.{% endif %}</p>
     <p class="page-problem" data-page-problem role="alert" hidden></p>
     <div data-concept-groups>
       <p class="module-list__loading">Loading concepts…</p>
     </div>
     <div class="choose-footer">
-      <p class="label" data-selected-count aria-live="polite">0 / {{ config.SESSION_MAX_LESSONS }} selected</p>
+      <p class="label" data-selected-count aria-live="polite">{% if config.PLAN_MAX_LESSONS == 1 %}None chosen yet{% else %}0 / {{ config.PLAN_MAX_LESSONS }} selected{% endif %}</p>
       <button class="button" type="button" data-start disabled
               data-busy-text="Getting your session ready…">Start session</button>
     </div>

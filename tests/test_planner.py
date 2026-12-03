@@ -19,6 +19,16 @@ PLAN_URL = "/api/sessions/plan"
 TODAY = date(2026, 11, 28)  # the test clock's first day (DAY_1) in Manila
 
 
+@pytest.fixture(autouse=True)
+def room_for_three(app):
+    """These tests check the planner's order with room for three lessons. Since DEC-044 a session
+    plans one (PLAN_MAX_LESSONS = 1): the first lesson of the same order, so the order still
+    decides what a session teaches (tests/test_one_concept_sessions.py checks the one)."""
+    app.config["PLAN_MAX_LESSONS"] = 3
+    yield
+    app.config["PLAN_MAX_LESSONS"] = 1
+
+
 def plan(client):
     response = client.post(PLAN_URL)
     assert response.status_code == 200

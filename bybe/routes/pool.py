@@ -18,7 +18,7 @@ from bybe.progress.pool import (
     pool_summary,
     remove_from_pool,
 )
-from bybe.progress.planner import next_up_module_id
+from bybe.progress.planner import next_up_module_id, plan_module
 from bybe.progress.rules import manila_day
 
 bp = Blueprint("pool", __name__, url_prefix="/api/pool")
@@ -29,9 +29,15 @@ def today():
 
 
 def summary():
-    """The pool summary, with the "Next up" module's id for the Teach page (DEC-037)."""
+    """The pool summary, with the "Next up" module's id for the Teach page (DEC-037), and for each
+    module the lesson its next session would teach, for the cards that lead with it (DEC-044):
+    a planned lesson (concept_id, concept_title, reason, ...) or None when nothing is due."""
     reply = pool_summary(current_user.id, current_app.config, today())
     reply["next_up_module_id"] = next_up_module_id(current_user.id, today())
+    for module in reply["modules"]:
+        study_module = db.session.get(StudyModule, module["id"])
+        lessons = plan_module(study_module, current_user.id, current_app.config, today())["lessons"]
+        module["next_lesson"] = lessons[0] if lessons else None
     return reply
 
 

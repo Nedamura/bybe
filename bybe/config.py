@@ -72,7 +72,7 @@ class Config:
     REVIEW_PASS_SHARE = 0.5  # at least this share of judged answers right moves a step up
     POOL_MAX_MODULES = 3  # modules in the Active Pool at once
     # The session builder (DEC-029)
-    PLAN_MAX_LESSONS = 3  # about a 10-minute session
+    PLAN_MAX_LESSONS = 1  # one concept per session, with its detours (DEC-044; was 3)
     PLAN_MAX_REVIEWS = 2  # reviews planned before new concepts
     PLAN_NO_NEW_WHEN_OVERDUE = 8  # this many overdue reviews: reviews only, no new concepts
     SESSION_MAX_LESSONS = 6  # concepts taught in one session (each can have several messages)

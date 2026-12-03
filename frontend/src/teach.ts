@@ -1,5 +1,6 @@
-// Teach (step 7.9c, DEC-037): a card for each Studying Now module, with its progress and one main
-// button. Start saves a new session that Lino plans within that module (POST /api/sessions with
+// Teach (step 7.9c, DEC-037): a card for each Studying Now module, led by the concept its next
+// session would teach and the module it belongs to (DEC-044), with the module's progress and one
+// main button. Start saves a new session that Lino plans within that module (POST /api/sessions with
 // {"module_id"}, no Gemini) and opens it; Continue opens the unfinished session for that module.
 // The most urgent module is marked "Next up". Data: GET /api/pool and POST /api/sessions/plan
 // (a preview for Lino's line; it saves nothing).
@@ -8,6 +9,7 @@ import { get, post } from "./api.js";
 import { startAppFrame } from "./app_frame.js";
 import { el, fill, lino, staticUrl } from "./dom.js";
 import { required, whileBusy } from "./forms.js";
+import { lessonTag } from "./lessons.js";
 import { areaSlug } from "./subject_areas.js";
 import { goTo } from "./navigation.js";
 import type { Plan, PlanSituation, PoolModule, PoolSummary, TeachingSession } from "./types.js";
@@ -72,6 +74,9 @@ function showCards(pool: PoolSummary): void {
 
 function moduleCard(module: PoolModule, nextUp: boolean): HTMLLIElement {
   const headingId = `module-${module.id}-title`;
+  const next = module.next_lesson ?? null;
+  // The concept to teach is the card's title; with nothing due, what the module needs instead
+  const title = next ? next.concept_title : module.included_count === 0 ? "No concepts ticked yet" : "All caught up";
   return el(
     "li",
     {
@@ -85,7 +90,10 @@ function moduleCard(module: PoolModule, nextUp: boolean): HTMLLIElement {
       // The subject area, in its colour, so related modules are easy to spot (2026-12-02)
       el("p", { class: "module-card__area", text: module.subject_area }),
     ),
-    el("h3", { class: "module-card__title", text: module.title, attrs: { id: headingId } }),
+    // The parent module, then the concept and why it is next (DEC-044)
+    el("p", { class: "module-card__module", text: module.title }),
+    el("h3", { class: "module-card__title", text: title, attrs: { id: headingId } }),
+    next ? el("div", { class: "module-card__kind" }, lessonTag(next)) : null,
     progress(module),
     el("p", { class: "module-card__needs", text: needsLine(module) }),
     el("div", { class: "module-card__actions" }, ...actions(module)),

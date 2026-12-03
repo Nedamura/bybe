@@ -447,7 +447,8 @@ def test_choose_pages_are_focused_pages_without_the_sidebar(client):
     assert "Step 1 of 2" in step_1 and 'href="/teach"' in step_1
     assert "Step 2 of 2" in step_2 and 'href="/teach/choose"' in step_2
     assert f'data-module-id="{module.id}"' in step_2
-    assert 'data-max="6"' in step_2 and "Choose 1–6 concepts" in step_2
+    # One concept per session (DEC-044)
+    assert 'data-max="1"' in step_2 and "Choose the concept to teach" in step_2
 
 
 def test_choose_page_of_another_students_module_is_not_found(app, client):
@@ -463,7 +464,8 @@ def start_session(client):
     return response.get_json()
 
 
-def test_session_page_shows_the_saved_plan(client):
+def test_session_page_shows_the_saved_plan(client, app):
+    app.config["PLAN_MAX_LESSONS"] = 3  # a plan with several lessons (sessions from before DEC-044)
     pool_module(client.user, "Databases 101", ["Primary keys", "<b>Foreign</b> keys"])
     started = start_session(client)
 
@@ -532,7 +534,9 @@ def test_session_page_has_the_teaching_frame_and_its_limits(client):
         assert setting in page
     assert "data-lesson-area" in page and "data-chat" in page and "data-nap" in page
     assert "Lino is taking a nap" in page
-    assert "Begin the first lesson" in page
+    # One concept per session (DEC-044)
+    assert "Begin the lesson" in page and "Today&#39;s lesson<" in page
+    assert 'role="progressbar"' in page  # the bar of Lino's understanding
     assert '<script type="module" src="/static/js/session.js">' in page
 
 
@@ -544,7 +548,7 @@ def test_a_started_session_offers_to_continue(client):
     page = client.get(f"/session/{started['id']}").get_data(as_text=True)
 
     assert "Continue teaching" in page
-    assert "Begin the first lesson" not in page
+    assert "Begin the" not in page
 
 
 def test_a_finished_session_has_no_teaching(client):
@@ -958,7 +962,8 @@ def remember_due(user, concept):
     db.session.commit()
 
 
-def test_the_session_plan_groups_reviews_and_new_concepts(client):
+def test_the_session_plan_groups_reviews_and_new_concepts(client, app):
+    app.config["PLAN_MAX_LESSONS"] = 3  # a plan with several lessons (sessions from before DEC-044)
     module = pool_module(client.user, "Databases 101", ["Primary keys", "Foreign keys"])
     remember_due(client.user, module.concepts[0])
     started = start_session(client)

@@ -153,8 +153,6 @@ function showLesson(position: number): void {
   saveDraft();
   index = position;
   const lesson = current();
-  lessonCount.textContent = `Lesson ${index + 1} of ${plan.length}`;
-  lessonBar.style.width = `${Math.round(((index + 1) / plan.length) * 100)}%`;
   lessonMeta.textContent = `${lesson.module_title} · ${lessonKind(lesson)}`;
   conceptTitle.textContent = lesson.concept_title;
   nextButton.hidden = index >= plan.length - 1;
@@ -178,12 +176,13 @@ function setLino(mood: "curious" | "happy" | "thinking" | "sleepy" | "confused")
 /** Lino's reply, with what he repeats back (softer) set apart from his new question (on its own
  * line, highlighted), so the student can see at a glance what he is asking. */
 function linoBubble(text: string): HTMLLIElement {
-  const { recap, question } = splitReply(text);
+  const { recap, question, after } = splitReply(text);
   return el("li", { class: "chat__entry chat__entry--lino" },
     el("span", { class: "chat__who", text: lino() }),
     el("p", { class: "chat__text" },
       recap ? el("span", { class: question ? "chat__recap" : "", text: recap }) : null,
-      question ? el("span", { class: "chat__question", text: question }) : null));
+      question ? el("span", { class: "chat__question", text: question }) : null,
+      after ? el("span", { class: "chat__after", text: ` ${after}` }) : null));
 }
 
 function studentBubble(text: string): HTMLLIElement {
@@ -451,6 +450,34 @@ function showTopics(lesson: PlannedLesson): void {
       });
     }),
   );
+  showUnderstanding(lesson);
+}
+
+// ------------------------------------------------------------------ Lino's understanding (DEC-044)
+// The bar at the top shows how much of the concept Lino understands, not how many lessons are
+// left: it starts empty and grows with the topic guide (an explained topic counts fully, a
+// mentioned one half), and it is full only when Lino gets it. A concept without topics fills
+// when he gets it. A session started before DEC-044 with several concepts still names the lesson.
+
+const lessonProgress = lessonBar.closest<HTMLElement>(".lesson__progress");
+const lessonMeter = lessonBar.parentElement; // the bar, with role="progressbar"
+
+function understanding(lesson: PlannedLesson): number {
+  if (linoGetsIt(lesson)) return 100;
+  const states = teachMessages(lesson).at(-1)?.needs.topics ?? {};
+  const topics = lesson.key_terms ?? Object.keys(states);
+  if (topics.length === 0) return 0;
+  const score = topics.reduce((sum, topic) => sum + ({ explained: 1, mentioned: 0.5, not_yet: 0 }[states[topic] ?? "not_yet"]), 0);
+  return Math.min(Math.round((score / topics.length) * 100), 95); // full only when he gets it
+}
+
+function showUnderstanding(lesson: PlannedLesson): void {
+  const percent = understanding(lesson);
+  const label = `${lino()}'s understanding`;
+  lessonCount.textContent = plan.length > 1 ? `Lesson ${index + 1} of ${plan.length} · ${label}` : label;
+  lessonBar.style.width = `${percent}%`;
+  lessonProgress?.classList.toggle("lesson__progress--full", percent === 100);
+  lessonMeter?.setAttribute("aria-valuenow", String(percent));
 }
 
 // ------------------------------------------------------------------ the message box
@@ -858,6 +885,13 @@ function showAskForm(taught: PlannedLesson[]): void {
     });
     return chip;
   }));
+  // One concept in the session (DEC-044): nothing to choose, so no tabs
+  const single = taught.length === 1;
+  checkConcepts.hidden = single;
+  const tabsLabel = document.getElementById("check-concepts-label");
+  if (tabsLabel) tabsLabel.hidden = single;
+  checkConceptName.textContent = single ? taught[0]?.concept_title ?? "" : "";
+  checkConceptName.hidden = !single;
   updateCheckSend();
   checkQuestion.focus({ preventScroll: true });
 }

@@ -46,7 +46,7 @@
         <p class="speech">{{ plan.get("lino_line", "") }}</p>
       </div>
 
-      <h1 class="page-title session-plan__title">Today's lessons</h1>
+      <h1 class="page-title session-plan__title">{{ "Today's lesson" if lessons | length == 1 else "Today's lessons" }}</h1>
 
       {# Lessons in the planned order, with a heading wherever the kind changes (DEC-036 item 3):
          "Quick reviews" (reviews and needs fixing), "New in <module>", or "Practice" #}
@@ -80,7 +80,7 @@
       {% if lessons %}
         <div class="actions-end">
           <button class="button button--large" type="button" data-begin>
-            {{ "Continue teaching" if started else "Begin the first lesson" }}
+            {{ "Continue teaching" if started else ("Begin the lesson" if lessons | length == 1 else "Begin the first lesson") }}
           </button>
         </div>
       {% endif %}
@@ -88,9 +88,11 @@
 
     {# ---------------------------------------------------------------- teach #}
     <section class="lesson" data-stage="teach" hidden aria-labelledby="concept-title">
+      {# Lino's understanding of this concept (DEC-044): grows with the topic guide, full when he gets it #}
       <div class="lesson__progress">
-        <p class="label" data-lesson-count></p>
-        <div class="lesson__bar" aria-hidden="true"><span class="lesson__bar-fill" data-lesson-bar></span></div>
+        <p class="label" data-lesson-count id="understanding-label"></p>
+        <div class="lesson__bar" role="progressbar" aria-labelledby="understanding-label"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="lesson__bar-fill" data-lesson-bar></span></div>
       </div>
 
       <header class="lesson__head">

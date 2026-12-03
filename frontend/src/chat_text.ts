@@ -1,10 +1,13 @@
 // Splitting Lino's chat reply into what he repeats back and the question he asks, so the chat
 // can show them differently. Lino's reply is one piece of text (Gemini writes it that way), so it
-// is split here by sentences: everything from the first sentence that ends in "?" is the question.
+// is split here by sentences: his LAST question is the question; everything before it is what he
+// took in (often itself a question, "So the switch uses MAC addresses?"), and anything after it
+// is a short aside (DEC-044 item 6: before, everything from his first "?" was highlighted).
 
 export interface ReplyParts {
-  recap: string; // what Lino says back in his own words ("" if he only asks)
-  question: string; // his question and anything after it ("" if he asks nothing)
+  recap: string; // what Lino says back in his own words, before his question ("" if he only asks)
+  question: string; // his last question ("" if he asks nothing)
+  after: string; // anything after that question ("" usually)
 }
 
 /** A sentence: text up to ".", "!" or "?" (with any closing quote or bracket), plus the spaces
@@ -16,17 +19,17 @@ const ASKS = /\?["”’')]*\s*$/;
 
 export function splitReply(text: string): ReplyParts {
   const sentences = (text.match(SENTENCE) ?? []).filter((sentence) => sentence !== "");
-  const first = sentences.findIndex((sentence) => ASKS.test(sentence));
-  if (first === -1) return { recap: text, question: "" };
+  const asking = sentences.map((sentence, place) => (ASKS.test(sentence) ? place : -1)).filter((place) => place >= 0);
+  const last = asking.at(-1);
+  if (last === undefined) return { recap: text, question: "", after: "" };
   return {
-    recap: sentences.slice(0, first).join("").trimEnd(),
-    question: sentences.slice(first).join("").trim(),
+    recap: sentences.slice(0, last).join("").trimEnd(),
+    question: (sentences[last] ?? "").trim(),
+    after: sentences.slice(last + 1).join("").trim(),
   };
 }
 
 /** The last question in Lino's reply ("" if he asks nothing): what he waits for an answer to. */
 export function lastQuestion(text: string): string {
-  const sentences = (text.match(SENTENCE) ?? []).filter((sentence) => sentence !== "");
-  const asking = sentences.filter((sentence) => ASKS.test(sentence));
-  return (asking.at(-1) ?? "").trim();
+  return splitReply(text).question;
 }

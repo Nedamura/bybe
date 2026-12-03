@@ -208,6 +208,23 @@ function showNextUp(plan: Plan, pool: PoolSummary | null): void {
     case "chosen": {
       // The module Lino would plan from (DEC-037), how far he has got through it, and his lessons
       const module = pool?.modules.find((found) => found.id === plan.module?.id);
+      const only = plan.lessons.length === 1 ? plan.lessons[0] : undefined;
+      if (only) {
+        // One concept per session (DEC-044): the concept leads, under its module
+        fill(
+          nextCard,
+          label,
+          el("p", { class: "next-card__module", text: plan.module?.title ?? "" }),
+          heading(only.concept_title),
+          el("div", { class: "next-card__kind" }, lessonTag(only)),
+          module ? moduleProgress(module) : null,
+          plan.overdue_count > 0
+            ? body(`${plan.overdue_count} ${plan.overdue_count === 1 ? "review is" : "reviews are"} overdue.`)
+            : null,
+          foot(startButton(plan)),
+        );
+        return;
+      }
       fill(
         nextCard,
         label,

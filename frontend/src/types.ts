@@ -166,6 +166,9 @@ export interface PoolModule {
   /** Ticked concepts Lino has learned at least once (DEC-037's module progress). */
   introduced_count: number;
   counts: StatusCounts;
+  /** The lesson this module's next session would teach (DEC-044: one concept), or null when
+   * nothing is due. Only in GET /api/pool. */
+  next_lesson?: PlannedLesson | null;
 }
 
 /** GET /api/pool. */
